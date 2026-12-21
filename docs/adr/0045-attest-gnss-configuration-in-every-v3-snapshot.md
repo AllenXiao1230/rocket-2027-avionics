@@ -1,0 +1,3 @@
+# Attest GNSS configuration in every v3 snapshot
+
+Every Complete Status Snapshot will include the fixed-length GNSS Expected Configuration Identifier and Main and Backup qualification results. Main verifies receiver configuration after Wired-Only Safe GNSS Service, while Backup independently qualifies only observable GNSS output against the same identifier and never trusts a Main-reported result. A missing or inconsistent attestation rejects ARM; the same condition in flight is a logged GNSS health fault only, with no GNSS power/MUX change and no recovery gate. The full receiver configuration remains in local records, preserving independent per-packet interpretation without consuming the telemetry budget on complete configuration dumps.

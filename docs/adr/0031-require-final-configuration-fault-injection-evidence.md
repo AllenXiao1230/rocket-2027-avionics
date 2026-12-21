@@ -1,6 +1,6 @@
 # Require Final-Configuration Fault-Injection Evidence
 
-Qualification for the shared flight-intent avionics must separately demonstrate Main and Backup functions in the final shared enclosure and include controlled peer, power-path and RF single-fault scenarios. Normal end-to-end operation alone is insufficient evidence that the independent fault domains and authority transfer work.
+Qualification for the shared flight-intent avionics must separately demonstrate Main and Backup functions in the final shared enclosure and include controlled peer, power-path, RF, Main configuration mismatch, Backup configuration mismatch, and short peer-attestation interruption scenarios. Normal end-to-end operation alone is insufficient evidence that the independent fault domains and authority transfer work.
 
 ## Consequences
 

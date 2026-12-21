@@ -4,4 +4,4 @@ Payload-Out-of-Band data will be retained only on payload-owned storage, never o
 
 ## Consequences
 
-Payload data recovery is a non-flight-critical post-flight concern. Any future payload communications or download interface remains outside Avionics Telemetry v3 and must preserve the Payload Isolation Boundary.
+Payload data recovery is a non-flight-critical post-flight concern. Retrieval occurs only through Removable Payload Storage and must preserve the Payload Isolation Boundary.

@@ -1,0 +1,3 @@
+# Record payload restarts on payload-owned storage
+
+Each Payload Autonomous Self-Restart and every Payload Self-Protecting Power Boundary trip or recovery will record its type, cause, time and sequence only in a circular Payload-Owned Storage record. Every record is fixed-length and self-validating with a sequence and checksum; incomplete or invalid records are ignored. The log retains the newest N records, with N TBD, and separately retains a monotonic total restart count and overflow flag. This provides post-flight diagnosis while preserving the Payload-Out-of-Band boundary and keeping Avionics Telemetry v3 and flight-critical decisions independent of payload behavior.
