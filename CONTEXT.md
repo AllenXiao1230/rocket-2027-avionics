@@ -217,11 +217,11 @@ Student 3K 額外任務酬載，是為完成競賽任務而配置、但不承擔
 _Avoid_: tracker-as-mission-payload、payload-as-flight-safety-system、shared recovery payload
 
 **Reserved Payload Envelope**:
-為 Additional Mission Payload 預留且可被明確量化的結構、質量與隔離的低功耗資料／供電邊界。它不能消耗 recovery、Recovery Authority 或 Flight Computer 的必要功能裕度。
+為 Additional Mission Payload 預留且可被明確量化的結構、質量與實體隔離邊界（2027 基線為不整艙密封之酬載艙空間、自備獨立 1S2P 18650 電源且無航電電源／資料連線；ADR-0030）。它不能消耗 recovery、Recovery Authority 或 Flight Computer 的必要功能裕度。
 _Avoid_: shared recovery budget、unbounded payload bay、payload-dependent recovery
 
 **Avionics-Owned Payload Budget**:
-Flight Computer 先鎖定 Student 3K mission 所需的結構、質量、供電與資料裕度後，才將明確剩餘額度提供給任務酬載。酬載不擁有調整飛行關鍵預算的權限。
+Flight Computer 先鎖定 Student 3K mission 所需的結構、質量與整合裕度後，才將明確剩餘額度提供給任務酬載；在 2027 自備電池基線（ADR-0030）下，航電不提供酬載供電或資料額度。酬載不擁有調整飛行關鍵預算的權限。
 _Avoid_: payload-first sizing、negotiated recovery margin
 
 **Payload-Out-of-Band**:
@@ -233,7 +233,7 @@ _Avoid_: hidden v3 extension、payload health in v3、mission-payload RF link、
 _Avoid_: shared flight microSD、payload-dependent flight log、avionics storage fallback、Flight Computer data broker、external-powered retrieval connector
 
 **Payload Isolation Boundary**:
-將 Reserved Payload Envelope 的供電與資料介面限制為不會反灌、重置、阻塞或觸發 Flight Computer、Recovery Authority 或 recovery path 的單向安全邊界。
+將 Additional Mission Payload 與航電徹底隔離的安全邊界（2027 基線依 ADR-0030 為無任何電源線與資料／控制線相連，並維持 EMI、熱與機械隔離），確保酬載不會反灌、重置、阻塞或觸發 Flight Computer、Recovery Authority 或 recovery path。
 _Avoid_: shared avionics rail、payload-to-recovery path、payload-triggered reset
 
 **Official GPS Tracker**:
@@ -245,11 +245,11 @@ _Avoid_: tracker-as-v3-field、tracker-controlled recovery、tracker-as-mission-
 _Avoid_: Flight-Computer tracker approval、Ground-Station auto-arm dependency、post-landing-only tracker check、unrecorded location demo、stale-tracker-record release
 
 **Payload Self-Protecting Power Boundary**:
-位於 Payload Isolation Boundary 的獨立硬體過流／過熱保護。它在異常消失後可自行恢復，但不提供 Flight Computer 或 Ground Station 對 Payload 電源的飛行中控制權。
+位於酬載自身獨立電源與前端保護側（2027 基線依 ADR-0030／ADR-0049 為獨立 1S2P 18650 電池組與保護電路，不接航電電源軌）的獨立硬體過流／過熱保護。它在異常消失後可自行恢復，且不提供 Flight Computer 或 Ground Station 對 Payload 電源的飛行中控制權。
 _Avoid_: software-only payload protection、avionics-controlled power reset、unprotected payload rail
 
 **Armed Payload Power Lock**:
-payload 的隔離低功耗電源只在 `SAFE`／`READY` 可設定，進入 `ARMED` 後鎖定至 mission end，且其狀態不構成 flight-critical input。
+payload 電源狀態只在 `SAFE`／`READY`（上架備便後、ARM 前）設定，進入 `ARMED` 後鎖定至 mission end，且其狀態不構成 flight-critical input。在 2027 自備電池基線（ADR-0030／ADR-0039）下，航電無酬載供電開關介面，此鎖定由完全電氣隔離與發射日 SOP（ARMED 後不操作酬載實體開關 `C&K 7101K2ZBE`）共同維持。
 _Avoid_: in-flight payload reset、RF payload power command、payload-power authority
 
 **Payload Autonomous Self-Restart**:

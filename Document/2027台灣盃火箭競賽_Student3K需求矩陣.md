@@ -2,7 +2,7 @@
 
 > 本矩陣將 2027 官方資料轉為可追溯的工程需求。它是設計與驗證計畫，不是已通過的許可證明；所有「待建立」證據都必須以最終飛行構型取得。
 
-更新日期：2026-09-15
+更新日期：2026-12-23
 適用構型：Student 3K、Pioneer-10K、公版發射架、公版 GPS 追蹤器、Main Flight Computer／Backup Flight Computer。
 來源縮寫：`RULES`＝附件 06 競賽規則、`DESIGN`＝附件 03 火箭設計規範、`LRR`＝附件 08 發射許可審查表、`SCORE`＝附件 07 評分表、`GPS`＝附件 18 公版 GPS 追蹤器資料、`LAUNCHER`＝附件 17 公版發射架資料、`P10K`＝附件 16 推力曲線與 STEP、`ARCH`＝本專案 CONTEXT.md 與現行 ADR。
 
@@ -18,7 +18,7 @@
 | ID | 需求 | 來源 | 驗證 | 最低證據與放行條件 | 狀態 |
 |---|---|---|---|---|---|
 | RQ-ADM-01 | 隊伍成員、隊長／副隊長與指導老師資格、名額及身分文件，須符合當年度報名格式。個資與證明文件不得納入公開版本控制。 | 報名身分文件、RULES | I、R | 主辦確認的繳交紀錄；私密保管清單。 | 待建立 |
-| RQ-ADM-02 | 以 Student 3K 組別送審前，必須確認所有隊員符合當年度正式資格；目標組別不等於已取得參賽資格。 | RULES、ARCH ADR-0024 | I、R | 主辦資格確認或正式報名回覆。 | 禁止放行 |
+| RQ-ADM-02 | 以 Student 3K 組別送審前，必須確認所有隊員符合當年度正式資格；目標組別不等於已取得參賽資格（2026-12-14 已通過 MDR 初審入圍，仍須於 2027-03-01 複審入圍暨成員凍結前完成最終確認）。 | RULES、ARCH ADR-0024 | I、R | 主辦資格確認、入圍公告存檔與正式報名／繳費回覆。 | 禁止放行 |
 | RQ-ADM-03 | MDR、PDR、CDR、FRR 皆使用可搜尋 PDF、官方指定格式及最新版規則要求；頁數上限依序為 21、40、60、FRR 本文 20 頁。 | RULES | I、R | PDF 可搜尋測試、頁數紀錄、提交收據、版次標籤。 | 待建立 |
 | RQ-ADM-04 | 每次審查與飛行前，重新確認主辦最新公告、LRR、書面 RF 條件與現場指示；它們高於歷史資料和範例。 | RULES、DESIGN、ARCH ADR-0022 | I、R | 「官方版本／差異／影響」審查紀錄。 | 禁止放行 |
 | RQ-ADM-05 | 參與發射與安全操作者須完成初級火箭發射執照所需準備；考試基準為 40 題、30 分鐘、至少答對 35 題。 | 附件 09.1／09.2、附件 05 | T、R | 題庫演練紀錄、主辦要求的證照結果。 | 待建立 |
@@ -30,8 +30,8 @@
 | RQ-MSN-01 | 任務須平穩發射、量測高度／速度／加速度／GPS 軌跡、完成降落傘回收並具海面漂浮能力。 | RULES、DESIGN | A、T、D | 任務成功準則、感測資料格式、回收與漂浮測試紀錄。 | 待建立 |
 | RQ-MSN-02 | 使用 Pioneer-10K 公版推進器；飛行性能分析只採用附件 16 的原始推力與溫度資料及實際構型，不可使用 P5K／P50K 代替。 | DESIGN、P10K | A、I | 版控的模擬輸入、曲線來源、STEP 介面模型。 | 禁止放行 |
 | RQ-MSN-03 | 含推進器的全箭飛行總重小於 28.5 kg，並對最終飛行構型實際稱重。 | DESIGN、LRR | I、R | 校正秤量紀錄、構型照片、質量帳與簽核。 | 禁止放行 |
-| RQ-MSN-04 | 本隊須完成一個額外任務酬載；該酬載須留在火箭內，且不得含火工品、馬達、爆炸螺栓等危害儲能或活體脊椎動物。 | RULES、DESIGN | I、T、D | 酬載任務需求、機械固定、功能測試與成功判準。 | 禁止放行 |
-| RQ-MSN-05 | 發射構型與軌跡必須以東向 84° ± 1° 的官方發射條件分析；固定風速達 6 m/s 時不得發射，其他現場氣象限制依主辦放行。 | DESIGN、RULES | A、R | 發射日氣象表、軌跡更新、Go／No-Go 紀錄。 | 禁止放行 |
+| RQ-MSN-04 | 本隊須完成一個額外任務酬載（2027 定案為錐形 POF 光纖消逝波尾翼振動量測，獨立 1S2P 18650 電池與 microSD）；該酬載須留在火箭內，且不得含火工品、馬達、爆炸螺栓等危害儲能或活體脊椎動物。 | RULES、DESIGN、ARCH ADR-0030 | I、T、D | 酬載任務需求、機械固定、功能測試與成功判準（頻差 ≤ 10%、SNR ≥ 20 dB）。 | 禁止放行 |
+| RQ-MSN-05 | 發射構型與軌跡必須以東向 84° ± 1° 的官方發射條件分析；官方固定風速達 6 m/s 時不得發射，隊內另採任何風向 > 4 m/s No-go（開傘衝擊設計風況採地面 4 m/s、3 km 高度 13 m/s），其他現場氣象限制依主辦放行。 | DESIGN、RULES、團隊基線 | A、R | 發射日氣象表、軌跡更新、Go／No-Go 紀錄。 | 禁止放行 |
 | RQ-MSN-06 | 在低於 Mach 0.3、無側風的指定分析條件下，CP 必須在總 CG 後方 2D–4D；動態穩定度亦須符合規範範圍及導軌出口側風限制。 | DESIGN、LRR | A、I | 可重跑的氣動模型、最差 CG 清單、假設與結果審查。 | 禁止放行 |
 | RQ-MSN-07 | 以 P10K 原始曲線、最終質量／CG、風況和回收設定產出最高速、導軌出口、頂點、回收事件與 3D 落點散布；安全回收區外的預測必須處置。 | DESIGN、RULES | A、R | 標稱與保守情境結果、回收區疊圖、設計結論。 | 禁止放行 |
 | RQ-MSN-08 | 發射後至第一次回收事件前不得使用主動姿態控制；僅規則明示的反作用輪滾轉控制例外可另行審查。 | DESIGN | I、T | 控制功能清單、軟硬體檢查與測試紀錄。 | 禁止放行 |
@@ -53,12 +53,12 @@
 
 | ID | 需求 | 來源 | 驗證 | 最低證據與放行條件 | 狀態 |
 |---|---|---|---|---|---|
-| RQ-REC-01 | Student 3K 必須雙階段回收：頂點附近開 drogue，主傘在 150–450 m AGL 開啟；許可檢查亦要求第二階段低於 500 m。 | DESIGN、LRR | A、T、D | 事件設定、地面部署、飛行／等效動態資料與審查紀錄。 | 禁止放行 |
+| RQ-REC-01 | Student 3K 必須雙階段回收：頂點附近開 drogue（隊內定 Ø1.10 m 阻力傘、頂點後約 1.0 s），主傘在 150–450 m AGL 開啟（隊內定 300 m AGL，誤差目標 +31／−10 m）；許可檢查亦要求第二階段低於 500 m。 | DESIGN、LRR、團隊基線 | A、T、D | 事件設定、地面部署、飛行／等效動態資料與審查紀錄。 | 禁止放行 |
 | RQ-REC-02 | 回收釋放具冗餘性，且每個 recovery path 的實際硬體、能量與釋放機構均已驗證。 | DESIGN、LRR、ARCH ADR-0018 | A、T、D | 最終裝配的獨立路徑圖、重複部署與故障隔離證據。 | 禁止放行 |
 | RQ-REC-03 | 終端速度低於 12 m/s；浮力大於火箭總重，並以最終外形、浸水與回收構型驗證。 | DESIGN、LRR | A、T | 降落計算、傘驗證、浮力／浸水試驗。 | 禁止放行 |
 | RQ-REC-04 | 回收系統在上架前必須維持安全；僅於火箭到達發射位置且依審查員指示進入規定狀態。箭外 100 mm 外須可確認安全／待發狀態。 | DESIGN、LRR、ARCH | I、T、D | 操作口令、外部指示、實體 inhibit／讀回、上架演練。 | 禁止放行 |
 | RQ-REC-05 | Main Flight Computer 和 Backup Flight Computer 各自的 Local Recovery Decision、Independent Recovery Power Branch 與 Recovery Channel 不得因對方失效而失效。 | ARCH CONTEXT、ADR-0001、ADR-0018 | A、T | 最終 Shared-Enclosure Dual-FC Assembly 的故障隔離與實際回收路徑證據。 | 禁止放行 |
-| RQ-REC-06 | 在 release actuator 未選定或未經主辦核可前，只允許 Provisionally Inhibited Recovery Driver 的非致動驗證；不得接上實體 actuator 或宣稱 flight-ready。 | ARCH ADR-0026 | I、T、R | hardware inhibit readback、被動完整性紀錄；無致動聲明。 | 禁止放行 |
+| RQ-REC-06 | 候選機構已登錄為 `DRG-CO2-DS3218-01`（CO₂ + DS3218MG）與 `MAIN-FUSE-DUAL-01`（雙套電熱熔斷），但在電氣保護整合、HIL 與最終構型 fault injection 完成且經主辦審查前，航電端只允許 Provisionally Inhibited Recovery Driver 的非致動驗證，不得宣稱 flight-ready。 | ARCH ADR-0026、ADR-0073 | I、T、R | hardware inhibit readback、被動完整性紀錄、HIL 資格紀錄；無未授權致動聲明。 | 禁止放行 |
 | RQ-PWR-01 | 各電源系統須至少可運作 1.5 小時並妥善固定；避免鋰聚合物軟包與鉛酸電池。 | DESIGN、LRR | A、T、I | 最終負載的續航測試、固定與保護檢查。 | 禁止放行 |
 | RQ-PWR-02 | Main／Backup 的 Independent 2S Power Domain 與各自回收支路須維持獨立；不得以共用電池或共用 recovery rail 滿足冗餘。 | ARCH CONTEXT、ADR-0018、ADR-0020 | A、T、I | 電源圖、反灌／故障隔離測試、最終組裝照片。 | 禁止放行 |
 
@@ -71,7 +71,7 @@
 | RQ-RF-03 | Main 既定 920–925 MHz RF 規劃、Backup RF 與公版 GPS 追蹤器之間，必須完成 NCC、頻率、空中時間、天線隔離與實距共存驗證後才可凍結。 | GPS、DESIGN、ARCH ADR-0021、ADR-0022 | A、T、R | 主辦書面 RF 條件、頻譜量測、全資料率鏈路與共存測試。 | 禁止放行 |
 | RQ-RF-04 | 公版 GPS 追蹤器為主辦強制定位設備，不得成為 Main Flight Computer、Backup Flight Computer、Recovery Authority 或 recovery path 的控制依賴。 | GPS、LRR、ARCH | A、I、T | 資料／電源／控制邊界圖與故障隔離測試。 | 禁止放行 |
 | RQ-GNS-01 | 本隊共享 GNSS 與公版 GPS 追蹤器是兩個不同系統：前者依既有安全規則服務航電資格，後者服務主辦定位；不得以其中一者的故障或資料取代另一者的驗收。 | GPS、ARCH CONTEXT | A、T | 兩系統介面控制文件、故障情境測試、預檢紀錄。 | 禁止放行 |
-| RQ-PLD-01 | 額外任務酬載只能使用 Avionics-Owned Payload Budget；其供電與資料介面不得反灌、重置、阻塞或控制 Flight Computer、Recovery Authority 或 recovery path。 | DESIGN、ARCH CONTEXT、ADR-0030 | A、T、I | Reserved Payload Envelope 定義、隔離與最壞負載測試。 | 禁止放行 |
+| RQ-PLD-01 | 額外任務酬載須維持在 `Reserved Payload Envelope` 與 `Avionics-Owned Payload Budget` 之結構／質量限額內；依 2027 自備電池基線（ADR-0030），POF 酬載使用獨立 1S2P 18650 電池組與實體開關 `C&K 7101K2ZBE`，與航電無電源或資料連線，不得反灌、重置、阻塞或控制 Flight Computer、Recovery Authority 或 recovery path。 | DESIGN、ARCH CONTEXT、ADR-0030 | A、T、I | Reserved Payload Envelope 定義、完全電氣隔離確認與最壞重啟負載（EMI／熱）測試。 | 禁止放行 |
 | RQ-PLD-02 | 額外任務酬載資料保持 Payload-Out-of-Band，且不改變 Avionics Telemetry v3、Common RF Packet Budget 或飛安判定。 | ARCH CONTEXT、ADR-0033 | A、T | 遙測合約差異檢查、地面站與 payload 故障隔離證據。 | 禁止放行 |
 | RQ-PLD-03 | 公版 GPS 追蹤器的供電方式與「酬載不得有儲能」條款的適用關係，須取得主辦書面釋義後再凍結。 | DESIGN、GPS | R | 主辦書面回覆與受影響設計變更紀錄。 | 禁止放行 |
 
@@ -86,18 +86,19 @@
 | RQ-VER-05 | 附件 08 的 25 項 LRR 檢查均須以實際構型證據關閉；16 項只是補助與候補重飛門檻，不是本隊安全目標。 | LRR、RULES | I、T、D、R | 25 項逐項簽核、證據索引與現場檢查紀錄。 | 禁止放行 |
 | RQ-VER-06 | 最終構型必須有 Final-Configuration Fault-Injection Evidence，證明 Main Flight Computer／Backup Flight Computer 的故障隔離與 authority 行為；正常展示、單板測試或純模擬不能替代。 | ARCH CONTEXT、ADR-0031 | T、R | 受控失效情境、結果、異常處置與簽核。 | 禁止放行 |
 
-## 關閉順序與責任角色
+## 關閉順序與責任角色（依 TASA 2026-12-14 官方時程）
 
 | 時點 | 必須關閉的主題 | 建議責任角色 |
 |---|---|---|
-| MDR（2026-11-13） | RQ-ADM-01 至 04、RQ-MSN-01 至 04 的基線、RQ-VER-01、RF 與追蹤器書面問題送出。 | System Engineer、Safety Lead、Mission Payload Lead、RF Lead |
-| PDR（2027-01-31） | 全部分析需求、設計選型、質量／穩定性／軌跡、初版 FMEA、初版 25 項證據計畫。 | Structures Lead、Recovery Lead、Avionics Leads、RF Lead |
-| CDR（2027-05-05） | 物理構型、總重／CG、推進器及導軌介面、回收／浮力、續航、RF 共存、公版 GPS 與酬載功能。 | Integration Lead、Test Lead、LRR Recorder |
-| FRR／LRR（2027-06-30 起） | 所有禁止放行項目、25 項 LRR、最終差異與影片、現場 Go／No-Go 程序。 | Safety Lead、Launch Operations Lead、全隊簽核 |
+| MDR（已於 2026-12-14 通過初審） | RQ-ADM-01 至 04、RQ-MSN-01 至 04 的基線、RQ-VER-01、RF 與追蹤器書面問題送出。 | System Engineer、Safety Lead、Mission Payload Lead、RF Lead |
+| PDR（2027-01-21 – 01-31） | 全部分析需求、設計選型、質量／穩定性／軌跡、初版 FMEA、初版 25 項證據計畫（內部補件 01-07／定稿 01-14）。 | Structures Lead、Recovery Lead、Avionics Leads、RF Lead |
+| 複審入圍與成員凍結（2027-03-01） | 確認成員凍結名單與 03-01 – 03-08 報名費繳交。 | Team Lead、System Engineer |
+| CDR（2027-04-17 – 05-05；暫定 05-09 實體審查） | 物理構型、總重／CG、推進器及導軌介面、回收／浮力、續航、RF 共存、公版 GPS 與酬載功能、初級執照測驗。 | Integration Lead、Test Lead、LRR Recorder |
+| FRR／LRR（2027-06-14 – 06-30；決賽暫定 07-23 – 07-25） | 所有禁止放行項目、25 項 LRR、最終差異與 ≤ 5 分鐘影片、現場 Go／No-Go 程序。 | Safety Lead、Launch Operations Lead、全隊簽核 |
 
 ## 已知開放事項
 
-1. 規則引用的附件 04 報告書撰寫說明未隨本次資料提供；須取得最新版後檢查 MDR 格式。
-2. 額外任務酬載的任務題目與成功判準尚未選定；在選定前不凍結其質量、功耗、熱與機械預算。
-3. 公版 GPS 追蹤器與一般酬載儲能限制的適用關係、現場頻率協調及硬體最終版次，都需要主辦書面確認。
-4. 最終 release actuator、driver topology 與資格證據仍為 TBD；任何未經核可的致動器不可接入 flight configuration。
+1. 隊上已取得 3K PDR 寫作指南；後續 CDR／FRR 仍須依主辦最新公告版本確認報告格式與頁數上限。
+2. 額外任務酬載已定案為錐形 POF 光纖尾翼振動量測（獨立 1S2P 18650、`AFBR-S10TR001Z` ×2、`ADS7253`、`ICM-42688-P`、microSD、`C&K 7101K2ZBE`）；待完成 PCB 打樣、台架 SNR／振動／防水實測與循環紀錄容量 `N` 定案。
+3. 公版 GPS 追蹤器與一般酬載儲能限制的適用關係、主傘熔斷器 §4.6.1 非儲能判定、`LRR-M03` 扣件口徑、現場頻率協調及硬體最終版次，都需要主辦書面確認。
+4. 回收候選機構已登錄為 `DRG-CO2-DS3218-01`（CO₂ + DS3218MG）與 `MAIN-FUSE-DUAL-01`（雙套電熱熔斷），但 2S→≤6.8 V 降壓、堵轉逾時切斷、雙氣壓計失效互知、通道對映、HIL 與最終構型 fault injection 仍未完成，尚未取得 `Flight-Ready Recovery Path`。

@@ -1,6 +1,6 @@
 # Allow payload autonomous self-restart within its isolation boundary
 
-Once `ARMED`, the Payload may autonomously restart using only its own isolated local behavior, with no target-architecture count or time-window limit. It may not change the locked payload interface power configuration, request a Flight Computer or Ground Station action, or affect flight-critical logic; this preserves payload continuity without creating an in-flight avionics control path.
+Once `ARMED`, the Payload may autonomously restart using only its own isolated local behavior, with no target-architecture count or time-window limit. It may not alter `Armed Payload Power Lock`, request a Flight Computer or Ground Station action, or affect flight-critical logic; this preserves payload continuity without creating an in-flight avionics control path.
 
 ## Consequences
 
