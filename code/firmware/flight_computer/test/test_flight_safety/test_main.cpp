@@ -98,13 +98,90 @@ void testNominalStateProgressionProducesCriteria() {
   assert(events.drogue_criteria_satisfied);
   assert(machine.state() == FlightState::kDescent);
 
-  inputs.altitude_m = 400.0f;
+  inputs.altitude_m = 350.0f;  // Relative 250 m (< 300 m main threshold).
   inputs.vertical_speed_mps = -20.0f;
   inputs.now_ms = 4000;
   machine.update(inputs);
   inputs.now_ms = 4600;
   events = machine.update(inputs);
   assert(events.main_criteria_satisfied);
+  assert(machine.mainRequested());
+}
+
+void testLiftoffHoldRequires100ms() {
+  FlightStateMachine machine;
+  FlightInputs inputs;
+  inputs.legacy_safety_high = true;
+  inputs.altitude_valid = true;
+  machine.update(inputs);
+
+  inputs.acceleration_valid = true;
+  inputs.acceleration_magnitude_g = 3.5f;
+  inputs.now_ms = 1000;
+  assert(!machine.update(inputs).liftoff_detected);
+  inputs.now_ms = 1050;
+  assert(!machine.update(inputs).liftoff_detected);
+  assert(machine.state() == FlightState::kPreflight);
+  inputs.now_ms = 1100;
+  assert(machine.update(inputs).liftoff_detected);
+  assert(machine.state() == FlightState::kAscent);
+}
+
+void testMainDoesNotTriggerAbove300mAndFallbackRequiresInvalidAltitude() {
+  FlightStateMachine machine;
+  FlightInputs inputs;
+  inputs.legacy_safety_high = true;
+  inputs.altitude_valid = true;
+  inputs.altitude_m = 0.0f;
+  machine.update(inputs);
+
+  inputs.acceleration_valid = true;
+  inputs.acceleration_magnitude_g = 4.0f;
+  inputs.now_ms = 1000;
+  machine.update(inputs);
+  inputs.now_ms = 1100;
+  machine.update(inputs);
+  assert(machine.state() == FlightState::kAscent);
+
+  inputs.acceleration_magnitude_g = 1.0f;
+  inputs.vertical_speed_valid = true;
+  inputs.vertical_speed_mps = -2.0f;
+  inputs.now_ms = 27000;
+  machine.update(inputs);
+  inputs.now_ms = 27500;
+  machine.update(inputs);
+  assert(machine.state() == FlightState::kApogee);
+
+  inputs.altitude_m = 3150.0f;
+  inputs.now_ms = 28100;
+  machine.update(inputs);
+  inputs.now_ms = 28600;
+  machine.update(inputs);
+  assert(machine.state() == FlightState::kDescent);
+
+  // Between 300 m and 500 m, valid altitude must NOT trigger main deployment.
+  inputs.altitude_m = 400.0f;
+  inputs.vertical_speed_mps = -20.0f;
+  inputs.now_ms = 120000;
+  machine.update(inputs);
+  inputs.now_ms = 120600;
+  assert(!machine.update(inputs).main_criteria_satisfied);
+  assert(!machine.mainRequested());
+
+  // Past 125 s with valid altitude above 300 m, timed fallback must stay gated.
+  inputs.altitude_m = 600.0f;
+  inputs.now_ms = 126500;
+  machine.update(inputs);
+  inputs.now_ms = 127100;
+  assert(!machine.update(inputs).main_criteria_satisfied);
+  assert(!machine.mainRequested());
+
+  // With invalid altitude past 125 s from liftoff (1100 ms), fallback fires after hold.
+  inputs.altitude_valid = false;
+  inputs.now_ms = 127200;
+  assert(!machine.update(inputs).main_criteria_satisfied);
+  inputs.now_ms = 127800;
+  assert(machine.update(inputs).main_criteria_satisfied);
   assert(machine.mainRequested());
 }
 
@@ -179,6 +256,8 @@ int main() {
   RUN_TEST(testActuatorAlwaysRemainsObserveOnly);
   RUN_TEST(testEveryRuntimeInterlockTrueStillCannotClearObserveOnly);
   RUN_TEST(testNominalStateProgressionProducesCriteria);
+  RUN_TEST(testLiftoffHoldRequires100ms);
+  RUN_TEST(testMainDoesNotTriggerAbove300mAndFallbackRequiresInvalidAltitude);
   RUN_TEST(testApogeeFallbackCannotRemainInAscentForever);
   RUN_TEST(testLandingAndTerminalState);
   return UNITY_END();

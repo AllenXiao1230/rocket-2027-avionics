@@ -68,4 +68,4 @@ hardware output API and the interlock always includes
 - battery divider scaling;
 - CSV validity and buffer-boundary behavior.
 
-The current suite contains 43 native test cases. The ESP32-S3 production environment must also compile after every module-boundary change.
+The current suite contains 45 native test cases. The ESP32-S3 production environment must also compile after every module-boundary change.

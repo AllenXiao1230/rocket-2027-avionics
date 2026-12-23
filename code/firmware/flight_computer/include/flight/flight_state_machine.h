@@ -41,21 +41,21 @@ struct FlightThresholds {
       : liftoff_accel_g(3.0f),
         liftoff_vertical_speed_mps(10.0f),
         apogee_vertical_speed_mps(-0.5f),
-        drogue_min_relative_altitude_m(3000.0f),
+        drogue_min_relative_altitude_m(3000.0f),  // Pending team re-baseline: worst-case apogee is 2,888 m.
         drogue_max_vertical_speed_mps(5.0f),
-        main_max_relative_altitude_m(500.0f),
+        main_max_relative_altitude_m(300.0f),     // 2027 Student 3K baseline (150-450 m AGL).
         main_max_vertical_speed_mps(5.0f),
         landing_max_relative_altitude_m(30.0f),
         landing_max_vertical_speed_mps(5.0f),
-        liftoff_hold_ms(500),
-        apogee_hold_ms(500),
+        liftoff_hold_ms(100),                     // 2027 baseline: >3 g held for 100 ms.
+        apogee_hold_ms(500),                      // 500+500+500 ms = 1.5 s (do not lengthen).
         drogue_hold_ms(500),
         main_hold_ms(500),
         landing_hold_ms(500),
         after_apogee_ms(500),
-        apogee_fallback_ms(30000),
-        drogue_fallback_ms(25000),
-        main_fallback_ms(190000) {}
+        apogee_fallback_ms(30000),                // Checked in kAscent.
+        drogue_fallback_ms(25000),                // Checked only in kApogee after after_apogee_ms.
+        main_fallback_ms(125000) {}               // 1.10 m drogue baseline; ONLY when altitude invalid.
 };
 
 struct FlightInputs {
@@ -222,7 +222,11 @@ class FlightStateMachine {
                 thresholds_.main_max_relative_altitude_m &&
             inputs.vertical_speed_mps <
                 thresholds_.main_max_vertical_speed_mps;
+        // Main timed fallback (125 s for 1.10 m drogue) MUST NOT be OR'd with
+        // valid altitude checks: nominal flights are still above 300 m at 125 s,
+        // so firing on time alone would violate the 450 m AGL upper bound.
         const bool timed_main_fallback =
+            !inputs.altitude_valid &&
             liftoff_ms_ != 0 &&
             elapsed(inputs.now_ms, liftoff_ms_) >=
                 thresholds_.main_fallback_ms;

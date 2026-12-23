@@ -4,7 +4,7 @@
 
 ## 不可破壞的邊界
 
-- 所有開發、搬移、清理與測試只可發生在 `rocket 2027/code` 副本。
+- 所有開發、搬移、清理與測試只可發生在 `rocket-2027-avionics/code` 副本。
 - 不得修改 `/Users/xuan/Documents/rocket2026/code` 原始專案。
 - 不得將 `.pio/`、`.venv/`、`__pycache__/`、`.DS_Store`、執行期 CSV／log 提交進版本控制。
 - 不得使用會清除使用者未提交內容的 destructive Git 指令。
@@ -156,3 +156,9 @@ git diff --check
 
 - 移除 production protocol library、Ground Receiver、Ground Station parser、CSV diagnostics 與測試中的 v1 encode/decode／mixed-stream 相容路徑；LoRa 與 Flight UART 均維持傳送同一個 64-byte v2 frame，Ground Receiver 與 Ground Station 只接受該 frame。
 - 更新 generated constants、wire contract、operator／firmware 文件與本規範，避免 v1 仍被誤認為可部署通訊格式。驗證須通過 schema drift gate、protocol／Ground Station regression、flight native tests、Ground Receiver production builds 與 `git diff --check`。
+
+### 2026-12-23 — 對齊 2027 Student 3K 開傘邏輯與門檻
+
+- 依 2027 Student 3K 定案基線更新 `firmware/flight_computer/include/flight/flight_state_machine.h`：`main_max_relative_altitude_m` 由 `500.0f` 改為 `300.0f`（符合 150–450 m AGL）；`liftoff_hold_ms` 由 `500` 改為 `100`；`main_fallback_ms` 由 `190000` 改為 `125000`（對應 1.10 m 阻力傘）且加上 `!inputs.altitude_valid` 閘門，不再與正常高度條件做 `OR`；維持 ObserveOnly 安全邊界不變。
+- 補齊 `test_flight_safety` 回歸測試（新增 100 ms 起飛防抖、300 m 主傘高度與有效高度屏蔽 125 s 計時備援測試），並同步更新 `firmware/flight_computer/ARCHITECTURE.md`（45 項 native 案例）。
+- 已通過 `generate_protocol.py --check`、`check_schema.py`、protocol 7/7、Ground Station 43/43、flight native 45/45、全部 4 個 firmware target 編譯與 `git diff --check`。

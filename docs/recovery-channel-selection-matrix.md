@@ -4,9 +4,9 @@
 
 ## 目前狀態
 
-- Q67：`TBD`
-- 選定 Flight-Ready Recovery Path：`TBD`
-- 本文件中的任何候選都不是 flight-ready，也不授權 powered command、fault injection 或實體 actuator 連接。
+- Q67：`評估中`（父倉庫已選定候選機構，尚未完成電氣保護整合、HIL 與放行門檻）
+- 選定 Flight-Ready Recovery Path：`TBD`（尚未通過 HIL 與最終構型 fault injection）
+- 本文件中的任何候選在完成所有資格門檻前都不是 flight-ready，也不授權未經保護與審查的 powered command 或實體飛行部署。
 
 ## 比較準則
 
@@ -27,8 +27,8 @@
 
 | Channel | Candidate ID | 完整 Recovery Channel 路徑 | 權威規格／安全資料 | 本 channel 證據引用 | 背景引用（非資格） | 準則結果 | 淘汰原因／證據 | 狀態 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Drogue | `TBD` | `TBD` | `TBD` | `TBD` | `TBD` | `TBD` | `TBD` | 尚無候選 |
-| Main | `TBD` | `TBD` | `TBD` | `TBD` | `TBD` | `TBD` | `TBD` | 尚無候選 |
+| Drogue | `DRG-CO2-DS3218-01` | 1.10 m 阻力傘；`DSSERVO DS3218MG 270°` × 2 + 40T:40T (`KHK DS1-40`) CO₂ 釋放機構（單段 0.48 s／兩段 0.96 s，飛行前移除插銷）；2S→≤6.8 V 降壓（≥2.2 A/顆）與堵轉逾時保護 `TBD` | 附件 03 §4.6 / §4.6.8（機械裝置＋壓力容器雙重規範）；ADR-0026 | `TBD`（待 HIL 與電氣實測） | `TBD` | 評估中（缺降壓／逾時切斷／inhibit 映射／HIL） | 無 | 評估中 |
+| Main | `MAIN-FUSE-DUAL-01` | 300 m AGL 主傘；兩套獨立電熱熔斷器觸發系統（一繩兩系統、各自氣壓計／電池；雙氣壓計皆失效才啟動 125 s 計時備援） | 附件 03 §4.2.2 / §4.6.1（隊內先判非儲能、無插銷，待大會審查）；ADR-0026 | `TBD`（待 HIL 與雙板互知失效方案） | `TBD` | 評估中（缺雙氣壓計失效互知設計與大會確認） | 無 | 評估中 |
 
 ## HIL 進場門檻
 
