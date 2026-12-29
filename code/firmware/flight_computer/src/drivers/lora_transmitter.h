@@ -3,7 +3,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <LoRa.h>
+#include <RadioLib.h>
 #include <SPI.h>
 
 namespace rocket {
@@ -15,19 +15,22 @@ struct LoraPins {
   int mosi;
   int chip_select;
   int reset;
-  int dio0;
+  int busy;
   int dio1;
+  int tx_enable;
+  int rx_enable;
 };
 
 struct LoraPhyConfig {
-  long frequency_hz;
-  long signal_bandwidth_hz;
-  int spreading_factor;
-  int coding_rate_denominator;
-  long preamble_symbols;
+  float frequency_mhz;
+  float signal_bandwidth_khz;
+  uint8_t spreading_factor;
+  uint8_t coding_rate_denominator;
+  uint16_t preamble_symbols;
   uint8_t sync_word;
-  int transmit_power_dbm;
-  int transmit_power_output_pin;
+  int8_t transmit_power_dbm;
+  float tcxo_voltage;
+  uint32_t transmit_timeout_ms;
   bool payload_crc_enabled;
   bool inverted_iq;
 };
@@ -43,62 +46,64 @@ enum class LoraPostTransmitMode : uint8_t {
 };
 
 enum class LoraTransmitResult : uint8_t {
-  kSent = 0,
+  kStarted = 0,
   kNotReady,
+  kBusy,
   kInvalidPayload,
   kPayloadTooLarge,
-  kBeginPacketFailed,
-  kShortWrite,
-  kEndPacketFailed,
+  kStartFailed,
 };
 
-// Hardware transport only. This class deliberately knows nothing about
-// telemetry sync bytes, protocol versions, frame sizes or application CRC.
-// Retry/backoff policy belongs to the application.
+enum class LoraPollStatus : uint8_t {
+  kIdle = 0,
+  kInProgress,
+  kCompleted,
+  kTimedOut,
+};
+
+// Non-blocking SX1262 hardware transport (E22-900M22S target).
+// Never blocks the 20 ms flight control loop; callers invoke startSend() and
+// advance completion/timeout handling via poll(now_ms).
 class LoraTransmitter {
  public:
   static const size_t kMaximumPayloadLength = 255;
 
-  LoraTransmitter(SPIClass &spi,
-                  LoRaClass &radio,
-                  const LoraTransmitterConfig &config);
+  LoraTransmitter(SPIClass &spi, const LoraTransmitterConfig &config);
 
-  // Initializes the dedicated SPI bus and radio, applies the configured PHY,
-  // and leaves the radio in standby. Safe to call again when the application
-  // decides its retry interval has elapsed.
   bool begin();
-
-  // Stops the injected radio/SPI instance. The application decides whether
-  // and when begin() should be attempted again.
   void end();
 
-  // Synchronous transmit. SandeepMistry LoRa::endPacket(false) can block
-  // indefinitely if TX_DONE never arrives; callers must account for that
-  // hardware/library limitation.
-  //
-  // On every returning path after beginPacket(), the requested post-transmit
-  // mode is restored. kStandby preserves the current flight TX-only behavior;
-  // kReceiveContinuous supports a future half-duplex receive window.
-  LoraTransmitResult send(
+  // Starts an asynchronous packet transmission and returns immediately.
+  LoraTransmitResult startSend(
       const uint8_t *payload,
       size_t length,
+      uint32_t now_ms,
       LoraPostTransmitMode post_transmit_mode =
           LoraPostTransmitMode::kStandby);
 
+  // Checks DIO1 completion flag or timeout without blocking.
+  LoraPollStatus poll(uint32_t now_ms);
+
+  bool isTransmitting() const { return tx_in_progress_; }
   bool enterStandby();
   bool enterReceiveContinuous();
 
-  bool ready() const;
-  const LoraTransmitterConfig &config() const;
+  bool ready() const { return ready_; }
+  int16_t lastStatusCode() const { return last_status_code_; }
+  const LoraTransmitterConfig &config() const { return config_; }
 
  private:
-  void applyPhyConfig();
   void restoreMode(LoraPostTransmitMode mode);
 
   SPIClass &spi_;
-  LoRaClass &radio_;
   LoraTransmitterConfig config_;
+  Module module_;
+  SX1262 radio_;
   bool ready_;
+  bool tx_in_progress_;
+  uint32_t tx_start_ms_;
+  LoraPostTransmitMode pending_post_mode_;
+  int16_t last_status_code_;
 };
 
 }  // namespace drivers

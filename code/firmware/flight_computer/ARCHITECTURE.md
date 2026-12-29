@@ -68,4 +68,4 @@ hardware output API and the interlock always includes
 - battery divider scaling;
 - CSV validity and buffer-boundary behavior.
 
-The current suite contains 45 native test cases. The ESP32-S3 production environment must also compile after every module-boundary change.
+The current suite contains 48 native test cases (including 20 ms drogue timing, pad-bump false-liftoff suppression, 25 s baro-failure fallback, in-flight reboot recovery, and removal of timed `main_fallback_ms`). The ESP32-S3 production environment (RadioLib SX1262 non-blocking TX, 921.5 MHz / 500 kHz / SF8) must also compile after every module-boundary change.

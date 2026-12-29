@@ -1,11 +1,21 @@
-# OV5640 UART Camera
+# OV5640 Standalone microSD Recorder & UART Camera
 
-Production camera endpoint for an OV5640/ESP32 camera target. It accepts newline commands over 921600-baud UART:
+Production camera endpoint for an OV5640/ESP32-CAM target (independent 1S2P → 5 V power domain, isolated from flight computers).
 
-- `STATUS`
+## 本地 microSD 自動錄影（#10）
+
+- **開機自動錄影**：上電後自動以 **1-bit `SD_MMC`** 掛載 microSD（避開 GPIO4 補光燈衝突），建立不覆寫舊檔的流水目錄 `/flight_0001/`，以約 **10 fps VGA（640×480）MJPEG-AVI** 格式錄影。
+- **分段關檔保護**：每 **60 秒**（或 600 幀）自動寫入標準 `idx1` 索引、回填 RIFF/AVI 檔頭並切檔至 `seg_0002.avi`，且每 10 幀 `flush()` 一次並同步寫入 `index.csv` 時間戳，確保飛行中斷電或落水不會毀損已完成片段。
+- **異常復原與看門狗**：啟動 10 秒 Task Watchdog；若 SD 卡缺席或連續寫入失敗，會自動卸載並每 3 秒重試掛載，不卡死主迴圈。
+
+## UART 指令介面（921600 baud）
+
+向下相容原有 UART 監控協定，並新增錄影控制指令：
+
+- `STATUS`（回報含 `sd_ready`, `recording`, `session`, `segment`, `rec_frames`, `segments_done`, `sd_errors`）
 - `CAPTURE`
-- `BURST START <interval_ms>`
-- `BURST STOP`
+- `BURST START <interval_ms>` / `BURST STOP`
+- `REC START` / `REC STOP` / `REC ROTATE`
 
 Frames are returned as `CAM_FRAME` metadata, raw JPEG bytes and `CAM_FRAME_END`; status/errors remain text-framed. Matching host tool 是 [`../../diagnostics/host_tools/camera_uart_main.py`](../../diagnostics/host_tools/camera_uart_main.py)。
 
@@ -23,7 +33,7 @@ Frames are returned as `CAM_FRAME` metadata, raw JPEG bytes and `CAM_FRAME_END`;
 
 ## Build 與燒錄
 
-從 repository root：
+從 `code/` 目錄：
 
 ```bash
 /Users/xuan/.platformio/penv/bin/pio run \
@@ -32,16 +42,3 @@ Frames are returned as `CAM_FRAME` metadata, raw JPEG bytes and `CAM_FRAME_END`;
   -d firmware/camera -e esp32cam_ov5640 \
   -t upload --upload-port /dev/cu.usbserialXXXX
 ```
-
-若 ESP32-CAM 沒有自動下載電路，燒錄前將 GPIO0 接地並 reset／重新上電；upload 完成後移除 GPIO0 接地，再 reset 進入正常執行模式。請以實際板卡文件為準，不要在未知 pin/電源狀態下嘗試。
-
-## Host 驗證
-
-```bash
-cd diagnostics/host_tools
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python camera_uart_main.py
-```
-
-選擇 camera serial port 與 921600 baud。JPEG payload 是 binary data，不應只用文字 terminal 判讀。

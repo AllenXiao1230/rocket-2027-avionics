@@ -19,20 +19,37 @@
 #define UART_SUB_RX 18
 #define UART_SUB_BAUD 115200
 
+// SX1262 (E22-900M22S) SPI and control pins.
+// Bench/DevKit defaults retain the legacy GPIO layout (LORA_BUSY reuses the
+// former DIO0 GPIO37 slot). Override LORA_TXEN / LORA_RXEN via build_flags for
+// Rev2 boards that wire E22 external RF switch pins to dedicated GPIOs.
 #define LORA_SCK 42
 #define LORA_MISO 41
 #define LORA_MOSI 40
 #define LORA_NSS 39
 #define LORA_RST 38
-#define LORA_DIO0 37
+#define LORA_BUSY 37
 #define LORA_DIO1 36
-#define LORA_FREQ 433000000
+#ifndef LORA_TXEN
+#define LORA_TXEN -1
+#endif
+#ifndef LORA_RXEN
+#define LORA_RXEN -1
+#endif
+
+// 2027 Taiwan Cup Main RF baseline (E22-900M22S / SX1262):
+// - 921.5 MHz avoids Official GPS Tracker band (923.75-924.0 MHz).
+// - 500 kHz BW satisfies NCC LP0002 >= 500 kHz digital modulation rule.
+// - SF8 / CR 4/5 / 22 dBm gives ~62.6 ms airtime for 64 B (>= 3 Hz telemetry).
+#define LORA_FREQ_MHZ 921.5f
+#define LORA_BW_KHZ 500.0f
+#define LORA_SF 8
+#define LORA_CR 5
 #define LORA_SYNC_WORD 0x12
 #define LORA_TX_POWER 22
-#define LORA_BW 125000L
-#define LORA_SF 9
-#define LORA_CR 6
 #define LORA_PREAMBLE_LEN 8
+#define LORA_TCXO_VOLTAGE 1.8f
+#define LORA_TX_TIMEOUT_MS 250
 
 #define SD_CS 11
 #define SD_MOSI 12
@@ -55,4 +72,3 @@
 #define SEPARATION_SERVO_PIN 16
 #define CAMERA_A_TRIGGER_PIN 5
 #define CAMERA_B_TRIGGER_PIN 6
-

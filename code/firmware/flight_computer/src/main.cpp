@@ -1,9 +1,10 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <SPI.h>
-#include <LoRa.h>
 #include <SD.h>
+#include <Preferences.h>
 #include <esp_system.h>
+#include <esp_task_wdt.h>
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
@@ -88,17 +89,18 @@ rocket::drivers::LoraTransmitterConfig lora_config = {
         LORA_MOSI,
         LORA_NSS,
         LORA_RST,
-        LORA_DIO0,
+        LORA_BUSY,
         LORA_DIO1,
+        LORA_TXEN,
+        LORA_RXEN,
     },
     {
-        LORA_FREQ, LORA_BW, LORA_SF, LORA_CR, LORA_PREAMBLE_LEN,
-        LORA_SYNC_WORD, LORA_TX_POWER, PA_OUTPUT_PA_BOOST_PIN,
+        LORA_FREQ_MHZ, LORA_BW_KHZ, LORA_SF, LORA_CR, LORA_PREAMBLE_LEN,
+        LORA_SYNC_WORD, LORA_TX_POWER, LORA_TCXO_VOLTAGE, LORA_TX_TIMEOUT_MS,
         true, false,
     },
 };
-rocket::drivers::LoraTransmitter lora_transmitter(
-    loraSPI, LoRa, lora_config);
+rocket::drivers::LoraTransmitter lora_transmitter(loraSPI, lora_config);
 #if defined(VSPI)
 SPIClass sdSPI(VSPI);
 #else
@@ -157,6 +159,30 @@ static const uint8_t kGpsBaudCandidateCount = static_cast<uint8_t>(
 );
 static const uint32_t kLoraRetryIntervalMs = 2000;
 static const uint8_t kLoraTxFailReinitThreshold = 3;
+static const uint32_t kControlLoopPeriodMs = 20;      // 50 Hz fixed flight-control tick.
+static const uint32_t kLoraTelemetryPeriodMs = 200;   // 5 Hz non-blocking RF downlink (>= 3 Hz).
+static const uint32_t kLogTelemetryPeriodMs = 100;    // 10 Hz SD/UART logging cadence.
+static const uint32_t kPersistFlightPeriodMs = 1000;  // 1 Hz active-flight state checkpoint.
+static const uint32_t kWatchdogTimeoutSec = 3;
+
+struct PersistedFlightCheckpoint {
+  uint32_t magic;
+  uint8_t active;
+  uint8_t state_code;
+  uint8_t liftoff_confirmed;
+  uint8_t altitude_zero_valid;
+  uint32_t flight_elapsed_ms;
+  float altitude_zero_m;
+  uint32_t checksum;
+};
+
+static const uint32_t kFlightCheckpointMagic = 0x524B3237UL;  // "RK27"
+RTC_NOINIT_ATTR static PersistedFlightCheckpoint rtc_flight_checkpoint;
+static Preferences flight_prefs;
+static uint32_t last_control_tick_ms = 0;
+static uint32_t last_lora_tx_ms = 0;
+static uint32_t last_log_tx_ms = 0;
+static uint32_t last_persist_ms = 0;
 
 enum BootInitStage : uint8_t {
   kBootInitI2c = 0,
@@ -525,6 +551,90 @@ static void emit_setup_diag_u32(const char *tag, uint32_t value) {
   ground_station_serial.println(value);
 }
 
+static uint32_t compute_checkpoint_checksum(const PersistedFlightCheckpoint &cp) {
+  uint32_t alt_bits = 0;
+  memcpy(&alt_bits, &cp.altitude_zero_m, sizeof(alt_bits));
+  return cp.magic ^
+         (static_cast<uint32_t>(cp.active) << 24) ^
+         (static_cast<uint32_t>(cp.state_code) << 16) ^
+         (static_cast<uint32_t>(cp.liftoff_confirmed) << 8) ^
+         static_cast<uint32_t>(cp.altitude_zero_valid) ^
+         cp.flight_elapsed_ms ^
+         alt_bits ^
+         0xA5A55A5AUL;
+}
+
+static bool is_valid_checkpoint(const PersistedFlightCheckpoint &cp) {
+  return cp.magic == kFlightCheckpointMagic &&
+         cp.active == 1 &&
+         cp.liftoff_confirmed == 1 &&
+         cp.checksum == compute_checkpoint_checksum(cp) &&
+         (cp.state_code == kStateAscent ||
+          cp.state_code == kStateApogee ||
+          cp.state_code == kStateDescent);
+}
+
+static void save_flight_checkpoint(uint32_t now_ms, bool write_nvs) {
+  PersistedFlightCheckpoint cp = {};
+  cp.magic = kFlightCheckpointMagic;
+  cp.active = 1;
+  cp.state_code = flight_state_machine.stateCode();
+  cp.liftoff_confirmed = flight_state_machine.liftoffConfirmed() ? 1 : 0;
+  cp.altitude_zero_valid = flight_state_machine.altitudeZeroValid() ? 1 : 0;
+  cp.flight_elapsed_ms = flight_state_machine.flightElapsedMs(now_ms);
+  cp.altitude_zero_m = flight_state_machine.altitudeZeroM();
+  cp.checksum = compute_checkpoint_checksum(cp);
+  rtc_flight_checkpoint = cp;
+
+  if (write_nvs && flight_prefs.begin("flight", false)) {
+    flight_prefs.putBytes("cp", &cp, sizeof(cp));
+    flight_prefs.end();
+  }
+}
+
+static void clear_flight_checkpoint() {
+  memset(&rtc_flight_checkpoint, 0, sizeof(rtc_flight_checkpoint));
+  if (flight_prefs.begin("flight", false)) {
+    flight_prefs.remove("cp");
+    flight_prefs.end();
+  }
+}
+
+static void try_restore_in_flight_checkpoint(uint32_t now_ms) {
+  const esp_reset_reason_t reason = esp_reset_reason();
+  // Normal power-on boot starts cleanly on the pad; recover after brownout,
+  // watchdog, panic, or unexpected software reset.
+  if (reason == ESP_RST_POWERON) {
+    clear_flight_checkpoint();
+    return;
+  }
+
+  PersistedFlightCheckpoint cp = rtc_flight_checkpoint;
+  bool valid = is_valid_checkpoint(cp);
+  if (!valid && flight_prefs.begin("flight", true)) {
+    PersistedFlightCheckpoint nvs_cp = {};
+    if (flight_prefs.getBytes("cp", &nvs_cp, sizeof(nvs_cp)) == sizeof(nvs_cp) &&
+        is_valid_checkpoint(nvs_cp)) {
+      cp = nvs_cp;
+      valid = true;
+    }
+    flight_prefs.end();
+  }
+
+  if (valid) {
+    flight_state_machine.restoreInFlightState(
+        static_cast<rocket::flight::FlightState>(cp.state_code),
+        cp.flight_elapsed_ms,
+        cp.altitude_zero_m,
+        cp.altitude_zero_valid != 0,
+        cp.liftoff_confirmed != 0,
+        now_ms);
+    flight_state = flight_state_machine.stateCode();
+    launch_committed = true;
+    emit_setup_diag("FLIGHT_RECOVERED");
+  }
+}
+
 static bool i2c_probe(TwoWire &bus, uint8_t addr) {
   bus.beginTransmission(addr);
   return bus.endTransmission() == 0;
@@ -779,15 +889,34 @@ static void init_lora_subsystem() {
   emit_setup_diag(lora_ready ? "LORA_OK" : "LORA_FAIL");
 }
 
-static bool lora_send_frame(const uint8_t *frame, size_t len) {
+static bool lora_start_frame(const uint8_t *frame, size_t len, uint32_t now_ms) {
   if (!lora_ready || !frame || len == 0) {
     return false;
   }
-  return lora_transmitter.send(
-             frame,
-             len,
-             rocket::drivers::LoraPostTransmitMode::kStandby) ==
-         rocket::drivers::LoraTransmitResult::kSent;
+  const rocket::drivers::LoraTransmitResult res = lora_transmitter.startSend(
+      frame, len, now_ms, rocket::drivers::LoraPostTransmitMode::kStandby);
+  return res == rocket::drivers::LoraTransmitResult::kStarted;
+}
+
+static void service_lora_tx(uint32_t now_ms) {
+  if (!lora_ready) {
+    return;
+  }
+  const rocket::drivers::LoraPollStatus poll = lora_transmitter.poll(now_ms);
+  if (poll == rocket::drivers::LoraPollStatus::kCompleted) {
+    lora_tx_fail_count = 0;
+  } else if (poll == rocket::drivers::LoraPollStatus::kTimedOut) {
+    if (lora_tx_fail_count < 255) {
+      lora_tx_fail_count++;
+    }
+    emit_setup_diag("LORA_TX_TIMEOUT");
+    if (lora_tx_fail_count >= kLoraTxFailReinitThreshold) {
+      lora_transmitter.end();
+      lora_ready = false;
+      last_lora_retry_ms = now_ms;
+      emit_setup_diag("LORA_TX_FAIL");
+    }
+  }
 }
 
 static void maintain_lora_link(uint32_t now_ms) {
@@ -1010,12 +1139,21 @@ void setup() {
     telemetry_boot_id = 1;
   }
   telemetry_sequence = 0;
+  last_control_tick_ms = millis();
+  last_lora_tx_ms = 0;
+  last_log_tx_ms = 0;
+  last_persist_ms = 0;
+
+  try_restore_in_flight_checkpoint(millis());
+  esp_task_wdt_init(kWatchdogTimeoutSec, true);
+  esp_task_wdt_add(nullptr);
 
   emit_setup_diag("SETUP_DONE");
   ground_station_serial.print("HB\n");
 }
 
 void loop() {
+  esp_task_wdt_reset();
   uint32_t time_ms = millis();
   static bool loop_enter_reported = false;
   if (!loop_enter_reported) {
@@ -1023,15 +1161,25 @@ void loop() {
     loop_enter_reported = true;
   }
   run_deferred_boot_init(time_ms);
+  service_lora_tx(time_ms);
   maintain_lora_link(time_ms);
+  handle_serial_rtc_sync();
+  process_gps_stream();
+
+  // Fixed 20 ms (50 Hz) sensor + flight-state-machine tick decoupled from
+  // non-blocking LoRa TX and SD/UART output.
+  if ((time_ms - last_control_tick_ms) < kControlLoopPeriodMs) {
+    yield();
+    return;
+  }
+  last_control_tick_ms = time_ms;
+
   if (kEnableBackupHeartbeat && time_ms - last_heartbeat_ms >= 100) {
     BackupSerial.write('H');
     BackupSerial.write('B');
     BackupSerial.write('\n');
     last_heartbeat_ms = time_ms;
   }
-  handle_serial_rtc_sync();
-  process_gps_stream();
   if (gps_last_fix_ms > 0 && time_ms - gps_last_fix_ms > kGpsTimeoutMs) {
     gps_fix_valid = false;
   }
@@ -1138,6 +1286,13 @@ void loop() {
     attitude_inputs.body_gyro_x_dps = gz_raw;
     attitude_inputs.body_gyro_y_dps = gx_raw;
     attitude_inputs.body_gyro_z_dps = gy_raw;
+
+    // Fallback to ICM-42688-P acceleration when ADXL375 is absent (Rev2 BOM).
+    if (!status_adxl) {
+      accx_g = ax_raw;
+      accy_g = ay_raw;
+      accz_g = az_raw;
+    }
   }
 
   const rocket::navigation::AttitudeEstimate attitude =
@@ -1178,8 +1333,9 @@ void loop() {
   flight_inputs.now_ms = time_ms;
   // GPIO21 remains a legacy classification input only. INPUT_PULLUP/HIGH can
   // never satisfy the independent physical-actuation interlock.
+  const bool accel_valid = status_adxl || status_imu;
   flight_inputs.legacy_safety_high = safety_armed;
-  flight_inputs.acceleration_valid = status_adxl;
+  flight_inputs.acceleration_valid = accel_valid;
   flight_inputs.acceleration_magnitude_g = accel_g;
   flight_inputs.altitude_valid = alt_valid;
   flight_inputs.altitude_m = alt_m;
@@ -1194,9 +1350,31 @@ void loop() {
   if (flight_events.liftoff_detected) {
     launch_committed = true;
   }
+  if (flight_events.false_liftoff_reverted) {
+    launch_committed = false;
+    clear_flight_checkpoint();
+    emit_setup_diag("FALSE_LIFTOFF_REVERTED");
+  }
+  if (flight_events.liftoff_confirmed_latched) {
+    save_flight_checkpoint(time_ms, true);
+    last_persist_ms = time_ms;
+  } else if (flight_state_machine.liftoffConfirmed() &&
+             (flight_state == kStateAscent ||
+              flight_state == kStateApogee ||
+              flight_state == kStateDescent)) {
+    if (flight_events.state_changed ||
+        (time_ms - last_persist_ms) >= kPersistFlightPeriodMs) {
+      save_flight_checkpoint(time_ms, flight_events.state_changed);
+      last_persist_ms = time_ms;
+    }
+  }
+  if (flight_events.landed_detected) {
+    clear_flight_checkpoint();
+  }
   if (flight_state == kStateIdle || flight_state == kStateAbort) {
     launch_committed = false;
     actuator_controller.reset();
+    clear_flight_checkpoint();
   }
 
   rocket::flight::DeploymentCriteria deployment_criteria;
@@ -1299,7 +1477,7 @@ void loop() {
   telemetry_sample.motion.gyro_x_dps = gyro_x_dps;
   telemetry_sample.motion.gyro_y_dps = gyro_y_dps;
   telemetry_sample.motion.gyro_z_dps = gyro_z_dps;
-  telemetry_sample.motion.acceleration_valid = status_adxl;
+  telemetry_sample.motion.acceleration_valid = accel_valid;
   telemetry_sample.motion.acceleration_x_g = accx_g;
   telemetry_sample.motion.acceleration_y_g = accy_g;
   telemetry_sample.motion.acceleration_z_g = accz_g;
@@ -1315,6 +1493,17 @@ void loop() {
   telemetry_sample.flight.water_valid = true;
   telemetry_sample.flight.water_detected = water_detected != 0;
 
+  const bool due_lora_tx =
+      (last_lora_tx_ms == 0) ||
+      (time_ms - last_lora_tx_ms) >= kLoraTelemetryPeriodMs;
+  const bool due_log_tx =
+      (last_log_tx_ms == 0) ||
+      (time_ms - last_log_tx_ms) >= kLogTelemetryPeriodMs;
+
+  if (!due_lora_tx && !due_log_tx && !flight_events.state_changed) {
+    return;
+  }
+
   const rocket::protocol::TelemetryV2Fields telemetry_fields =
       rocket::telemetry::TelemetryBuilder().build(telemetry_sample);
 
@@ -1327,14 +1516,16 @@ void loop() {
   }
   telemetry_sequence++;
 
-  if (lora_ready) {
-    if (lora_send_frame(frame, frame_length)) {
-      lora_tx_fail_count = 0;
-    } else {
+  if (lora_ready &&
+      (due_lora_tx || flight_events.state_changed) &&
+      !lora_transmitter.isTransmitting()) {
+    last_lora_tx_ms = time_ms;
+    if (!lora_start_frame(frame, frame_length, time_ms)) {
       if (lora_tx_fail_count < 255) {
         lora_tx_fail_count++;
       }
       if (lora_tx_fail_count >= kLoraTxFailReinitThreshold) {
+        lora_transmitter.end();
         lora_ready = false;
         last_lora_retry_ms = time_ms;
         emit_setup_diag("LORA_TX_FAIL");
@@ -1342,68 +1533,68 @@ void loop() {
     }
   }
 
-  if (sd_ready && sd_log) {
-    rocket::model::TelemetryStorageRecord record = {};
-    record.time_ms = time_ms;
-    record.rtc_unix.value = rtc_unix;
-    record.rtc_unix.valid = rtc_ready;
-    record.latitude_deg.value =
-        static_cast<double>(gps_lat_raw) / 1.0e7;
-    record.latitude_deg.valid = gps_fix_valid;
-    record.longitude_deg.value =
-        static_cast<double>(gps_lon_raw) / 1.0e7;
-    record.longitude_deg.valid = gps_fix_valid;
-    record.gps_altitude_m.value = gps_alt_dm / 10.0f;
-    record.gps_altitude_m.valid = gps_altitude_valid;
-    record.baro_altitude_m.value = baro_alt_m;
-    record.baro_altitude_m.valid = baro_valid;
-    record.speed_mps.value = gps_speed_dms / 10.0f;
-    record.speed_mps.valid = gps_speed_valid;
-    record.heading_deg.value = heading_ddeg / 10.0f;
-    record.heading_deg.valid =
-        telemetry_sample.navigation.heading_valid;
-    record.satellite_count.value = gps_sat_count;
-    record.satellite_count.valid = gps_satellite_valid;
-    record.roll_deg.value = roll_deg;
-    record.roll_deg.valid = attitude.attitude_valid;
-    record.pitch_deg.value = pitch_deg;
-    record.pitch_deg.valid = attitude.attitude_valid;
-    record.accel_x_g.value = accx_g;
-    record.accel_x_g.valid = status_adxl;
-    record.accel_y_g.value = accy_g;
-    record.accel_y_g.valid = status_adxl;
-    record.accel_z_g.value = accz_g;
-    record.accel_z_g.valid = status_adxl;
-    record.gyro_x_dps.value = gyro_x_dps;
-    record.gyro_x_dps.valid = status_imu;
-    record.gyro_y_dps.value = gyro_y_dps;
-    record.gyro_y_dps.valid = status_imu;
-    record.gyro_z_dps.value = gyro_z_dps;
-    record.gyro_z_dps.valid = status_imu;
-    record.battery_v.value = battery_mv / 1000.0f;
-    record.battery_v.valid = battery_mv != 0;
-    record.temperature_c.value = temp_c;
-    record.temperature_c.valid = status_sht;
-    record.humidity_percent.value = hum;
-    record.humidity_percent.valid = status_sht;
-    record.pressure_pa.value = pressure_pa;
-    record.pressure_pa.valid = baro_valid;
-    record.flight_state.value = flight_state;
-    record.flight_state.valid = true;
-    record.error_code.value = error_code;
-    record.error_code.valid = true;
-    record.water_detected.value = water_detected;
-    record.water_detected.valid = true;
-    if (!sd_telemetry_store.append(record)) {
-      sd_ready = false;
-      emit_setup_diag("SD_WRITE_FAIL");
-    } else {
-      sd_telemetry_store.service(time_ms);
+  if (due_log_tx || flight_events.state_changed) {
+    last_log_tx_ms = time_ms;
+    if (sd_ready && sd_log) {
+      rocket::model::TelemetryStorageRecord record = {};
+      record.time_ms = time_ms;
+      record.rtc_unix.value = rtc_unix;
+      record.rtc_unix.valid = rtc_ready;
+      record.latitude_deg.value =
+          static_cast<double>(gps_lat_raw) / 1.0e7;
+      record.latitude_deg.valid = gps_fix_valid;
+      record.longitude_deg.value =
+          static_cast<double>(gps_lon_raw) / 1.0e7;
+      record.longitude_deg.valid = gps_fix_valid;
+      record.gps_altitude_m.value = gps_alt_dm / 10.0f;
+      record.gps_altitude_m.valid = gps_altitude_valid;
+      record.baro_altitude_m.value = baro_alt_m;
+      record.baro_altitude_m.valid = baro_valid;
+      record.speed_mps.value = gps_speed_dms / 10.0f;
+      record.speed_mps.valid = gps_speed_valid;
+      record.heading_deg.value = heading_ddeg / 10.0f;
+      record.heading_deg.valid =
+          telemetry_sample.navigation.heading_valid;
+      record.satellite_count.value = gps_sat_count;
+      record.satellite_count.valid = gps_satellite_valid;
+      record.roll_deg.value = roll_deg;
+      record.roll_deg.valid = attitude.attitude_valid;
+      record.pitch_deg.value = pitch_deg;
+      record.pitch_deg.valid = attitude.attitude_valid;
+      record.accel_x_g.value = accx_g;
+      record.accel_x_g.valid = accel_valid;
+      record.accel_y_g.value = accy_g;
+      record.accel_y_g.valid = accel_valid;
+      record.accel_z_g.value = accz_g;
+      record.accel_z_g.valid = accel_valid;
+      record.gyro_x_dps.value = gyro_x_dps;
+      record.gyro_x_dps.valid = status_imu;
+      record.gyro_y_dps.value = gyro_y_dps;
+      record.gyro_y_dps.valid = status_imu;
+      record.gyro_z_dps.value = gyro_z_dps;
+      record.gyro_z_dps.valid = status_imu;
+      record.battery_v.value = battery_mv / 1000.0f;
+      record.battery_v.valid = battery_mv != 0;
+      record.temperature_c.value = temp_c;
+      record.temperature_c.valid = status_sht;
+      record.humidity_percent.value = hum;
+      record.humidity_percent.valid = status_sht;
+      record.pressure_pa.value = pressure_pa;
+      record.pressure_pa.valid = baro_valid;
+      record.flight_state.value = flight_state;
+      record.flight_state.valid = true;
+      record.error_code.value = error_code;
+      record.error_code.valid = true;
+      record.water_detected.value = water_detected;
+      record.water_detected.valid = true;
+      if (!sd_telemetry_store.append(record)) {
+        sd_ready = false;
+        emit_setup_diag("SD_WRITE_FAIL");
+      } else {
+        sd_telemetry_store.service(time_ms);
+      }
     }
+
+    ground_station_serial.write(frame, frame_length);
   }
-
-  ground_station_serial.write(frame, frame_length);
-
-  // 簡易延遲，約 10Hz (實際飛行時不能用 delay)
-  delay(100); 
 }

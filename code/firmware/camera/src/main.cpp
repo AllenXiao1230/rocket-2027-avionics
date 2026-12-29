@@ -1,13 +1,26 @@
-#include "esp_camera.h"
+#include "avi_writer.h"
 #include "camera_pins.h"
+#include "esp_camera.h"
+#include "esp_task_wdt.h"
 
 #include <Arduino.h>
+#include <FS.h>
+#include <SD_MMC.h>
 
+// Standalone flight recorder + UART monitor endpoint for OV5640/ESP32-CAM.
+//
+// Auto-starts segmented MJPEG-AVI recording to microSD (1-bit SD_MMC) on boot.
+// Segments rotate and finalize cleanly every kSegmentDurationMs or
+// kSegmentMaxFrames so power loss or splashdown never corrupts prior clips.
+//
 // UART protocol, host -> camera:
 //   STATUS
 //   CAPTURE
 //   BURST START <interval_ms>
 //   BURST STOP
+//   REC START
+//   REC STOP
+//   REC ROTATE
 //
 // UART protocol, camera -> host:
 //   CAM_STATUS {...json...}
@@ -16,18 +29,62 @@
 //   CAM_FRAME_END
 //   CAM_ERROR <message>
 
-static constexpr uint32_t UART_BAUD = 921600;
+namespace {
 
-static bool burstEnabled = false;
-static uint32_t burstIntervalMs = 1000;
-static uint32_t lastBurstMs = 0;
-static uint32_t framesCaptured = 0;
-static uint32_t captureFailures = 0;
-static uint32_t lastCaptureMs = 0;
-static uint32_t lastFrameBytes = 0;
-static String commandBuffer;
+constexpr uint32_t kUartBaud = 921600;
+constexpr uint32_t kWatchdogTimeoutSec = 10;
 
-static String jsonStatus() {
+// Target ~10 fps VGA MJPEG (~300 KB/s, ~1.0 GB/h -> 5 h fits easily on 32 GB).
+constexpr uint32_t kRecordFrameIntervalMs = 100;
+constexpr uint32_t kRecordTargetFps = 10;
+constexpr uint32_t kSegmentDurationMs = 60000;
+constexpr uint32_t kSegmentMaxFrames = 600;
+constexpr uint32_t kFlushEveryFrames = 10;
+constexpr uint32_t kSdRetryIntervalMs = 3000;
+constexpr uint8_t kMaxConsecutiveWriteErrors = 5;
+
+struct FrameIndexItem {
+  uint32_t movi_rel_offset;
+  uint32_t jpeg_len;
+};
+
+// Static index buffer in DRAM/PSRAM-safe fixed storage (600 * 8 B = 4.8 KB).
+FrameIndexItem segmentIndex[kSegmentMaxFrames];
+
+uint32_t frameWidth = 640;
+uint32_t frameHeight = 480;
+
+// SD / recording state
+bool sdReady = false;
+bool autoRecordEnabled = true;
+bool recordingActive = false;
+uint32_t lastSdRetryMs = 0;
+uint32_t lastRecordFrameMs = 0;
+uint32_t sessionNumber = 0;
+uint32_t segmentNumber = 0;
+uint32_t segmentStartMs = 0;
+uint32_t segmentFrameCount = 0;
+uint32_t segmentMoviBytes = 0;
+uint32_t segmentMaxFrameBytes = 0;
+uint32_t totalRecordedFrames = 0;
+uint32_t totalSegmentsCompleted = 0;
+uint32_t sdWriteErrors = 0;
+uint8_t consecutiveWriteErrors = 0;
+char sessionDir[32] = {0};
+File segmentFile;
+File indexCsvFile;
+
+// UART monitor state (backward compatible)
+bool burstEnabled = false;
+uint32_t burstIntervalMs = 1000;
+uint32_t lastBurstMs = 0;
+uint32_t framesCaptured = 0;
+uint32_t captureFailures = 0;
+uint32_t lastCaptureMs = 0;
+uint32_t lastFrameBytes = 0;
+String commandBuffer;
+
+String jsonStatus() {
   String json = "{";
   json += "\"burst\":";
   json += burstEnabled ? "true" : "false";
@@ -41,6 +98,22 @@ static String jsonStatus() {
   json += lastCaptureMs;
   json += ",\"last_frame_bytes\":";
   json += lastFrameBytes;
+  json += ",\"sd_ready\":";
+  json += sdReady ? "true" : "false";
+  json += ",\"recording\":";
+  json += recordingActive ? "true" : "false";
+  json += ",\"auto_record\":";
+  json += autoRecordEnabled ? "true" : "false";
+  json += ",\"session\":";
+  json += sessionNumber;
+  json += ",\"segment\":";
+  json += segmentNumber;
+  json += ",\"rec_frames\":";
+  json += totalRecordedFrames;
+  json += ",\"segments_done\":";
+  json += totalSegmentsCompleted;
+  json += ",\"sd_errors\":";
+  json += sdWriteErrors;
   json += ",\"uptime_ms\":";
   json += millis();
   json += ",\"free_heap\":";
@@ -51,12 +124,246 @@ static String jsonStatus() {
   return json;
 }
 
-static void sendStatus() {
+void sendStatus() {
   Serial.print("CAM_STATUS ");
   Serial.println(jsonStatus());
 }
 
-static bool captureAndSendFrame() {
+void closeSegment(bool writeIndex) {
+  if (!segmentFile) {
+    recordingActive = false;
+    return;
+  }
+
+  bool finalizeOk = true;
+  const uint32_t elapsedMs = millis() - segmentStartMs;
+  uint32_t actualFps = kRecordTargetFps;
+  if (segmentFrameCount > 0 && elapsedMs >= 1000) {
+    const uint32_t computed = (segmentFrameCount * 1000U + elapsedMs / 2U) / elapsedMs;
+    actualFps = constrain(computed, 1U, 30U);
+  }
+
+  uint32_t idx1Bytes = 0;
+  if (writeIndex && segmentFrameCount > 0) {
+    idx1Bytes = segmentFrameCount * rocket::camera::kAviIndexEntrySize;
+    uint8_t idxHeader[8];
+    rocket::camera::writeFourCc(idxHeader, "idx1");
+    rocket::camera::writeLe32(idxHeader + 4, idx1Bytes);
+    if (segmentFile.write(idxHeader, sizeof(idxHeader)) != sizeof(idxHeader)) {
+      finalizeOk = false;
+    } else {
+      uint8_t entry[rocket::camera::kAviIndexEntrySize];
+      for (uint32_t i = 0; i < segmentFrameCount; ++i) {
+        rocket::camera::buildIndexEntry(
+            entry, segmentIndex[i].movi_rel_offset, segmentIndex[i].jpeg_len);
+        if (segmentFile.write(entry, sizeof(entry)) != sizeof(entry)) {
+          finalizeOk = false;
+          break;
+        }
+      }
+    }
+  }
+
+  rocket::camera::AviHeaderParams params;
+  params.width = frameWidth;
+  params.height = frameHeight;
+  params.fps = actualFps;
+  params.total_frames = segmentFrameCount;
+  params.movi_data_bytes = segmentMoviBytes;
+  params.max_frame_bytes = segmentMaxFrameBytes;
+  params.idx1_bytes = finalizeOk ? idx1Bytes : 0U;
+  params.has_index = finalizeOk && writeIndex && segmentFrameCount > 0;
+
+  uint8_t header[rocket::camera::kAviHeaderSize];
+  rocket::camera::buildAviHeader(header, params);
+  if (segmentFile.seek(0)) {
+    segmentFile.write(header, sizeof(header));
+  }
+  segmentFile.flush();
+  segmentFile.close();
+
+  if (indexCsvFile) {
+    indexCsvFile.flush();
+  }
+
+  if (segmentFrameCount > 0 && finalizeOk) {
+    totalSegmentsCompleted++;
+  }
+  recordingActive = false;
+  segmentFrameCount = 0;
+  segmentMoviBytes = 0;
+  segmentMaxFrameBytes = 0;
+}
+
+void teardownSd() {
+  closeSegment(false);
+  if (indexCsvFile) {
+    indexCsvFile.close();
+  }
+  SD_MMC.end();
+  sdReady = false;
+  recordingActive = false;
+}
+
+bool createSessionDirectory() {
+  for (uint32_t candidate = 1; candidate <= 9999; ++candidate) {
+    snprintf(sessionDir, sizeof(sessionDir), "/flight_%04u",
+             static_cast<unsigned>(candidate));
+    if (!SD_MMC.exists(sessionDir)) {
+      if (SD_MMC.mkdir(sessionDir)) {
+        sessionNumber = candidate;
+        segmentNumber = 0;
+        char csvPath[48];
+        snprintf(csvPath, sizeof(csvPath), "%s/index.csv", sessionDir);
+        indexCsvFile = SD_MMC.open(csvPath, FILE_WRITE);
+        if (indexCsvFile) {
+          indexCsvFile.println("segment,frame,uptime_ms,jpeg_bytes");
+          indexCsvFile.flush();
+        }
+        return true;
+      }
+      return false;
+    }
+  }
+  return false;
+}
+
+bool initSdCard() {
+  // 1-bit SD_MMC mode avoids GPIO4 flash LED and is standard on AI-Thinker.
+  if (!SD_MMC.begin("/sdcard", true)) {
+    sdReady = false;
+    return false;
+  }
+
+  const uint8_t cardType = SD_MMC.cardType();
+  if (cardType == CARD_NONE) {
+    SD_MMC.end();
+    sdReady = false;
+    return false;
+  }
+
+  if (!createSessionDirectory()) {
+    SD_MMC.end();
+    sdReady = false;
+    return false;
+  }
+
+  sdReady = true;
+  consecutiveWriteErrors = 0;
+  return true;
+}
+
+bool openNextSegment(uint32_t nowMs) {
+  if (!sdReady) {
+    return false;
+  }
+  closeSegment(true);
+
+  segmentNumber++;
+  char path[64];
+  snprintf(path, sizeof(path), "%s/seg_%04u.avi", sessionDir,
+           static_cast<unsigned>(segmentNumber));
+  segmentFile = SD_MMC.open(path, FILE_WRITE);
+  if (!segmentFile) {
+    sdWriteErrors++;
+    consecutiveWriteErrors++;
+    Serial.println("CAM_ERROR sd_open_segment_failed");
+    return false;
+  }
+
+  rocket::camera::AviHeaderParams placeholder;
+  placeholder.width = frameWidth;
+  placeholder.height = frameHeight;
+  placeholder.fps = kRecordTargetFps;
+  uint8_t header[rocket::camera::kAviHeaderSize];
+  rocket::camera::buildAviHeader(header, placeholder);
+
+  if (segmentFile.write(header, sizeof(header)) != sizeof(header)) {
+    segmentFile.close();
+    sdWriteErrors++;
+    consecutiveWriteErrors++;
+    Serial.println("CAM_ERROR sd_header_write_failed");
+    return false;
+  }
+  segmentFile.flush();
+
+  segmentStartMs = nowMs;
+  segmentFrameCount = 0;
+  segmentMoviBytes = 0;
+  segmentMaxFrameBytes = 0;
+  recordingActive = true;
+  consecutiveWriteErrors = 0;
+  return true;
+}
+
+bool appendFrameToSegment(const camera_fb_t *fb, uint32_t nowMs) {
+  if (!sdReady || !fb || fb->len == 0) {
+    return false;
+  }
+  if (!recordingActive && !openNextSegment(nowMs)) {
+    return false;
+  }
+
+  const uint32_t jpegLen = static_cast<uint32_t>(fb->len);
+  const uint32_t padByte = jpegLen & 1U;
+  const uint32_t moviRelOffset = 4U + segmentMoviBytes;
+
+  uint8_t chunkHeader[rocket::camera::kAviChunkHeaderSize];
+  rocket::camera::buildVideoChunkHeader(chunkHeader, jpegLen);
+
+  bool ok = (segmentFile.write(chunkHeader, sizeof(chunkHeader)) == sizeof(chunkHeader)) &&
+            (segmentFile.write(fb->buf, jpegLen) == jpegLen);
+  if (ok && padByte != 0) {
+    const uint8_t zero = 0;
+    ok = (segmentFile.write(&zero, 1) == 1);
+  }
+
+  if (!ok) {
+    sdWriteErrors++;
+    consecutiveWriteErrors++;
+    Serial.println("CAM_ERROR sd_frame_write_failed");
+    if (consecutiveWriteErrors >= kMaxConsecutiveWriteErrors) {
+      teardownSd();
+      lastSdRetryMs = nowMs;
+    }
+    return false;
+  }
+
+  consecutiveWriteErrors = 0;
+  if (segmentFrameCount < kSegmentMaxFrames) {
+    segmentIndex[segmentFrameCount].movi_rel_offset = moviRelOffset;
+    segmentIndex[segmentFrameCount].jpeg_len = jpegLen;
+  }
+  segmentFrameCount++;
+  segmentMoviBytes += rocket::camera::kAviChunkHeaderSize + jpegLen + padByte;
+  if (jpegLen > segmentMaxFrameBytes) {
+    segmentMaxFrameBytes = jpegLen;
+  }
+  totalRecordedFrames++;
+
+  if (indexCsvFile) {
+    indexCsvFile.printf("%u,%u,%u,%u\n",
+                        static_cast<unsigned>(segmentNumber),
+                        static_cast<unsigned>(segmentFrameCount),
+                        static_cast<unsigned>(nowMs),
+                        static_cast<unsigned>(jpegLen));
+  }
+
+  if ((segmentFrameCount % kFlushEveryFrames) == 0) {
+    segmentFile.flush();
+    if (indexCsvFile) {
+      indexCsvFile.flush();
+    }
+  }
+
+  if (segmentFrameCount >= kSegmentMaxFrames ||
+      (nowMs - segmentStartMs) >= kSegmentDurationMs) {
+    openNextSegment(nowMs);
+  }
+  return true;
+}
+
+bool captureFrameForUart() {
   camera_fb_t *fb = esp_camera_fb_get();
   if (fb == nullptr) {
     captureFailures++;
@@ -65,9 +372,14 @@ static bool captureAndSendFrame() {
     return false;
   }
 
+  const uint32_t nowMs = millis();
   lastFrameBytes = fb->len;
-  lastCaptureMs = millis();
+  lastCaptureMs = nowMs;
   framesCaptured++;
+
+  if (autoRecordEnabled && sdReady) {
+    appendFrameToSegment(fb, nowMs);
+  }
 
   Serial.printf("CAM_FRAME %u %u %u\n",
                 static_cast<unsigned>(fb->len),
@@ -82,7 +394,22 @@ static bool captureAndSendFrame() {
   return true;
 }
 
-static void handleCommand(String command) {
+void recordOneFrame(uint32_t nowMs) {
+  camera_fb_t *fb = esp_camera_fb_get();
+  if (fb == nullptr) {
+    captureFailures++;
+    return;
+  }
+
+  lastFrameBytes = fb->len;
+  lastCaptureMs = nowMs;
+  framesCaptured++;
+
+  appendFrameToSegment(fb, nowMs);
+  esp_camera_fb_return(fb);
+}
+
+void handleCommand(String command) {
   command.trim();
   command.toUpperCase();
 
@@ -96,7 +423,7 @@ static void handleCommand(String command) {
   }
 
   if (command == "CAPTURE") {
-    captureAndSendFrame();
+    captureFrameForUart();
     return;
   }
 
@@ -120,11 +447,38 @@ static void handleCommand(String command) {
     return;
   }
 
+  if (command == "REC START") {
+    autoRecordEnabled = true;
+    if (!sdReady) {
+      initSdCard();
+    }
+    if (sdReady && !recordingActive) {
+      openNextSegment(millis());
+    }
+    sendStatus();
+    return;
+  }
+
+  if (command == "REC STOP") {
+    autoRecordEnabled = false;
+    closeSegment(true);
+    sendStatus();
+    return;
+  }
+
+  if (command == "REC ROTATE") {
+    if (sdReady && autoRecordEnabled) {
+      openNextSegment(millis());
+    }
+    sendStatus();
+    return;
+  }
+
   Serial.print("CAM_ERROR unknown_command ");
   Serial.println(command);
 }
 
-static void pollSerialCommands() {
+void pollSerialCommands() {
   while (Serial.available() > 0) {
     char ch = static_cast<char>(Serial.read());
     if (ch == '\n' || ch == '\r') {
@@ -144,7 +498,7 @@ static void pollSerialCommands() {
   }
 }
 
-static void setupCamera() {
+void setupCamera() {
   camera_config_t config;
   config.ledc_channel = LEDC_CHANNEL_0;
   config.ledc_timer = LEDC_TIMER_0;
@@ -166,16 +520,20 @@ static void setupCamera() {
   config.pin_reset = RESET_GPIO_NUM;
   config.xclk_freq_hz = 20000000;
   config.pixel_format = PIXFORMAT_JPEG;
-  config.grab_mode = CAMERA_GRAB_WHEN_EMPTY;
+  config.grab_mode = CAMERA_GRAB_LATEST;
   config.fb_location = psramFound() ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
 
   if (psramFound()) {
     config.frame_size = FRAMESIZE_VGA;
-    config.jpeg_quality = 12;
+    frameWidth = 640;
+    frameHeight = 480;
+    config.jpeg_quality = 14;
     config.fb_count = 2;
   } else {
     config.frame_size = FRAMESIZE_QVGA;
-    config.jpeg_quality = 14;
+    frameWidth = 320;
+    frameHeight = 240;
+    config.jpeg_quality = 16;
     config.fb_count = 1;
   }
 
@@ -194,25 +552,53 @@ static void setupCamera() {
   }
 }
 
+}  // namespace
+
 void setup() {
-  Serial.begin(UART_BAUD);
+  Serial.begin(kUartBaud);
   Serial.setDebugOutput(false);
   delay(300);
 
+  esp_task_wdt_init(kWatchdogTimeoutSec, true);
+  esp_task_wdt_add(nullptr);
+
   commandBuffer.reserve(96);
-  Serial.println("CAM_BOOT Rocket ESP32-CAM OV5640 UART");
+  Serial.println("CAM_BOOT Rocket ESP32-CAM OV5640 SD+UART Recorder");
   setupCamera();
+
+  lastSdRetryMs = millis();
+  if (initSdCard() && autoRecordEnabled) {
+    openNextSegment(millis());
+  } else {
+    Serial.println("CAM_ERROR sd_init_failed_retrying");
+  }
+
   sendStatus();
 }
 
 void loop() {
+  esp_task_wdt_reset();
   pollSerialCommands();
 
+  const uint32_t now = millis();
+
+  if (autoRecordEnabled && !sdReady && (now - lastSdRetryMs) >= kSdRetryIntervalMs) {
+    lastSdRetryMs = now;
+    if (initSdCard()) {
+      openNextSegment(now);
+      sendStatus();
+    }
+  }
+
   if (burstEnabled) {
-    uint32_t now = millis();
-    if (lastBurstMs == 0 || now - lastBurstMs >= burstIntervalMs) {
+    if (lastBurstMs == 0 || (now - lastBurstMs) >= burstIntervalMs) {
       lastBurstMs = now;
-      captureAndSendFrame();
+      captureFrameForUart();
+    }
+  } else if (autoRecordEnabled && sdReady) {
+    if (lastRecordFrameMs == 0 || (now - lastRecordFrameMs) >= kRecordFrameIntervalMs) {
+      lastRecordFrameMs = now;
+      recordOneFrame(now);
     }
   }
 }
