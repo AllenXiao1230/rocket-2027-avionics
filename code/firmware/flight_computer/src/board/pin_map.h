@@ -21,8 +21,10 @@
 
 // SX1262 (E22-900M22S) SPI and control pins.
 // Bench/DevKit defaults retain the legacy GPIO layout (LORA_BUSY reuses the
-// former DIO0 GPIO37 slot). Override LORA_TXEN / LORA_RXEN via build_flags for
-// Rev2 boards that wire E22 external RF switch pins to dedicated GPIOs.
+// former DIO0 GPIO37 slot). On main_Rev2 PCB (PCB/rocket_main_smd_Rev2.eprj2),
+// U1 maps LORA_NSS=35, LORA_SCK=36, LORA_MOSI=37, LORA_MISO=38, LORA_NRST=39,
+// LORA_BUSY=40, LORA_DIO1=41, LORA_TXEN=42, LORA_RXEN=45 (with 10k pull-down R76).
+// Override LORA_TXEN / LORA_RXEN via build_flags for Rev2 boards.
 #define LORA_SCK 42
 #define LORA_MISO 41
 #define LORA_MOSI 40
