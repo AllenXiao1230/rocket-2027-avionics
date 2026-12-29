@@ -4,7 +4,7 @@
 - **日期**：2026-12-29
 - **硬體目標**：[rocket_main_smd_Rev2.eprj2](file:///Users/xuan/Documents/Projects/rocket/rocket-2027-avionics/PCB/rocket_main_smd_Rev2.eprj2)（`main_Rev2`、`power_Rev2`、`Cam&Mos_Rev2`、`Ground_Terminal_Rev2`）與獨立隔離之 `rocket_payload`
 - **術語與規範基準**：[CONTEXT.md](file:///Users/xuan/Documents/Projects/rocket/rocket-2027-avionics/CONTEXT.md)、[code/AGENTS.md](file:///Users/xuan/Documents/Projects/rocket/rocket-2027-avionics/code/AGENTS.md)、[ATTITUDE_ESTIMATION_PLAN.md](file:///Users/xuan/Documents/Projects/rocket/rocket-2027-avionics/docs/ATTITUDE_ESTIMATION_PLAN.md)
-- **狀態**：**規劃書完成，待審查確認後進入 Phase 1 實作**（本文不變更既有程式碼、PCB 或飛行資格宣告）
+- **狀態**：**Phase 1–4 軟體／韌體全數實作完成並通過編譯與自動化測試**（待實體 `main_Rev2` 手動飛線、硬體上板驗證與 HIL 雙簽；本文不宣告飛行資格）
 
 > **重要安全聲明**：編譯通過、單元測試通過或本文定案，**皆不等於飛行資格、HIL 通過或發射許可**。現行 `main_Rev2` 單板雙 MCU 構型仍與最終飛行規範（ADR-0010／0025／0072）存在明確差異，詳見第 10 節追蹤清單。
 
@@ -21,7 +21,7 @@
 | **致動安全模式** | 完整實作 `RecoveryManager` 與 Servo PWM + MOSFET 閘控（含 **1 s 堵轉逾時斷電**），並以**編譯期安全旗標三級隔離**：預設 `BUILD_SAFETY_OBSERVE_ONLY`（`kInhibitObserveOnlyBuild` 永不解除）、受控 `BUILD_SAFETY_GROUND_TEST`、經 HIL 雙簽後方可啟用之 `BUILD_SAFETY_FLIGHT_LIVE` | ADR-0026 / 0073 |
 | **雙機開傘與接管** | **雙 CO₂ 獨立冗餘＋主備故障接管**：Main (`U1`) 確認最高點即觸發 CO₂ #1（`PWM_M` / `Release_main`）；Backup (`U15`) 獨立估測高度，若 Main 正常則於自身確認最高點後延遲 `800 ms`（可調）觸發 CO₂ #2（`PWM_B` / `Release_backup`）；若透過雙機 UART 判定 Main 失能則 Backup 立刻接管不等待。主傘由獨立燒線系統執行，飛控僅於 `300 m AGL` / `125 s`（雙氣壓無效時）記錄觀測 | ADR-0015 / 0026 / 0077 |
 | **上行與維護鏈路** | **三路並存、嚴格分權**：① 有線 USB-UART（Challenge-Response + 嚴格限定 `SAFE` 之 Wired-Only Safe GNSS Service）；② 半雙工 LoRa 上行（僅發射架 `SAFE`/`READY`/`GROUND_TEST` 短接收窗 + Challenge-Response + Dual Acceptance，起飛即硬關閉）；③ 地面專用 ESP-NOW 維護鏈路（僅診斷／校準／起飛前檢查，絕不承載 ARM／回收／GNSS 設定，**進入 `ARMED` 前強制關閉**） | ADR-0012 / 0013 / 0014 / 0016 / 0023 / 0041 |
-| **遙測協定與配比** | **Telemetry v3 固定長度 140 bytes**（本機完整快照 112 B + 內嵌 `Peer Embedded Summary` 26 B + `CRC-16` 2 B）；Main 透過 LoRa `921.5 MHz / 500 kHz / SF8 / CR 4/5 / 22 dBm` 以**全速 5 Hz** 下傳，**每一幀同時攜帶 Main 完整感測／狀態與 Backup 最新狀態摘要**（不再切分時槽）；Backup 經雙機 Peer UART 以 10 Hz 更新狀態給 Main；若 Peer UART 逾時（>500 ms），Main 將該區塊標記 `peer_fresh = 0` 與遞增 `peer_age_ms` 並拉高 `PEER_STALE`，Main 自身 5 Hz 下傳零影響；Backup 本機 50 Hz SD 仍記錄完整 140-byte `fc_id = BACKUP` 快照（其 `Peer Summary` 對稱記錄 Backup 看到的 Main 狀態） | ADR-0004 / 0005 / 0006 / 0007 / 0008 / 0076 |
+| **遙測協定與配比** | **Telemetry v3 固定長度 104 bytes**（本機完整快照 86 B + 內嵌 `Peer Embedded Summary` 16 B + `CRC-16` 2 B，保留與 v2 相容之 5-byte 幀頭；SF8 airtime `79.49 ms`，5 Hz 佔空比 `39.7%`，保留切換 SF9 之長距退路）；Main 透過 LoRa `921.5 MHz / 500 kHz / SF8 / CR 4/5 / 22 dBm` 以**全速 5 Hz** 下傳，**每一幀同時攜帶 Main 完整感測／狀態與 Backup 最新狀態摘要**（不再切分時槽）；Backup 經雙機 Peer UART 以 10 Hz 更新狀態給 Main；若 Peer UART 逾時（>500 ms），Main 將該區塊標記 `peer_fresh = 0` 與遞增 `peer_age_20ms` 並拉高 `PEER_STALE`，Main 自身 5 Hz 下傳零影響；Backup 本機 50 Hz SD 仍記錄完整 104-byte `fc_id = BACKUP` 快照（其 `Peer Summary` 對稱記錄 Backup 看到的 Main 狀態） | ADR-0004 / 0005 / 0006 / 0007 / 0008 / 0076 |
 | **機載 microSD** | 雙機各自以 **50 Hz 寫入固定長度二進位 v3** 紀錄（環形緩衝批次寫盤，隔離 SD 阻塞），附離線轉 CSV 工具 `v3_log_to_csv.py` | ADR-0006 |
 | **GNSS 與導航姿態** | `MAX-M10S` 採 `UBX-NAV-PVT` 二進位（**10 Hz + Airborne `<4g` `DYNMODEL=8`**，Backup 經 `GPS_TX_B` 唯讀解析同串流）；姿態依 `ATTITUDE_ESTIMATION_PLAN.md` 導入 MIT 授權 xioTechnologies `Fusion`（修復自由落體凍結 bug；Main 9 軸／Backup 6 軸，靜止期 ZARU/Bias，飛升至下降純 gyro propagation）；高度沿用成熟 `AltitudeEstimator` Baro 濾波＋防音障尖峰門檻，預留 1D Kalman 介面 | ADR-0029 / 0032 / 0034 / 0038 / 0045 |
 | **相機與電源選配** | 雙 ESP32-CAM 維持**上電即自動分段錄影（MJPEG-AVI + `index.csv`）**保底；`GPIO13`（來自 Main `MCP23017` `CAM_1/CAM_2`）改作**飛行事件同步脈衝**（ARM / Liftoff / Apogee-Drogue 立即切段並寫入事件標記）；`power_Rev2` `BQ25887` 採 `I2C_EXT` **選配探測**（有接則回報 2S 電量／狀態，未接不報錯） | 本次 `/grill-me` 決議 |
@@ -73,7 +73,7 @@ flowchart LR
 code/
 ├── protocol/
 │   ├── schema/
-│   │   ├── telemetry_v3.json          # Telemetry v3 唯一真源 (140 bytes，含對稱內嵌 Peer Summary)
+│   │   ├── telemetry_v3.json          # Telemetry v3 唯一真源 (104 bytes，含對稱內嵌 Peer Summary 與 v2 相容 5B 幀頭)
 │   │   ├── command_v3.json            # Command v3 + Challenge-Response 唯一真源
 │   │   └── telemetry_v2.json          # 保留歷史／唯讀相容
 │   ├── tools/
@@ -229,7 +229,7 @@ flowchart TD
 | `AuxSensorTask` | **Core 1** | 2（中低） | `10 Hz`（100 ms） | 4096 | — | 僅 Main | 讀 `ADC_IN`、脈衝讀取 `WAT_SEN`、`mag_sen`、`DS3231`、選配 `BQ25887`；管理 `MCP23017`（`CAM_1/2` 脈衝輸出）與 `BUZZER1` 狀態音 |
 | `GnssTask` | **Core 0** | 3（中） | Event / UART RX | 4096 | ✅ | Main / Backup | `UBX-NAV-PVT` 狀態機解析；Main 支援 `SAFE` 有線寫入與驗證，Backup 嚴格唯讀並產出本地 `gnss_qual_flags` |
 | `PeerUartTask` | **Core 0** | 4（中高） | Event / 20 Hz tx | 4096 | ✅ | Main / Backup | COBS + CRC-16 雙機 UART 訊框（230400 baud）：互傳心跳（20 Hz）、健康／Attestation、Backup 狀態摘要（供 Main 嵌入 LoRa）與 Dual Acceptance 指令轉發 |
-| `LoRaTask` | **Core 0** | 3（中） | 200 ms slot（5 Hz） | 6144 | ✅ | 僅 Main | SX1262 非阻塞 **5 Hz 單一排程**（每幀 140 B 同時含 Main 完整狀態與最新 Backup 狀態摘要；`SAFE`/`READY`/`GROUND_TEST` 每 200 ms slot 剩餘 ~97.5 ms 開啟短 RX 窗，**起飛後硬關閉 RX**） |
+| `LoRaTask` | **Core 0** | 3（中） | 200 ms slot（5 Hz） | 6144 | ✅ | 僅 Main | SX1262 非阻塞 **5 Hz 單一排程**（每幀 104 B 同時含 Main 完整狀態與最新 Backup 狀態摘要；`SAFE`/`READY`/`GROUND_TEST` 每 200 ms slot 剩餘 ~120.5 ms 開啟短 RX 窗，**起飛後硬關閉 RX**） |
 | `UsbServiceTask` | **Core 0** | 2（中低） | Event / 10 Hz mirror | 6144 | — | Main / Backup | USB-UART0 二進位 v3 鏡像、Command v3 Challenge-Response 驗證、有線 `SAFE` GNSS 維修交易 |
 | `EspNowMaintTask` | **Core 0** | 1（低） | Event / 按需啟動 | 4096 | — | Main / Backup | 地面維護診斷／校準查詢；**收到 `ARM_REQUEST` 時為強制前置關閉項目**（`esp_now_deinit()` + `WiFi.mode(WIFI_OFF)`） |
 | `SdLoggerTask` | **Core 0** | 2（中低） | Ring buffer ≥ 4 KB / 250 ms | 8192 | — | Main / Backup | 批次寫入 50 Hz 二進位 v3 紀錄至 microSD；每 250 ms `flush()`，寫入失敗僅立旗標並重試，絕不阻塞 Core 1 |
@@ -246,73 +246,63 @@ flowchart TD
 
 ## 5. 通訊協定規範（Telemetry v3 & Command v3）
 
-### 5.1 Telemetry v3 — 固定長度 **140 Bytes** 完整狀態快照（含對稱內嵌 Peer 摘要，`protocol/schema/telemetry_v3.json`）
+### 5.1 Telemetry v3 — 固定長度 **104 Bytes** 完整狀態快照（含對稱內嵌 Peer 摘要與 v2 相容 5B 幀頭，`protocol/schema/telemetry_v3.json`）
 
-編碼契約：**Little-Endian**、Sync `A5 5A`、`version = 3`、`total_length = 140`、`CRC-16/CCITT-FALSE`（多項式 `0x1021`、初值 `0xFFFF`，涵蓋 offset `0..137`）。未有效之感測欄位必須依 `valid_flags` 填入 deterministic sentinel（同 v2 原則）。
+編碼契約：**Little-Endian**、Sync `A5 5A`、`version = 3`、`total_length = 104`、`CRC-16/CCITT-FALSE`（多項式 `0x1021`、初值 `0xFFFF`，涵蓋 offset `0..101`）。保留與 v2 完全相同的前 5-byte 幀頭（`sync[2] + version[1] + total_length[1] + msg_type[1]`），方便地面端單一串流解析器自動區分 v2（64 B）與 v3（104 B）。
 
 | 區塊 | Offset | Size | 型別 | 欄位名稱 | 說明 |
 | --- | :---: | :---: | :---: | --- | --- |
-| **Header** (16 B) | 0 | 2 | `bytes` | `sync` | 固定 `0xA5 0x5A` |
-| | 2 | 1 | `u8` | `version` | 固定 `3` |
-| | 3 | 1 | `u8` | `total_length` | 固定 `140` |
+| **Header** (14 B) | 0 | 2 | `bytes` | `sync` | 固定 `0xA5 0x5A` |
+| | 2 | 1 | `u8` | `version` | 固定 `3`（與 v2 通用 5-byte 幀頭相容） |
+| | 3 | 1 | `u8` | `total_length` | 固定 `104` |
 | | 4 | 1 | `u8` | `msg_type` | `0x01` = Complete Status Snapshot |
-| | 5 | 1 | `u8` | `fc_id` | `1 = MAIN`、`2 = BACKUP` |
-| | 6 | 2 | `u16` | `boot_session_id` | 每次開機遞增（NVS），偵測重啟 |
-| | 8 | 4 | `u32` | `sequence` | 單調封包序號 |
-| | 12 | 4 | `u32` | `uptime_ms` | 本地開機毫秒數 |
-| **Time & Attestation** (16 B) | 16 | 4 | `u32` | `utc_unix_s` | RTC / GNSS UTC 時間戳 |
-| | 20 | 2 | `u16` | `mission_cfg_rev` | Mission Configuration Revision ID |
-| | 22 | 4 | `u32` | `manifest_hash32` | 關鍵飛行參數與校準 Manifest 雜湊 |
-| | 26 | 2 | `u16` | `gnss_expected_cfg_id` | 不可變 GNSS 預期設定 ID |
-| | 28 | 1 | `u8` | `gnss_qual_flags` | bitmask：Main 驗過／Bkp 唯讀驗過／Mismatch／Lock |
-| | 29 | 1 | `u8` | `peer_health_flags` | bitmask：`PEER_OK` / `PEER_STALE` / `CFG_MISMATCH_LATCH` / `DUAL_ACCEPT` |
-| | 30 | 1 | `u8` | `authority_state` | `MAIN_PRIMARY` / `BACKUP_CO2_STANDBY` / `BACKUP_TAKEOVER` |
-| | 31 | 1 | `u8` | `flight_state` | `0=TEST,1=SAFE,2=READY,3=ARMED,4=ASCENT,5=APOGEE,6=DESCENT,7=LANDED,99=ABORT` |
-| **Recovery & Interlock** (12 B) | 32 | 1 | `u8` | `drogue_ch_state` | `0=INHIBITED,1=AVAIL,2=REQ,3=CMD_EXEC,4=LOCKED_OUT` |
-| | 33 | 1 | `u8` | `main_ch_state` | 主傘獨立燒線觀測狀態（同上 enum） |
-| | 34 | 2 | `u16` | `local_inhibit_bits` | 本地硬體/軟體互鎖位元（含 `ObserveOnly`、`PhysicalSafe` 等） |
-| | 36 | 4 | `u32` | `fault_flags` | IMU/BARO/MAG/GNSS/SD/LoRa/I2C_CONFLICT/BROWNOUT/STALL 等 |
-| | 40 | 2 | `u16` | `last_event_code` | 最新回收／故障事件代碼 |
-| | 42 | 2 | `u16` | `last_event_seq` | 最新事件序號 |
-| **Validity & Source** (6 B) | 44 | 4 | `u32` | `valid_flags` | 各欄位有效性 bitmask |
-| | 48 | 2 | `u16` | `source_and_heading_flags` | 高度來源、`heading_source`（`NONE/RELATIVE_YAW/MAGNETIC/GNSS_COURSE`）、安全建置模式 |
-| **Raw Sensor Snapshot** (42 B) | 50 | 6 | `3×i16` | `accel_raw_mg[3]` | 機體座標加速度（mg，±32.767 g） |
-| | 56 | 6 | `3×i16` | `gyro_raw_ddeg_s[3]` | 機體座標角速度（0.1 °/s） |
-| | 62 | 6 | `3×i16` | `mag_raw_0p1uT[3]` | 磁力計（0.1 µT，Backup 填 invalid sentinel） |
-| | 68 | 4 | `u32` | `baro_press_pa` | 氣壓（Pa） |
-| | 72 | 2 | `i16` | `baro_temp_cdeg` | 溫度（0.01 °C） |
-| | 74 | 4 | `i32` | `gps_lat_e7` | 緯度（1e-7 deg） |
-| | 78 | 4 | `i32` | `gps_lon_e7` | 經度（1e-7 deg） |
-| | 82 | 4 | `i32` | `gps_alt_mm` | 橢球/MSL 高度（mm） |
-| | 86 | 2 | `i16` | `gps_vel_d_cms` | 垂直向下速度（cm/s） |
-| | 88 | 2 | `u16` | `gps_speed_cms` | 水平地速（cm/s） |
-| | 90 | 1 | `u8` | `gps_sats_fix` | 高 2 bits=`fix_type`、低 6 bits=`sat_count` |
-| | 91 | 1 | `u8` | `bq_status` | 選配 `BQ25887` 存在旗標與充電狀態 |
-| **Derived Nav & Power** (20 B) | 92 | 4 | `i32` | `alt_agl_cm` | 相對發射場高度（cm） |
-| | 96 | 2 | `i16` | `vel_z_cms` | 估測垂直速度（cm/s） |
-| | 98 | 8 | `4×i16` | `q_nb_i16[4]` | 姿態四元數 `w,x,y,z`（量化 `±32767`） |
-| | 106 | 2 | `u16` | `battery_mv` | 本地 ADC 電源電壓（mV） |
-| | 108 | 2 | `u16` | `bq_vbat_mv` | 選配 `BQ25887` 2S 電池電壓（mV） |
-| | 110 | 1 | `u8` | `water_and_mag_sense` | 落水／磁簧狀態與 GPIO readback |
-| | 111 | 1 | `i8` | `tx_rssi_or_snr` | 本機收包 SNR / 轉發狀態 |
-| **Peer Embedded Summary** (26 B) | 112 | 1 | `u8` | `peer_flags` | bit 0=`peer_present`、bit 1=`peer_fresh`（`<500 ms`）、bit 2=`peer_cfg_match`、bit 3=`peer_gnss_match`、bit 4=`peer_dual_accept`、bits 5..7=`peer_fc_id`（`2=BACKUP`, `1=MAIN`） |
-| | 113 | 1 | `u8` | `peer_flight_state` | Peer 飛行狀態（與 `flight_state` 同 enum） |
-| | 114 | 1 | `u8` | `peer_authority_and_ch` | 低 4 bits=`authority_state`、高 4 bits=`drogue_ch_state` |
-| | 115 | 1 | `u8` | `peer_gnss_qual_flags` | Peer GNSS 資格旗標（Backup 唯讀資格／鎖定） |
-| | 116 | 2 | `u16` | `peer_age_ms` | 距上次收到合法 Peer UART 幀之毫秒數（`0xFFFF` = 從未收到或逾時） |
-| | 118 | 2 | `u16` | `peer_boot_session_id` | Peer 開機序號（即時偵測 Backup 飛行中重啟） |
-| | 120 | 2 | `u16` | `peer_seq_low16` | Peer 封包序號低 16 bits（確認 Backup 持續運作遞增） |
-| | 122 | 2 | `u16` | `peer_inhibit_bits` | Peer 本地互鎖位元（含 `BACKUP_SAFE` 實體插銷 readback） |
-| | 124 | 2 | `u16` | `peer_cfg_rev` | Peer Mission Configuration Revision ID |
-| | 126 | 2 | `u16` | `peer_manifest_hash16` | Peer Manifest 雜湊低 16 bits（搭配 `peer_flags` 完整 32-bit 比對旗標） |
-| | 128 | 4 | `u32` | `peer_fault_flags` | Peer 完整 32-bit 故障旗標 |
-| | 132 | 4 | `i32` | `peer_alt_agl_cm` | Peer 獨立估測相對高度（cm，無 3 km 溢位風險） |
-| | 136 | 2 | `i16` | `peer_vel_z_cms` | Peer 獨立估測垂直速度（cm/s） |
-| **Checksum** (2 B) | 138 | 2 | `u16` | `crc16` | `CRC-16/CCITT-FALSE`（覆蓋 offset `0..137`） |
+| | 5 | 1 | `u8` | `fc_and_boot` | 高 2 bits=`fc_id`（`1=MAIN, 2=BACKUP`）、低 6 bits=`boot_session_id`（`0..63`） |
+| | 6 | 4 | `u32` | `sequence` | 單調封包序號 |
+| | 10 | 4 | `u32` | `uptime_ms` | 本地開機毫秒數 |
+| **Time & Attestation** (12 B) | 14 | 4 | `u32` | `utc_unix_s` | RTC / GNSS UTC 時間戳 |
+| | 18 | 2 | `u16` | `mission_cfg_rev` | Mission Configuration Revision ID |
+| | 20 | 2 | `u16` | `manifest_hash16` | Manifest 雜湊低 16 bits（兩機 Peer UART 仍比對完整 32-bit） |
+| | 22 | 1 | `u8` | `gnss_expected_cfg_id` | 不可變 GNSS 預期設定 ID（`0..255`） |
+| | 23 | 1 | `u8` | `gnss_qual_flags` | bitmask：Main 驗過／Bkp 唯讀驗過／Mismatch／Lock |
+| | 24 | 1 | `u8` | `authority_and_state` | 高 4 bits=`authority_state`、低 4 bits=`flight_state`（`0..7`, `15=ABORT`） |
+| | 25 | 1 | `u8` | `ch_states` | 高 4 bits=`main_ch_state`、低 4 bits=`drogue_ch_state` |
+| **Recovery, Fault & Validity** (10 B) | 26 | 2 | `u16` | `local_inhibit_bits` | 完整 16-bit 本地硬體／軟體互鎖位元 |
+| | 28 | 2 | `u16` | `fault_flags` | 16 項核心故障旗標（IMU/BARO/MAG/GNSS/SD/LoRa/I2C/PEER/CFG/INHIBIT/BROWNOUT/STALL 等） |
+| | 30 | 1 | `u8` | `last_event_code` | 最新回收／故障事件代碼 |
+| | 31 | 1 | `u8` | `last_event_seq` | 最新事件循環序號（`0..255`） |
+| | 32 | 2 | `u16` | `valid_flags` | 16 項感測群組有效性 bitmask |
+| | 34 | 2 | `u16` | `src_heading_quat_flags` | 高度來源、`heading_source`、安全建置模式、Smallest-Three 省略分量索引（2 bits）、`peer_health` 摘要 |
+| **Raw Sensor Snapshot** (38 B) | 36 | 6 | `3×i16` | `accel_raw_mg[3]` | 機體座標加速度（mg，`±32.767 g`） |
+| | 42 | 6 | `3×i16` | `gyro_raw_ddeg_s[3]` | 機體座標角速度（0.1 °/s） |
+| | 48 | 6 | `3×i16` | `mag_raw_0p1uT[3]` | 磁力計（0.1 µT，Backup 填 invalid sentinel） |
+| | 54 | 2 | `u16` | `baro_press_2pa` | 氣壓（`2 Pa` 步階，`0..131,070 Pa`，`0xFFFF`=invalid） |
+| | 56 | 2 | `i16` | `baro_temp_cdeg` | 溫度（`0.01 °C`） |
+| | 58 | 4 | `i32` | `gps_lat_e7` | 緯度（`1e-7 deg`） |
+| | 62 | 4 | `i32` | `gps_lon_e7` | 經度（`1e-7 deg`） |
+| | 66 | 2 | `u16` | `gps_alt_dm_off` | GNSS 高度（偏移 `-500 m`、`0.1 m` 步階，涵蓋 `-500.0..+6,053.4 m`，`0xFFFF`=invalid） |
+| | 68 | 2 | `i16` | `gps_vel_d_cms` | 垂直向下速度（cm/s） |
+| | 70 | 2 | `u16` | `gps_speed_cms` | 水平地速（cm/s） |
+| | 72 | 1 | `u8` | `gps_sats_fix` | 高 2 bits=`fix_type`、低 6 bits=`sat_count` |
+| | 73 | 1 | `u8` | `bq_and_aux_sense` | `bq_present` + 充電狀態 + 落水／磁簧狀態 |
+| **Derived Nav & Power** (12 B) | 74 | 2 | `u16` | `alt_agl_dm_off` | 相對高度（偏移 `-500 m`、`0.1 m` 步階，`-500.0..+6,053.4 m`，`0xFFFF`=invalid） |
+| | 76 | 2 | `i16` | `vel_z_cms` | 估測垂直速度（cm/s） |
+| | 78 | 6 | `3×i16` | `q_nb_s3[3]` | Smallest-Three 單位四元數（無損壓縮，精度約 `0.002°`，索引見 offset `34`） |
+| | 84 | 2 | `u16` | `battery_mv` | 電池電壓（mV；`bq_present=1` 時回報 `BQ25887 VBAT`，否則回報 `ADC_IN`） |
+| **Peer Embedded Summary** (16 B) | 86 | 1 | `u8` | `peer_flags` | bit 0=`peer_present`、bit 1=`peer_fresh`（`<500 ms`）、bit 2=`peer_cfg_match`、bit 3=`peer_gnss_match`、bit 4=`peer_dual_accept`、bits 5..7=`peer_fc_id`（`2=BACKUP`, `1=MAIN`） |
+| | 87 | 1 | `u8` | `peer_authority_and_state` | 高 4 bits=`peer_authority_state`、低 4 bits=`peer_flight_state` |
+| | 88 | 1 | `u8` | `peer_ch_and_gnss` | 高 4 bits=`peer_drogue_ch_state`、低 4 bits=`peer_gnss_qual_flags` |
+| | 89 | 1 | `u8` | `peer_age_20ms` | 距上次合法 Peer UART 幀之時間（`20 ms` 步階，`0..5,080 ms`，`255`=逾時／未收到） |
+| | 90 | 2 | `u16` | `peer_boot_and_seq` | 高 4 bits=`peer_boot`（`0..15`）、低 12 bits=`peer_seq`（`0..4095`） |
+| | 92 | 2 | `u16` | `peer_inhibit_bits` | Peer 完整 16-bit 本地互鎖位元（含 `BACKUP_SAFE` readback） |
+| | 94 | 2 | `u16` | `peer_cfg_rev` | Peer Mission Configuration Revision ID（空中直讀版本號） |
+| | 96 | 2 | `u16` | `peer_fault_flags` | Peer 16 項核心故障旗標 |
+| | 98 | 2 | `u16` | `peer_alt_agl_dm_off` | Peer 獨立相對高度（偏移 `-500 m`、`0.1 m` 步階，`-500.0..+6,053.4 m`，`0xFFFF`=invalid） |
+| | 100 | 2 | `i16` | `peer_vel_z_cms` | Peer 獨立垂直速度（cm/s） |
+| **Checksum** (2 B) | 102 | 2 | `u16` | `crc16` | `CRC-16/CCITT-FALSE`（覆蓋 offset `0..101`） |
 
 **LoRa Airtime 預算驗算**（Semtech SX1262 實算，`921.5 MHz / BW 500 kHz / SF8 / CR 4/5 / Preamble 8 / CRC on`）：
-- `140 B` 封包精確空中時間為 **`102.53 ms`**。
-- 總率 **5 Hz**（每 200 ms 一包）：TX 佔空比 **`51.3%`**，發射架階段（`SAFE`/`READY`/`GROUND_TEST`）每個 slot 保留 **`97.5 ms`** 供半雙工 `Command v3` 短接收窗使用（約 40–50 ms 幀長綽綽有餘）；起飛後硬關閉 RX，維持全速 **5 Hz** 單向廣播，且**每一幀皆同時涵蓋 Main 完整資料與 Backup 最新狀態摘要**。
+- `104 B` 封包精確空中時間為 **`79.49 ms`**。
+- 總率 **5 Hz**（每 200 ms 一包）：TX 佔空比 **`39.7%`**，發射架階段（`SAFE`/`READY`/`GROUND_TEST`）每個 slot 保留 **`120.5 ms`** 供半雙工 `Command v3` 短接收窗使用；若外場需退守 **SF9 / 500 kHz** 換取 `+2.5 dB` 距離裕度，airtime 僅 **`143.62 ms`**（5 Hz 佔空比 `71.8%`），仍具完整運作空間。
 - **對稱 Schema 設計優勢**：Main 下傳與 SD（`fc_id = 1`）的 `Peer Embedded Summary` 內嵌 Backup 狀態；Backup 本機 50 Hz SD（`fc_id = 2`）的 `Peer Embedded Summary` 則對稱內嵌 Main 狀態，維持單一固定 Schema 並便於事後雙機接管時序分析。
 
 ### 5.2 Command v3 — Challenge-Response 與 Dual Acceptance（`protocol/schema/command_v3.json`）
@@ -480,7 +470,7 @@ stateDiagram-v2
 
 | 階段 | 核心交付項目 | 關鍵驗證指令 / 驗收門檻 |
 | --- | --- | --- |
-| **Phase 1：協定與核心** | 1. 建立 `telemetry_v3.json` (140 B，含內嵌 Peer Summary) 與 `command_v3.json` Schema<br>2. 擴充 `generate_protocol.py` 與 golden vectors<br>3. 建立 `firmware/flight_core/`（整合 `Fusion`、雙 CO₂ + `PeerEvaluator`、`RecoveryManager`、Challenge-Response、Attestation、Binary Codec）<br>4. 擴充 Unity `native` 測試覆蓋 ≥80 cases | `python3 protocol/tools/generate_protocol.py --check`<br>`python3 protocol/tools/check_schema.py`<br>`python3 -m unittest discover -s protocol/tests`<br>`pio test -d firmware/flight_core -e native`（**全部 PASS**，含自由落體姿態不凍結、800 ms 延遲、Main 失能立刻接管、Replay Attack 拒絕、v3 CRC 驗證） |
+| **Phase 1：協定與核心** | 1. 建立 `telemetry_v3.json` (104 B，含內嵌 Peer Summary 與 v2 相容 5B 幀頭) 與 `command_v3.json` Schema<br>2. 擴充 `generate_protocol.py` 與 golden vectors<br>3. 建立 `firmware/flight_core/`（整合 `Fusion`、雙 CO₂ + `PeerEvaluator`、`RecoveryManager`、Challenge-Response、Attestation、Binary Codec）<br>4. 擴充 Unity `native` 測試覆蓋 ≥80 cases | `python3 protocol/tools/generate_protocol.py --check`<br>`python3 protocol/tools/check_schema.py`<br>`python3 -m unittest discover -s protocol/tests`<br>`pio test -d firmware/flight_core -e native`（**全部 PASS**，含自由落體姿態不凍結、800 ms 延遲、Main 失能立刻接管、Replay Attack 拒絕、v3 CRC 驗證） |
 | **Phase 2：雙飛控上板** | 1. 建立 `main_flight_computer` 與 `backup_flight_computer`（三級安全 build env）<br>2. 實作 FreeRTOS 雙核心任務與所有 `main_Rev2` 驅動（`BMP580`/`ICM42688`/`LIS3MDL`/`UBX`/`MCP23017`/`BQ25887` 選配/`SX1262`/50 Hz SD/ESP-NOW 維護）<br>3. 封存舊 `code/firmware/flight_computer/` 至 `code/archive/` | `pio run` 全數 6 個 env 編譯通過（零警告）<br>上板確認：`U5` 修正 `0x69` 後 I2C 全掃描正常、`U4` UBX 10 Hz 雙機同步接收、`U1↔U15` UART 交叉無衝突、LoRa 5 Hz 整合封包（每幀同時含 Main 完整 + Backup 狀態摘要）與 Backup 拔除後 `peer_fresh=0`／`peer_age_ms` 遞增驗證、`ARMED` 前確認 ESP-NOW 已徹底關閉 |
 | **Phase 3：地面端整合** | 1. 升級 `ground_receiver`（對齊 `Ground_Terminal_Rev2` + 閘控半雙工）<br>2. 升級 `apps/ground_station`（PyQt5 雙機 v3、授權指令台、有線 GNSS 維修、v2 唯讀回放）<br>3. 完成 `v3_log_to_csv.py` 轉檔工具 | `pio run -d firmware/ground_receiver`<br>`python3 -m unittest discover -s apps/ground_station/tests`<br>端對端台架測試：雙機遙測穩定顯示 ≥ 1 h、Challenge-Response `ARM`/`DISARM` 雙確認成功、起飛後確認 LoRa 上行指令硬拒絕 |
 | **Phase 4：相機、酬載與整合測試** | 1. `firmware/camera` 新增 `GPIO13` 同步脈衝切段與 `index.csv` 標記<br>2. 建立 `firmware/payload`（雙速率 50 Hz/4 kHz + 2 s 預觸發 + 自驗證與環形重啟紀錄 + `decode_payload_log.py`）<br>3. 全系統 5 小時續航與故障注入驗證 | `pio run -d firmware/camera`<br>`pio run -d firmware/payload`<br>實測驗證：相機拔電不毀損前段 AVI 且同步標記準確；酬載模擬 >3 g 觸發完整保存前 2 s + 連續 4 kHz 波形無掉包；模擬重啟風暴驗證 `restart_log.bin` 單調計數與 CRC 完整性 |

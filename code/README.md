@@ -1,100 +1,89 @@
-# Rocket 2027
+# Rocket 2027 (`code/`)
 
-Rocket 2027 是由 Rocket 2026 建立的獨立重整副本。Production firmware、operator app、shared protocol、diagnostics、data 與 legacy prototype 已分離；所有後續變更都遵守根目錄 [`AGENTS.md`](AGENTS.md)。
+Rocket 2027 航電、雙飛控韌體、地面接收器、相機、獨立 POF 酬載、地面站與共用通訊協定程式碼根目錄。所有後續變更皆遵守 [`AGENTS.md`](AGENTS.md)。
 
 ## 專案架構
 
 ```text
-apps/ground_station/             production PyQt Ground Station
-firmware/flight_computer/        production ESP32-S3 flight computer
-firmware/ground_receiver/        production LoRa downlink receiver
-firmware/camera/                 production OV5640 UART camera
-protocol/                        canonical telemetry v2 contract
-diagnostics/                     diagnostic firmware and host tools
-data/                            controlled samples and legacy run evidence
-docs/                            architecture, safety and migration notes
-archive/                         non-production legacy/unsafe prototypes
+apps/ground_station/               PyQt5 雙機 v3 地面站、授權指令台與 v2 相容回放
+firmware/flight_core/              硬體無關 C++17 雙機核心庫 + Unity native 測試
+firmware/main_flight_computer/     Main (U1) ESP32-S3-N16R2 韌體（三級編譯期安全隔離）
+firmware/backup_flight_computer/   Backup (U15) ESP32-S3-N16R2 韌體（交叉 Peer UART / 唯讀 GNSS）
+firmware/ground_receiver/          LoRa 921.5 MHz 半雙工閘控收發器（v3/v2 + Ground_Terminal_Rev2）
+firmware/camera/                   OV5640 自動分段 MJPEG-AVI 錄影 + GPIO13 事件同步脈衝
+firmware/payload/                  完全隔離零 RF 之 POF 尾翼振動酬載韌體與解碼工具
+firmware/flight_computer/          舊版單飛控基線（保留供 v2 回歸門檻，待確認後封存）
+protocol/                          Telemetry v2/v3 與 Command v3 JSON schema、產生器與雙端庫
+diagnostics/                       診斷韌體與主機工具（不可被 production 依賴）
+data/                              受控樣本與執行期紀錄（data/runs/ 不提交）
+docs/                              架構、安全與遷移文件
+archive/                           非 production 歷史原型與隔離區（禁止部署）
 ```
 
-正式資料流：
+## 正式資料流
 
 ```text
-flight sensors
-  -> navigation / flight state / ObserveOnly safety
-  -> telemetry v2
-       -> LoRa -> ground receiver -> USB/UART -> Ground Station
-       -> onboard SD CSV
-```
+Main (U1) <-- Peer UART2 (COBS + CRC-16, 230400) --> Backup (U15)
+  |-- 50 Hz binary v3 SD (/v3_main_XXXX.bin)         |-- 50 Hz binary v3 SD (/v3_bkp_XXXX.bin)
+  |-- Telemetry v3 (104 B, 含 16 B Peer Summary)
+  |-- LoRa 921.5 MHz / 500 kHz / SF8 @ 5 Hz --> ground_receiver --> USB --> Ground Station
+  |-- USB-UART0 (純二進位鏡像 + Command v3 + Wired-Only SAFE GNSS)
+  |-- MCP23017 CAM_1/CAM_2 (脈寬同步) --> camera (GPIO13)
 
-Telemetry v2 的唯一 wire-format 真源是 `protocol/schema/telemetry_v2.json`。Production code 不得依賴 `diagnostics/` 或 `archive/`。
+Isolated POF payload (零 RF / 零航電連線)
+  |-- ADS7253 / ICM-42688-P --> 50 Hz / 4 kHz + 32 KB 預觸發 --> Append-Only CRC-32 SD
+```
 
 ## 安全狀態
 
-Flight computer 是 **ObserveOnly** build：deployment criteria 可以被計算與記錄，但 GPIO16／5／6 不得驅動 servo、camera trigger 或 pyrotechnic output。舊 `fuse_cutter` 因具有 `ARM/FIRE` energized output，已隔離在 `archive/unsafe_actuation/`，不屬於 production build 或 verification。
+- `main_flight_computer` 與 `backup_flight_computer` 採**編譯期三級互斥安全旗標**，預設建置目標鎖定為 **`rev2_observe_only`**（`BUILD_SAFETY_OBSERVE_ONLY`，編譯期移除致動與 LEDC 輸出程式碼）；`rev2_flight_live` 僅得於硬體修復、台架連續測試與雙通道 HIL 雙簽後使用。
+- 舊版 `firmware/flight_computer/` 維持 ObserveOnly（`kInhibitObserveOnlyBuild` 永不解除）。
+- `firmware/ground_receiver/` 預設純下行 RX，僅在最近 `2000 ms` 收到合法發射架 v3 幀時放行 Command v3 上行（fail-closed）。
+- `firmware/payload/` 零 RF（無 Wi-Fi/BLE 標頭，開機 `btStop()`）。
+- 完整安全規則見 [`docs/SAFETY.md`](docs/SAFETY.md) 與 [`AGENTS.md`](AGENTS.md)。
 
-完整規則見 [`docs/SAFETY.md`](docs/SAFETY.md)。
+## Build、test 與驗證
 
-## 開發環境
-
-- macOS 或其他可使用 PlatformIO Core 的環境。
-- PlatformIO：`/Users/xuan/.platformio/penv/bin/pio`。
-- Python 3，用於 protocol tests、Ground Station 與 diagnostic host tools。
-- 燒錄前先執行 `pio device list` 找出實際 serial port，並關閉所有正在占用該 port 的程式。
-
-## Build、test 與燒錄
-
-從 repository root 執行：
+從 `code/` 目錄執行（PlatformIO：`/Users/xuan/.platformio/penv/bin/pio`）：
 
 ```bash
+# Schema drift gate 與 Python 測試
 python3 protocol/tools/generate_protocol.py --check
 python3 protocol/tools/check_schema.py
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=protocol/python \
   python3 -m unittest discover -s protocol/tests -q
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=apps/ground_station:protocol/python \
   python3 -m unittest discover -s apps/ground_station/tests -q
-/Users/xuan/.platformio/penv/bin/pio test \
-  -d firmware/flight_computer -e native
-/Users/xuan/.platformio/penv/bin/pio run \
-  -d firmware/flight_computer -e esp32-s3-devkitc-1-n16r8
-/Users/xuan/.platformio/penv/bin/pio run \
-  -d firmware/ground_receiver -e esp32-s3-ground-receiver-uart0
-/Users/xuan/.platformio/penv/bin/pio run \
-  -d firmware/ground_receiver -e esp32-s3-ground-receiver-usb-cdc
-/Users/xuan/.platformio/penv/bin/pio run -d firmware/camera
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s firmware/payload/tests -q
+
+# Native 單元測試
+/Users/xuan/.platformio/penv/bin/pio test -d firmware/flight_core -e native -e native_ground_test -e native_flight_live
+/Users/xuan/.platformio/penv/bin/pio test -d firmware/payload -e native
+/Users/xuan/.platformio/penv/bin/pio test -d firmware/flight_computer -e native
+
+# 全部 12 個韌體目標編譯
+/Users/xuan/.platformio/penv/bin/pio run -d firmware/main_flight_computer \
+  -e rev2_observe_only -e rev2_ground_test -e rev2_flight_live
+/Users/xuan/.platformio/penv/bin/pio run -d firmware/backup_flight_computer \
+  -e rev2_observe_only -e rev2_ground_test -e rev2_flight_live
+/Users/xuan/.platformio/penv/bin/pio run -d firmware/ground_receiver \
+  -e esp32-s3-ground-receiver-uart0 -e esp32-s3-ground-receiver-usb-cdc -e ground_terminal_rev2
+/Users/xuan/.platformio/penv/bin/pio run -d firmware/camera -e esp32cam_ov5640
+/Users/xuan/.platformio/penv/bin/pio run -d firmware/payload \
+  -e payload_ads7253 -e payload_bench_internal_adc
 git diff --check
 ```
 
-確認 build 與接線後，以實際 port 取代 `/dev/cu.usbmodemXXXX`：
+燒錄前請先以 `pio device list` 確認實際 serial port，並依各子專案 README 核對接腳與安全模式。
 
-```bash
-# Flight Computer: ESP32-S3, 16 MB flash
-/Users/xuan/.platformio/penv/bin/pio run \
-  -d firmware/flight_computer -e esp32-s3-devkitc-1-n16r8 \
-  -t upload --upload-port /dev/cu.usbmodemXXXX
+## 文件索引
 
-# Ground Receiver: USB-UART bridge；若 PCB 使用 native USB，改用 usb-cdc environment
-/Users/xuan/.platformio/penv/bin/pio run \
-  -d firmware/ground_receiver -e esp32-s3-ground-receiver-uart0 \
-  -t upload --upload-port /dev/cu.wchusbserialXXXX
-
-# OV5640 camera endpoint
-/Users/xuan/.platformio/penv/bin/pio run \
-  -d firmware/camera -e esp32cam_ov5640 \
-  -t upload --upload-port /dev/cu.usbserialXXXX
-```
-
-完整燒錄差異、BOOT mode 與 serial baud 請閱讀各 firmware README。Ground Receiver 與 Flight Computer 的 telemetry 是 binary stream，不應用一般文字 Serial Monitor 判讀。
-
-Build output、virtual environments、Python cache 與 `data/runs/` 都由根目錄 `.gitignore` 排除。
-
-## 文件
-
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)：全 repository 邊界與資料流。
-- [`docs/SAFETY.md`](docs/SAFETY.md)：ObserveOnly 與 uplink safety contract。
-- [`docs/MIGRATION.md`](docs/MIGRATION.md)：舊路徑到新路徑對照。
-- [`firmware/flight_computer/README.md`](firmware/flight_computer/README.md)：flight build、pin map 與 modules。
-- [`firmware/ground_receiver/README.md`](firmware/ground_receiver/README.md)：receiver environment、燒錄與 LED 狀態。
-- [`firmware/camera/README.md`](firmware/camera/README.md)：camera pin map、燒錄與 UART contract。
-- [`apps/ground_station/README.md`](apps/ground_station/README.md)：Ground Station 操作與測試。
-- [`protocol/README.md`](protocol/README.md)：v2 contract、generated files 與 drift gate。
+- [`../docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md`](../docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md)：Rev2 / Telemetry v3 全系統架構與差異清單。
+- [`firmware/main_flight_computer/README.md`](firmware/main_flight_computer/README.md)：Main (`U1`) 腳位、建置與安全限制。
+- [`firmware/backup_flight_computer/README.md`](firmware/backup_flight_computer/README.md)：Backup (`U15`) 交叉線序、唯讀 GNSS 與雙端獨立 `MAC64`。
+- [`firmware/ground_receiver/README.md`](firmware/ground_receiver/README.md)：`Ground_Terminal_Rev2` 與 fail-closed 半雙工閘控。
+- [`firmware/camera/README.md`](firmware/camera/README.md)：OV5640 自動分段錄影與 `GPIO13` 事件同步。
+- [`firmware/payload/README.md`](firmware/payload/README.md)：獨立 POF 酬載韌體與解碼工具。
+- [`apps/ground_station/README.md`](apps/ground_station/README.md)：Ground Station 雙機 v3 操作與測試。
+- [`protocol/README.md`](protocol/README.md)：Telemetry v2/v3 與 Command v3 真源與 drift gate。
 - [`diagnostics/README.md`](diagnostics/README.md)：診斷工具索引。

@@ -10,9 +10,9 @@
 
 | 層級 | 狀態 | 目前實際內容 |
 | --- | --- | --- |
-| **軟體實作（`code/`）** | 現行基線 | 單飛控 ESP32-S3（**ObserveOnly**）、**Telemetry v2**（64 bytes、`A5 5A`、CRC-16）、LoRa **433 MHz**、PyQt 地面站、OV5640 相機 UART 端點。`generate_protocol.py --check` 與 `check_schema.py` 目前皆通過。 |
-| **硬體資料（`PCB/`、`BOM/`、`Rocket_gerber/`）** | 已匯出（待複核） | 三塊板（`main` 4 層板、`power` 2 層板、`Cam&Mos` 2 層板）於 2026-10-06 匯出 Gerber／BOM／Pick & Place；`PCB/rocket_main_smd.eprj2` 於 2026-12-16 更新，另有 2026-12-21 的 `PCB/rocket_release.zip`。 |
-| **目標架構（`CONTEXT.md`、`docs/adr/`）** | 規範中 | 雙獨立飛控 Fault Domain（Main／Backup）、各自獨立 2S 18650 電源域與回收支路、**Telemetry v3**、雙接點 Keyed Safe/Arm、硬體 Authority Latch、共享 GNSS 鎖定、隔離任務酬載與官方 GPS 追蹤器共存邊界（ADR-0001～0077，其中 0051 已由 0057 取代）。 |
+| **軟體實作（`code/`）** | Phase 1–4 實作完成 | **Rev2 雙飛控 v3 全系統**：`flight_core`、`main_flight_computer`（U1）、`backup_flight_computer`（U15）、**Telemetry v3**（104 B、5 Hz、內嵌 16 B 對稱 Peer Summary）＋ **Command v3**（Challenge-Response / HMAC-SHA256 `MAC64` / Dual Acceptance）、`ground_receiver`（`921.5 MHz / 500 kHz / SF8` fail-closed 閘控半雙工）、PyQt5 雙機地面站、`camera`（SD MJPEG-AVI + `GPIO13` 事件同步脈衝）與完全隔離零 RF 之 POF `payload`（50 Hz / 4 kHz + 32 KB 預觸發 + CRC-32）。保留舊版 `flight_computer/` 與 Telemetry v2 供歷史相容／回歸。 |
+| **硬體資料（`PCB/`、`BOM/`、`Rocket_gerber/`）** | Rev2 修正中 | 原版三塊板（`main` 4L、`power` 2L、`Cam&Mos` 2L）於 2026-10-06 匯出製造檔；`PCB/rocket_main_smd.eprj2` 保持原狀未動。新增 `PCB/rocket_main_smd_Rev2.eprj2`（`U5 ICM-42688-P` 原理圖已修正 `AP_AD0 → SEN_3V3` 避開 `DS3231` `0x68` 衝突，尚留 1 條 `SEN_3V3` 飛線待手動拉線）。 |
+| **目標架構（`CONTEXT.md`、`docs/adr/`）** | 規範中 | 雙獨立飛控 Fault Domain（Main／Backup）、各自獨立 2S 18650 電源域與回收支路、雙接點 Keyed Safe/Arm、硬體 Authority Latch、共享 GNSS 鎖定、隔離任務酬載與官方 GPS 追蹤器共存邊界（ADR-0001～0077，其中 0051 已由 0057 取代）。現行 `main_Rev2` 單板雙 MCU 與 ADR-0025 分板差異列於 [`docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md`](docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md) §10。 |
 
 ---
 
@@ -28,17 +28,22 @@ rocket-2027-avionics/
 │   ├── research/                   # RF 頻段比較、ESP-NOW 共存、ICM42688+LIS3MDL AHRS 研究
 │   ├── agents/                     # Agent 工作規範設定
 │   ├── ATTITUDE_ESTIMATION_PLAN.md # 九軸姿態解算 V1 規劃草案
+│   ├── FIRMWARE_V3_ARCHITECTURE_PLAN.md # Rev2 / Telemetry v3 新韌體架構與分期規劃
 │   └── recovery-channel-selection-matrix.md  # 回收通道選型與 HIL 資格矩陣
-├── PCB/                            # EasyEDA 專案檔（.eprj2）、備份與歷史 Gerber
+├── PCB/                            # EasyEDA 專案檔（原版 + Rev2）、備份與歷史 Gerber
 ├── BOM/                            # 各板物料表（2026-10-05）
 ├── Rocket_gerber/                  # 三塊板製造檔（main / power / Cam&Mos，2026-10-06）
-└── code/                           # 可建置之韌體、地面站、共用協定與測試（源自 Rocket 2026）
+└── code/                           # 可建置之韌體、地面站、共用協定與測試
     ├── firmware/
-    │   ├── flight_computer/        # ESP32-S3 飛行電腦韌體（ObserveOnly + native 測試）
-    │   ├── ground_receiver/        # ESP32-S3 LoRa 純下行接收器（uart0 / usb-cdc）
-    │   └── camera/                 # OV5640 / ESP32-CAM UART 端點（921600 baud）
-    ├── apps/ground_station/        # PyQt5 地面站應用程式與測試
-    ├── protocol/                   # Telemetry v2 JSON schema、產生器、C++/Python 函式庫
+    │   ├── flight_core/            # 硬體無關 C++17 雙機飛行核心庫 + Unity native 測試
+    │   ├── main_flight_computer/   # Main (U1) ESP32-S3-N16R2 韌體（三級安全隔離）
+    │   ├── backup_flight_computer/ # Backup (U15) ESP32-S3-N16R2 韌體（交叉 Peer UART + 唯讀 GNSS）
+    │   ├── ground_receiver/        # LoRa 半雙工閘控收發器（v3/v2 + Ground_Terminal_Rev2）
+    │   ├── camera/                 # OV5640 / ESP32-CAM 自動分段錄影 + GPIO13 事件同步
+    │   ├── payload/                # 獨立隔離零 RF POF 尾翼振動酬載韌體與解碼工具
+    │   └── flight_computer/        # 舊版單飛控基線（保留供 v2 回歸門檻，待確認後封存）
+    ├── apps/ground_station/        # PyQt5 雙機 v3 地面站、授權控制台與測試
+    ├── protocol/                   # Telemetry v2/v3 & Command v3 JSON schema、產生器與函式庫
     ├── diagnostics/                # 診斷韌體與主機工具（不可被 production 依賴）
     ├── data/                       # 受控樣本與歷史紀錄
     ├── docs/                       # 軟體架構、安全契約與軟硬體規劃
@@ -54,22 +59,28 @@ rocket-2027-avionics/
 ```bash
 cd code
 
-# 1. 協定 schema drift gate 與測試
+# 1. 協定 schema drift gate 與測試（v2 / v3 / command_v3）
 python3 protocol/tools/generate_protocol.py --check
 python3 protocol/tools/check_schema.py
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=protocol/python \
   python3 -m unittest discover -s protocol/tests -q
 
-# 2. 地面站單元測試
+# 2. 地面站與 POF 酬載解碼器單元測試
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=apps/ground_station:protocol/python \
   python3 -m unittest discover -s apps/ground_station/tests -q
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s firmware/payload/tests -q
 
-# 3. 飛行電腦 native 測試與三組韌體編譯
+# 3. 核心與舊版 native 測試
+pio test -d firmware/flight_core -e native -e native_ground_test -e native_flight_live
+pio test -d firmware/payload -e native
 pio test -d firmware/flight_computer -e native
-pio run -d firmware/flight_computer -e esp32-s3-devkitc-1-n16r8
-pio run -d firmware/ground_receiver -e esp32-s3-ground-receiver-uart0
-pio run -d firmware/ground_receiver -e esp32-s3-ground-receiver-usb-cdc
-pio run -d firmware/camera
+
+# 4. 全部 12 個 Rev2 / 既有韌體目標編譯
+pio run -d firmware/main_flight_computer -e rev2_observe_only -e rev2_ground_test -e rev2_flight_live
+pio run -d firmware/backup_flight_computer -e rev2_observe_only -e rev2_ground_test -e rev2_flight_live
+pio run -d firmware/ground_receiver -e esp32-s3-ground-receiver-uart0 -e esp32-s3-ground-receiver-usb-cdc -e ground_terminal_rev2
+pio run -d firmware/camera -e esp32cam_ov5640
+pio run -d firmware/payload -e payload_ads7253 -e payload_bench_internal_adc
 ```
 
 > 燒錄前請務必先以 `pio device list` 確認實際 serial port；`flight_computer` 與 `ground_receiver` 的遙測串流為 binary-only，請使用 Ground Station 或 typed tool 驗證。
@@ -78,8 +89,10 @@ pio run -d firmware/camera
 
 ## 安全邊界（現行 `code/`）
 
-- **ObserveOnly 飛控**：`kInhibitObserveOnlyBuild` 永遠啟用且不可於執行期解除；`GPIO 16 / 5 / 6` 在 boot、reset 與 loop 期間維持 inactive，不會驅動伺服、相機觸發或任何火工輸出。
-- **純下行接收器**：`ground_receiver` 不轉送任何上行指令；Ground Station 對未知或 receiver 連線 fail closed 為 downlink-only，僅明確選擇 direct flight UART 時允許 RTC sync，flight-state upload 維持停用。
+- **編譯期三級安全隔離（雙飛控 Rev2）**：`main_flight_computer` 與 `backup_flight_computer` 預設建置目標皆為 `rev2_observe_only`（`BUILD_SAFETY_OBSERVE_ONLY`，編譯期移除所有致動與 LEDC 輸出程式碼）；`rev2_flight_live` 僅得於硬體修復、台架連續測試與雙通道 HIL 雙簽後使用。
+- **舊版 ObserveOnly 飛控**：`firmware/flight_computer/` 之 `kInhibitObserveOnlyBuild` 永遠啟用且不可於執行期解除；`GPIO 16 / 5 / 6` 維持 inactive。
+- **Fail-Closed 地面接收器與鏈路權限**：`ground_receiver` 預設為純下行 RX，僅於最近 `2000 ms` 內收到合法發射架 v3 幀（`TEST`/`SAFE`/`READY`）時才放行 Command v3 上行；Ground Station 預設 `LORA_GROUND_RECEIVER`（downlink-only），`GNSS_CONFIG_WRITE` 嚴限實體 USB 直連且 `SAFE` 插銷插入，ESP-NOW 維護僅唯讀且進入 `ARMED` 前強制關閉。
+- **隔離零 RF POF 酬載**：`firmware/payload/` 不引入 Wi-Fi/BLE 標頭並於開機呼叫 `btStop()`，與航電零電源線／零資料線連接。
 - **不安全原型隔離**：舊版 `fuse_cutter` 隔離於 `code/archive/unsafe_actuation/`，禁止加入 workspace、build 或部署至已接能源的硬體。
 - **公開倉庫守則**：請勿將個人身分證明、聯絡方式、金鑰或敏感財務文件提交至本倉庫。
 
@@ -94,6 +107,7 @@ pio run -d firmware/camera
 | [`Document/2027台灣盃火箭競賽_發射許可工程檢查台帳.md`](Document/2027%E5%8F%B0%E7%81%A3%E7%9B%83%E7%81%AB%E7%AE%AD%E7%AB%B6%E8%B3%BD_%E7%99%BC%E5%B0%84%E8%A8%B1%E5%8F%AF%E5%B7%A5%E7%A8%8B%E6%AA%A2%E6%9F%A5%E5%8F%B0%E5%B8%B3.md) | 附件 08 發射許可審查 25 項工程檢查與停止條件 |
 | [`CONTEXT.md`](CONTEXT.md) / [`docs/adr/`](docs/adr/) | 領域詞彙表與 77 份架構決策紀錄 |
 | [`docs/ATTITUDE_ESTIMATION_PLAN.md`](docs/ATTITUDE_ESTIMATION_PLAN.md) | ICM-42688-P + LIS3MDLTR 九軸姿態解算 V1 規劃 |
+| [`docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md`](docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md) | Rev2 雙飛控、Telemetry/Command v3、相機與 POF 酬載全系統架構與分期規劃 |
 | [`docs/recovery-channel-selection-matrix.md`](docs/recovery-channel-selection-matrix.md) | Drogue / Main 回收通道選型與 HIL 資格紀錄 |
 | [`docs/research/rf-frequency-comparison.md`](docs/research/rf-frequency-comparison.md) | 台灣 NCC LP0002 與 RF 頻段比較研究 |
 | [`code/docs/ARCHITECTURE.md`](code/docs/ARCHITECTURE.md) / [`code/docs/SAFETY.md`](code/docs/SAFETY.md) | 軟體依賴規則與 ObserveOnly 安全契約 |
@@ -114,10 +128,10 @@ pio run -d firmware/camera
 | [#6](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/6) | 定義 `ARMED` 後取消發射回到 `SAFE` 的操作流程與安全條件 |
 | [#7](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/7) | 主傘 `300 m`／`125 s`（僅高度無效時）／起飛 `100 ms` 與文件 D 段已同步；仍待阻力傘高度門檻、fallback 順序、遙測速率（≥ 3 Hz）與感測器定案 |
 
-其他主要工程缺口：
-- **實測驗證**：三塊 PCB 功耗與續航（官方 ≥ 1.5 h／隊內目標 ≥ 5 h）實測、雙飛控故障注入（Final-Configuration Fault-Injection Evidence）、RF 實距（≥ 4 km）與公版 GPS 追蹤器（923.75–924 MHz）共存測試。
-- **軟體演進**：阻力傘高度門檻（`drogue_min_relative_altitude_m`）與 fallback 順序定案、相機端點錄影存卡功能、Telemetry v3 schema 與雙 Deployable Flight Target 拆分、`AttitudeEstimator` 修正（含 gyro propagation 與磁力計融合）。
-- **硬體／驅動對齊**：確認 `BMP580`／`BMP3XX`、`ADXL375`／`ICM-42688-P` 與 `SHT31`／落水偵測之最終取捨；將 RF 模組與驅動從 `E22-400M30S`（SX127x）遷移至合規頻段。
+其他主要工程缺口（軟體 Phase 1–4 已完成，待硬體上板與 HIL）：
+- **硬體／Bring-Up**：完成 `main_Rev2` PCB 的 `U5.1 (AP_AD0) ↔ SEN_3V3` 手動補線、首次上電確認 `I2C_A` 掃描（`0x69` vs `0x68`）、`Peer UART2` 交叉線序無對撞、`U4` UBX 10 Hz 雙機同步接收、`Ground_Terminal_Rev2` `p1..p9` silkscreen 腳位核對、`rocket_payload` 最終腳位凍結與飛行用正式 PSK 金鑰替換。
+- **實測驗證**：PCB 功耗與續航（官方 ≥ 1.5 h／隊內目標 ≥ 5 h）實測、雙飛控故障注入（Final-Configuration Fault-Injection Evidence）、RF 實距（≥ 4 km）與公版 GPS 追蹤器（923.75–924 MHz）共存測試。
+- **後續架構演進**：現行 `main_Rev2` 單板雙 MCU 構型與 ADR-0025 分板／硬體 Authority Latch 差異追蹤，以及舊版 `firmware/flight_computer/` 封存時機確認。
 
 ---
 

@@ -1,0 +1,10 @@
+{
+  "name": "FlightCore",
+  "version": "3.0.0",
+  "description": "Hardware-independent dual-FC C++17 flight core for Rocket 2027 (Rev2 / Telemetry v3)",
+  "build": {
+    "includeDir": "src"
+  },
+  "frameworks": "*",
+  "platforms": "*"
+}

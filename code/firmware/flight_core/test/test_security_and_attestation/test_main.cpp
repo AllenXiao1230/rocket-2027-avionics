@@ -1,0 +1,196 @@
+#include <unity.h>
+
+#include "attestation/attestation_manager.h"
+#include "security/challenge_response.h"
+
+using namespace rocket::core;
+using namespace rocket::protocol;
+
+namespace {
+
+const uint8_t kTestPsk[] = "rocket-2027-unit-test-shared-key";
+const uint8_t kMainNonce[8] = {1, 2, 3, 4, 5, 6, 7, 8};
+const uint8_t kBkpNonce[8] = {9, 10, 11, 12, 13, 14, 15, 16};
+
+SignedCmdV3 makeSigned(const ChallengeRespV3 &resp,
+                       uint8_t transport,
+                       uint32_t param0 = 0,
+                       uint32_t param1 = 0,
+                       const uint8_t *key = kTestPsk,
+                       size_t key_len = sizeof(kTestPsk) - 1) {
+  SignedCmdV3 cmd;
+  cmd.source_id = resp.source_id;
+  cmd.transport = transport;
+  cmd.cmd_code = resp.cmd_code;
+  cmd.session_id = resp.session_id;
+  cmd.session_counter = resp.session_counter;
+  cmd.param0 = param0;
+  cmd.param1 = param1;
+  computeCommandMac64(key, key_len, resp.session_id, resp.main_nonce, resp.backup_nonce,
+                      resp.session_counter, cmd.source_id, cmd.cmd_code, param0, param1, cmd.mac64);
+  return cmd;
+}
+
+PreArmGateInputs nominalPreArm() {
+  PreArmGateInputs in;
+  in.main_physical_safe_high = true;
+  in.backup_physical_safe_high = true;
+  in.main_config_valid = true;
+  in.backup_config_valid = true;
+  in.peer_fresh = true;
+  in.peer_cfg_match = true;
+  in.peer_gnss_match = true;
+  in.main_gnss_qualified = true;
+  in.backup_gnss_qualified = true;
+  in.espnow_disabled = true;
+  in.dual_acceptance_valid = true;
+  return in;
+}
+
+}  // namespace
+
+void setUp() {}
+void tearDown() {}
+
+void testChallengeResponseHappyPathAndReplayBlocked() {
+  ChallengeManager cm(kTestPsk, sizeof(kTestPsk) - 1);
+  ChallengeRespV3 resp;
+  TEST_ASSERT_TRUE(cm.issueChallenge(1000, 42, 1, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest),
+                                     kMainNonce, kBkpNonce, 10000, &resp));
+  const auto cmd = makeSigned(resp, static_cast<uint8_t>(CmdV3Transport::kLoraPad));
+  TEST_ASSERT_EQUAL_UINT16(0, cm.verifyAndConsume(2000, cmd));
+  // Replay must be rejected.
+  TEST_ASSERT_TRUE((cm.verifyAndConsume(2100, cmd) & kCmdV3RejectBadSession) != 0);
+}
+
+void testExpiredTtlRejected() {
+  ChallengeManager cm(kTestPsk, sizeof(kTestPsk) - 1);
+  ChallengeRespV3 resp;
+  cm.issueChallenge(1000, 1, 1, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest),
+                    kMainNonce, kBkpNonce, 5000, &resp);
+  const auto cmd = makeSigned(resp, static_cast<uint8_t>(CmdV3Transport::kUsbUart));
+  TEST_ASSERT_EQUAL_UINT16(kCmdV3RejectExpiredTtl, cm.verifyAndConsume(7000, cmd));
+}
+
+void testWrongKeyRejected() {
+  ChallengeManager cm(kTestPsk, sizeof(kTestPsk) - 1);
+  ChallengeRespV3 resp;
+  cm.issueChallenge(1000, 1, 1, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest),
+                    kMainNonce, kBkpNonce, 10000, &resp);
+  const uint8_t wrong_key[] = "wrong-key-xxxxxxxxxxxxxxxxxxxxxx";
+  const auto cmd = makeSigned(resp, static_cast<uint8_t>(CmdV3Transport::kUsbUart), 0, 0,
+                              wrong_key, sizeof(wrong_key) - 1);
+  TEST_ASSERT_EQUAL_UINT16(kCmdV3RejectBadMac, cm.verifyAndConsume(1500, cmd));
+}
+
+void testGnssConfigWriteStrictlyWiredAndSafe() {
+  SignedCmdV3 cmd;
+  cmd.cmd_code = static_cast<uint8_t>(CmdV3CmdCode::kGnssConfigWrite);
+  CommandRouteContext ctx;
+  ctx.flight_state = FlightState::kSafe;
+  ctx.physical_safe_low = true;
+
+  cmd.transport = static_cast<uint8_t>(CmdV3Transport::kUsbUart);
+  TEST_ASSERT_TRUE(CommandRouter::checkPermission(cmd, ctx).accepted);
+
+  cmd.transport = static_cast<uint8_t>(CmdV3Transport::kLoraPad);
+  TEST_ASSERT_FALSE(CommandRouter::checkPermission(cmd, ctx).accepted);
+
+  cmd.transport = static_cast<uint8_t>(CmdV3Transport::kEspnowMaint);
+  TEST_ASSERT_FALSE(CommandRouter::checkPermission(cmd, ctx).accepted);
+
+  cmd.transport = static_cast<uint8_t>(CmdV3Transport::kUsbUart);
+  ctx.flight_state = FlightState::kReady;
+  TEST_ASSERT_FALSE(CommandRouter::checkPermission(cmd, ctx).accepted);
+
+  ctx.flight_state = FlightState::kSafe;
+  ctx.physical_safe_low = false;
+  TEST_ASSERT_FALSE(CommandRouter::checkPermission(cmd, ctx).accepted);
+}
+
+void testAllCommandsHardRejectedPostLaunch() {
+  SignedCmdV3 cmd;
+  cmd.transport = static_cast<uint8_t>(CmdV3Transport::kUsbUart);
+  CommandRouteContext ctx;
+  ctx.flight_state = FlightState::kAscent;
+  cmd.cmd_code = static_cast<uint8_t>(CmdV3CmdCode::kDisarmRequest);
+  const auto d = CommandRouter::checkPermission(cmd, ctx);
+  TEST_ASSERT_FALSE(d.accepted);
+  TEST_ASSERT_TRUE((d.reject_bits & kCmdV3RejectPostLaunchLocked) != 0);
+}
+
+void testArmRejectedOverEspNow() {
+  SignedCmdV3 cmd;
+  cmd.transport = static_cast<uint8_t>(CmdV3Transport::kEspnowMaint);
+  cmd.cmd_code = static_cast<uint8_t>(CmdV3CmdCode::kArmRequest);
+  CommandRouteContext ctx;
+  ctx.flight_state = FlightState::kReady;
+  ctx.espnow_disabled = true;
+  TEST_ASSERT_FALSE(CommandRouter::checkPermission(cmd, ctx).accepted);
+}
+
+void testMaintDiagAllowedOverEspNowOnlyOnGround() {
+  SignedCmdV3 cmd;
+  cmd.transport = static_cast<uint8_t>(CmdV3Transport::kEspnowMaint);
+  cmd.cmd_code = static_cast<uint8_t>(CmdV3CmdCode::kMaintDiagPeek);
+  CommandRouteContext ctx;
+  ctx.flight_state = FlightState::kReady;
+  TEST_ASSERT_TRUE(CommandRouter::checkPermission(cmd, ctx).accepted);
+  ctx.flight_state = FlightState::kArmed;
+  TEST_ASSERT_FALSE(CommandRouter::checkPermission(cmd, ctx).accepted);
+}
+
+void testPreArmGatePassesNominal() {
+  AttestationManager am({12, 0xAABBCCDDu, 3});
+  am.setMainGnssQualified(true, 3);
+  am.setBackupGnssQualified(true, 3);
+  TEST_ASSERT_TRUE(am.evaluatePreArm(nominalPreArm()).permitted);
+}
+
+void testPreArmGateBlocksEspNowActive() {
+  AttestationManager am({12, 0xAABBCCDDu, 3});
+  auto in = nominalPreArm();
+  in.espnow_disabled = false;
+  const auto res = am.evaluatePreArm(in);
+  TEST_ASSERT_FALSE(res.permitted);
+  TEST_ASSERT_TRUE((res.reject_bits & kCmdV3RejectEspnowActive) != 0);
+}
+
+void testPreArmGateBlocksConfigMismatchAndGnssMismatch() {
+  AttestationManager am({12, 0xAABBCCDDu, 3});
+  am.setMainGnssQualified(true, 9);  // wrong GNSS cfg id
+  auto in = nominalPreArm();
+  in.peer_cfg_match = false;
+  const auto res = am.evaluatePreArm(in);
+  TEST_ASSERT_FALSE(res.permitted);
+  TEST_ASSERT_TRUE((res.reject_bits & kCmdV3RejectConfigMismatch) != 0);
+  TEST_ASSERT_TRUE((res.reject_bits & kCmdV3RejectGnssUnqualified) != 0);
+}
+
+void testInhibitFaultRequiresFreshAuthorization() {
+  AttestationManager am({12, 0xAABBCCDDu, 3});
+  am.setMainGnssQualified(true, 3);
+  am.setBackupGnssQualified(true, 3);
+  am.onInhibitFault();
+  const auto r1 = am.evaluatePreArm(nominalPreArm());
+  TEST_ASSERT_FALSE(r1.permitted);
+  TEST_ASSERT_TRUE((r1.reject_bits & kCmdV3RejectFreshAuthRequired) != 0);
+  am.clearFreshAuthAfterNewSession();
+  TEST_ASSERT_TRUE(am.evaluatePreArm(nominalPreArm()).permitted);
+}
+
+int main() {
+  UNITY_BEGIN();
+  RUN_TEST(testChallengeResponseHappyPathAndReplayBlocked);
+  RUN_TEST(testExpiredTtlRejected);
+  RUN_TEST(testWrongKeyRejected);
+  RUN_TEST(testGnssConfigWriteStrictlyWiredAndSafe);
+  RUN_TEST(testAllCommandsHardRejectedPostLaunch);
+  RUN_TEST(testArmRejectedOverEspNow);
+  RUN_TEST(testMaintDiagAllowedOverEspNowOnlyOnGround);
+  RUN_TEST(testPreArmGatePassesNominal);
+  RUN_TEST(testPreArmGateBlocksEspNowActive);
+  RUN_TEST(testPreArmGateBlocksConfigMismatchAndGnssMismatch);
+  RUN_TEST(testInhibitFaultRequiresFreshAuthorization);
+  return UNITY_END();
+}

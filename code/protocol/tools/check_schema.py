@@ -117,7 +117,55 @@ def main() -> int:
     assert cpp_constants["kTelemetryV2FrameLength"] == schema["frame_length"]
     assert cpp_constants["kTelemetryV2MessageType"] == schema["message_type"]
 
-    print("telemetry schema/generated constants/golden vectors: OK")
+    # Validate Telemetry v3 (104-byte) schema and generated constants
+    schema_v3 = json.loads((ROOT / "schema" / "telemetry_v3.json").read_text())
+    assert schema_v3["version"] == 3
+    assert schema_v3["frame_length"] == 104
+    assert schema_v3["sync_hex"].lower() == "a55a"
+    occ_v3 = [False] * schema_v3["frame_length"]
+    for field in schema_v3["fields"]:
+        s = field["offset"]
+        e = s + field["size"]
+        assert 0 <= s < e <= schema_v3["frame_length"], field["name"]
+        for off in range(s, e):
+            assert not occ_v3[off], (field["name"], off)
+            occ_v3[off] = True
+    assert all(occ_v3), "telemetry_v3 schema must cover every byte exactly once"
+
+    gen_v3_spec = importlib.util.spec_from_file_location(
+        "rocket_protocol_generated_v3",
+        ROOT / "python" / "rocket_protocol" / "generated_v3.py",
+    )
+    gen_v3 = importlib.util.module_from_spec(gen_v3_spec)
+    assert gen_v3_spec.loader is not None
+    gen_v3_spec.loader.exec_module(gen_v3)
+    assert gen_v3.V3_VERSION == schema_v3["version"]
+    assert gen_v3.V3_FRAME_LENGTH == schema_v3["frame_length"]
+    for field in schema_v3["fields"]:
+        assert getattr(gen_v3, f"V3_OFFSET_{field['name'].upper()}") == field["offset"]
+
+    # Validate Command v3 schema byte coverage for every message type
+    cmd_v3 = json.loads((ROOT / "schema" / "command_v3.json").read_text())
+    assert cmd_v3["version"] == 3
+    for msg_name, spec in cmd_v3["messages"].items():
+        occ = [False] * spec["frame_length"]
+        for field in spec["fields"]:
+            s = field["offset"]
+            e = s + field["size"]
+            assert 0 <= s < e <= spec["frame_length"], (msg_name, field["name"])
+            for off in range(s, e):
+                assert not occ[off], (msg_name, field["name"], off)
+                occ[off] = True
+        assert all(occ), f"command_v3.{msg_name} must cover every byte exactly once"
+        assert getattr(gen_v3, f"CMD_V3_MSG_{msg_name.upper()}") == spec["msg_type"]
+        assert getattr(gen_v3, f"CMD_V3_LEN_{msg_name.upper()}") == spec["frame_length"]
+
+    # Check golden vectors_v3.json exists and has expected lengths
+    v3_vec = json.loads((ROOT / "golden_frames" / "vectors_v3.json").read_text())
+    assert len(bytes.fromhex(v3_vec["telemetry_v3_nominal"]["expected_hex"])) == 104
+    assert len(bytes.fromhex(v3_vec["command_v3_signed_nominal"]["expected_hex"])) == 34
+
+    print("telemetry v2/v3 & command v3 schema/generated constants/golden vectors: OK")
     return 0
 
 

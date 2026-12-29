@@ -6,10 +6,69 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class PeerEmbeddedSummary:
+    """Symmetric 16-byte peer summary embedded in every Telemetry v3 frame."""
+
+    present: bool
+    fresh: bool
+    cfg_match: bool
+    gnss_match: bool
+    dual_accept: bool
+    peer_fc_id: int
+    authority_state: int
+    flight_state: int
+    drogue_ch_state: int
+    gnss_qual_flags: int
+    age_ms: int | None
+    boot_id: int
+    seq_low12: int
+    inhibit_bits: int
+    cfg_rev: int
+    fault_flags: int
+    alt_agl_m: float | None
+    vel_z_mps: float | None
+
+
+@dataclass(frozen=True)
+class DualFcV3Metadata:
+    """Rich Telemetry v3 (104-byte) metadata attached to a TelemetrySnapshot."""
+
+    fc_id: int
+    boot_session_id: int
+    utc_unix_s: int | None
+    mission_cfg_rev: int
+    manifest_hash16: int
+    gnss_expected_cfg_id: int
+    gnss_qual_flags: int
+    authority_state: int
+    flight_state_raw: int
+    drogue_ch_state: int
+    main_ch_state: int
+    local_inhibit_bits: int
+    fault_flags: int
+    last_event_code: int
+    last_event_seq: int
+    heading_source: int
+    build_safety_mode: int
+    peer_stale: bool
+    cfg_mismatch_latch: bool
+    gnss_locked: bool
+    recovery_capable: bool
+    espnow_active: bool
+    baro_press_pa: float | None
+    baro_temp_c: float | None
+    vel_z_mps: float | None
+    quaternion_nb: tuple[float, float, float, float] | None
+    bq_present: bool
+    bq_chg_status: int
+    peer: PeerEmbeddedSummary | None
+
+
+@dataclass(frozen=True)
 class TelemetrySnapshot:
     """One decoded telemetry sample in engineering units.
 
-    Sensor values are ``None`` whenever their v2 validity bit is clear or their
+    Sensor values are ``None`` whenever their validity bit is clear or their
     wire value is an invalid sentinel.
     """
 
@@ -46,6 +105,7 @@ class TelemetrySnapshot:
     error_code: int | None
     water_detected: bool | None
     primary_altitude_m: float | None
+    v3: DualFcV3Metadata | None = None
 
     @property
     def uptime_s(self) -> float:
@@ -70,6 +130,7 @@ class PipelineDiagnostics:
 
     total_frames: int = 0
     v2_frames: int = 0
+    v3_frames: int = 0
     decode_failures: int = 0
     boot_sessions: int = 0
     boot_changes: int = 0

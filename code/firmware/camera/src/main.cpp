@@ -43,6 +43,14 @@ constexpr uint32_t kFlushEveryFrames = 10;
 constexpr uint32_t kSdRetryIntervalMs = 3000;
 constexpr uint8_t kMaxConsecutiveWriteErrors = 5;
 
+// Debounced GPIO13 flight-event sync pulse widths (from Main MCP23017 CAM_1/CAM_2).
+constexpr int kSyncPulsePin = 13;
+constexpr uint32_t kSyncGlitchMinMs = 20;
+constexpr uint32_t kSyncArmMinMs = 60;
+constexpr uint32_t kSyncArmMaxMs = 175;       // Nominal 100 ms -> EVENT_ARM
+constexpr uint32_t kSyncLiftoffMaxMs = 375;   // Nominal 250 ms -> EVENT_LIFTOFF
+constexpr uint32_t kSyncDrogueMaxMs = 700;    // Nominal 500 ms -> EVENT_APOGEE_DROGUE
+
 struct FrameIndexItem {
   uint32_t movi_rel_offset;
   uint32_t jpeg_len;
@@ -70,6 +78,10 @@ uint32_t totalRecordedFrames = 0;
 uint32_t totalSegmentsCompleted = 0;
 uint32_t sdWriteErrors = 0;
 uint8_t consecutiveWriteErrors = 0;
+uint32_t syncEventsCount = 0;
+const char *lastSyncEvent = "NONE";
+bool syncPulseHigh = false;
+uint32_t syncPulseStartMs = 0;
 char sessionDir[32] = {0};
 File segmentFile;
 File indexCsvFile;
@@ -114,7 +126,11 @@ String jsonStatus() {
   json += totalSegmentsCompleted;
   json += ",\"sd_errors\":";
   json += sdWriteErrors;
-  json += ",\"uptime_ms\":";
+  json += ",\"sync_events\":";
+  json += syncEventsCount;
+  json += ",\"last_event\":\"";
+  json += lastSyncEvent;
+  json += "\",\"uptime_ms\":";
   json += millis();
   json += ",\"free_heap\":";
   json += ESP.getFreeHeap();
@@ -217,7 +233,7 @@ bool createSessionDirectory() {
         snprintf(csvPath, sizeof(csvPath), "%s/index.csv", sessionDir);
         indexCsvFile = SD_MMC.open(csvPath, FILE_WRITE);
         if (indexCsvFile) {
-          indexCsvFile.println("segment,frame,uptime_ms,jpeg_bytes");
+          indexCsvFile.println("segment,frame,uptime_ms,jpeg_bytes,event");
           indexCsvFile.flush();
         }
         return true;
@@ -342,7 +358,7 @@ bool appendFrameToSegment(const camera_fb_t *fb, uint32_t nowMs) {
   totalRecordedFrames++;
 
   if (indexCsvFile) {
-    indexCsvFile.printf("%u,%u,%u,%u\n",
+    indexCsvFile.printf("%u,%u,%u,%u,\n",
                         static_cast<unsigned>(segmentNumber),
                         static_cast<unsigned>(segmentFrameCount),
                         static_cast<unsigned>(nowMs),
@@ -498,6 +514,45 @@ void pollSerialCommands() {
   }
 }
 
+void pollSyncPulse(uint32_t nowMs) {
+  const bool high = (digitalRead(kSyncPulsePin) == HIGH);
+  if (high && !syncPulseHigh) {
+    syncPulseHigh = true;
+    syncPulseStartMs = nowMs;
+    return;
+  }
+  if (!high && syncPulseHigh) {
+    syncPulseHigh = false;
+    const uint32_t widthMs = nowMs - syncPulseStartMs;
+    if (widthMs < kSyncGlitchMinMs) {
+      return;
+    }
+    const char *eventName = nullptr;
+    if (widthMs >= kSyncArmMinMs && widthMs <= kSyncArmMaxMs) {
+      eventName = "EVENT_ARM";
+    } else if (widthMs > kSyncArmMaxMs && widthMs <= kSyncLiftoffMaxMs) {
+      eventName = "EVENT_LIFTOFF";
+    } else if (widthMs > kSyncLiftoffMaxMs && widthMs <= kSyncDrogueMaxMs) {
+      eventName = "EVENT_APOGEE_DROGUE";
+    }
+    if (eventName != nullptr) {
+      syncEventsCount++;
+      lastSyncEvent = eventName;
+      if (sdReady && autoRecordEnabled) {
+        openNextSegment(nowMs);
+        if (indexCsvFile) {
+          indexCsvFile.printf("%u,0,%u,0,%s\n",
+                              static_cast<unsigned>(segmentNumber),
+                              static_cast<unsigned>(nowMs),
+                              eventName);
+          indexCsvFile.flush();
+        }
+      }
+      sendStatus();
+    }
+  }
+}
+
 void setupCamera() {
   camera_config_t config;
   config.ledc_channel = LEDC_CHANNEL_0;
@@ -562,6 +617,8 @@ void setup() {
   esp_task_wdt_init(kWatchdogTimeoutSec, true);
   esp_task_wdt_add(nullptr);
 
+  pinMode(kSyncPulsePin, INPUT_PULLDOWN);
+
   commandBuffer.reserve(96);
   Serial.println("CAM_BOOT Rocket ESP32-CAM OV5640 SD+UART Recorder");
   setupCamera();
@@ -581,6 +638,7 @@ void loop() {
   pollSerialCommands();
 
   const uint32_t now = millis();
+  pollSyncPulse(now);
 
   if (autoRecordEnabled && !sdReady && (now - lastSdRetryMs) >= kSdRetryIntervalMs) {
     lastSdRetryMs = now;

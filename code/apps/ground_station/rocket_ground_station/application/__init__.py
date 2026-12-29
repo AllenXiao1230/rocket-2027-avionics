@@ -5,6 +5,13 @@ code supplies byte chunks to :class:`TelemetryPipeline`; UI code consumes the
 typed snapshots returned by it.
 """
 
+from .command_v3_client import (
+    ActiveChallenge,
+    CommandV3Client,
+    DualAckReport,
+    convert_v3_bin_to_csv,
+    decode_reject_bits,
+)
 from .flight_state import (
     ErrorBit,
     FlightState,
@@ -13,17 +20,29 @@ from .flight_state import (
     decode_state,
 )
 from .mission_clock import MissionClock
-from .models import PipelineDiagnostics, TelemetrySnapshot
+from .models import (
+    DualFcV3Metadata,
+    PeerEmbeddedSummary,
+    PipelineDiagnostics,
+    TelemetrySnapshot,
+)
 from .telemetry_pipeline import TelemetryPipeline
 
 __all__ = [
+    "ActiveChallenge",
+    "CommandV3Client",
+    "DualAckReport",
+    "DualFcV3Metadata",
     "ErrorBit",
     "FlightState",
     "MissionClock",
+    "PeerEmbeddedSummary",
     "PipelineDiagnostics",
     "TelemetryPipeline",
     "TelemetrySnapshot",
     "coerce_flight_state",
+    "convert_v3_bin_to_csv",
     "decode_error",
+    "decode_reject_bits",
     "decode_state",
 ]

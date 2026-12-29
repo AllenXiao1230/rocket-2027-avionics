@@ -85,6 +85,11 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=protocol/python \
   python3 -m unittest discover -s protocol/tests -q
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=apps/ground_station:protocol/python \
   python3 -m unittest discover -s apps/ground_station/tests -q
+/Users/xuan/.platformio/penv/bin/pio test -d firmware/flight_core -e native -e native_ground_test -e native_flight_live
+/Users/xuan/.platformio/penv/bin/pio run -d firmware/main_flight_computer \
+  -e rev2_observe_only -e rev2_ground_test -e rev2_flight_live
+/Users/xuan/.platformio/penv/bin/pio run -d firmware/backup_flight_computer \
+  -e rev2_observe_only -e rev2_ground_test -e rev2_flight_live
 /Users/xuan/.platformio/penv/bin/pio test -d firmware/flight_computer -e native
 /Users/xuan/.platformio/penv/bin/pio run -d firmware/flight_computer \
   -e esp32-s3-devkitc-1-n16r8
@@ -92,7 +97,13 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=apps/ground_station:protocol/python \
   -e esp32-s3-ground-receiver-uart0
 /Users/xuan/.platformio/penv/bin/pio run -d firmware/ground_receiver \
   -e esp32-s3-ground-receiver-usb-cdc
+/Users/xuan/.platformio/penv/bin/pio run -d firmware/ground_receiver \
+  -e ground_terminal_rev2
 /Users/xuan/.platformio/penv/bin/pio run -d firmware/camera
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s firmware/payload/tests -q
+/Users/xuan/.platformio/penv/bin/pio test -d firmware/payload -e native
+/Users/xuan/.platformio/penv/bin/pio run -d firmware/payload \
+  -e payload_ads7253 -e payload_bench_internal_adc
 git diff --check
 ```
 
@@ -162,3 +173,25 @@ git diff --check
 - 依 2027 Student 3K 定案基線更新 `firmware/flight_computer/include/flight/flight_state_machine.h`：`main_max_relative_altitude_m` 由 `500.0f` 改為 `300.0f`（符合 150–450 m AGL）；`liftoff_hold_ms` 由 `500` 改為 `100`；`main_fallback_ms` 由 `190000` 改為 `125000`（對應 1.10 m 阻力傘）且加上 `!inputs.altitude_valid` 閘門，不再與正常高度條件做 `OR`；維持 ObserveOnly 安全邊界不變。
 - 補齊 `test_flight_safety` 回歸測試（新增 100 ms 起飛防抖、300 m 主傘高度與有效高度屏蔽 125 s 計時備援測試），並同步更新 `firmware/flight_computer/ARCHITECTURE.md`（45 項 native 案例）。
 - 已通過 `generate_protocol.py --check`、`check_schema.py`、protocol 7/7、Ground Station 43/43、flight native 45/45、全部 4 個 firmware target 編譯與 `git diff --check`。
+
+### 2026-12-29 — Phase 1：Protocol v3（104 B）/ Command v3 與 `firmware/flight_core`
+
+- 依 `docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md` 定案新增 `protocol/schema/telemetry_v3.json`（固定 104 bytes、保留 v2 相容 5-byte 幀頭、Smallest-Three 四元數、16-byte 對稱 `Peer Embedded Summary` 含 `peer_cfg_rev`）與 `protocol/schema/command_v3.json`（Challenge-Response + Dual Acceptance 四類訊框），並擴充 `generate_protocol.py`、`check_schema.py`、黃金向量 `vectors_v3.json` 與離線轉檔工具 `v3_log_to_csv.py`；既有 v2 檔案與語意零變更。
+- 新增零依賴 C++17 / Python 雙端編解碼庫（含純 C++17 `CryptoSha256` / `HMAC-SHA256`、`MixedTelemetryStreamParser` 與 34-byte canonical MAC64），以及硬體無關核心庫 `firmware/flight_core/`（`BaroAltitudeEstimator` 防音障尖峰、修復自由落體凍結之 `AttitudeEstimator`、角色感知雙 CO₂ `FlightStateMachine`、`PeerEvaluator`、編譯期三級隔離 `HardwareInterlock` + 1000 ms 堵轉斷電 `RecoveryManager`、`AttestationManager`、`ChallengeManager` / `CommandRouter`、COBS Peer UART 訊框、`TelemetryV3Builder`、`LoRaScheduler` 與 `BinaryV3Log`）。
+- 維持既有 `firmware/flight_computer/` ObserveOnly 安全邊界不變；`flight_core` 預設建置環境鎖定為 `BUILD_SAFETY_OBSERVE_ONLY`，並另設 `native_ground_test` 與 `native_flight_live` 僅供編譯期隔離回歸驗證。
+
+### 2026-12-29 — Phase 2：Rev2 雙飛控韌體（`main_flight_computer` 與 `backup_flight_computer`）
+
+- 新增 `firmware/main_flight_computer/`（Main `U1`）與 `firmware/backup_flight_computer/`（Backup `U15`）兩個獨立 ESP32-S3-WROOM-1-N16R2 (`qio` 16 MB、**停用 OPI PSRAM**) PlatformIO 專案，透過 `symlink://` 明確連結 `FlightCore` 與 `TelemetryProtocol`；各具三個互斥編譯期安全環境（預設 `rev2_observe_only`、`rev2_ground_test`、`rev2_flight_live`），`ObserveOnly` 建置在編譯期移除所有致動/LEDC 輸出程式碼。
+- `main_flight_computer` 依已驗證 `main_Rev2` 腳位表實作直接暫存器驅動（`BMP580` `0x46`、`ICM-42688-P` `0x69` 含 `0x68` 衝突探測、`LIS3MDLTR` `0x1C` 預設未校準禁止誤融合、`DS3231MZ` `0x68` 衝突自動停用、`MCP23017` `0x20` 含 `CAM_1/2` 脈寬同步、`BQ25887` `0x6A` 選配探測）、`MAX-M10S` `UBX-NAV-PVT`（`SAFE` 有線限定寫入驗證）、`E22-900M22S` 半雙工 `SX1262`（`setDio2AsRfSwitch(false)`、起飛硬關閉 RX）、COBS Peer UART2（`TX=5, RX=6`）、USB-UART0 純二進位鏡像、地面唯讀 ESP-NOW（`ARM` 前 `hardDisable()`）、50 Hz `/v3_main_XXXX.bin` SD 批次寫入與 `RTC_NOINIT`+NVS 1 Hz checkpoint。
+- `backup_flight_computer` 零外部 registry 依賴，實作獨立 `I2C_B`（`ICM-42688-P` `0x68`、`BMP580` `0x46`）、嚴格唯讀 GNSS（`RX=48, TX=-1`）、**關鍵交叉 Peer UART2（`RX=13, TX=14`）**、6 軸姿態估測、Main 正常延遲 `800 ms` / `kBackupTakeover` 時 `0 ms` 立即接管之雙 CO₂ 邏輯、50 Hz 對稱 `/v3_bkp_XXXX.bin` SD 紀錄與斷電復原 checkpoint。註：目前 Peer UART `kChallengeRelay` 尚未轉發 `main_nonce[8]`，Backup 獨立完整 `MAC64` 驗簽列為 Phase 3/HIL 前待補強項目。
+- 舊版 `firmware/flight_computer/` 依計畫保留至 Phase 3 地面站升級完成後再封存；已完成驗證：`main_flight_computer` 3 envs SUCCESS、`backup_flight_computer` 3 envs SUCCESS、`generate_protocol.py --check` / `check_schema.py` OK、`protocol/tests` 16/16、`apps/ground_station/tests` 43/43、`flight_core` 104/104、`flight_computer` 48/48。
+
+### 2026-12-29 — Phase 3 & Phase 4：雙機 `MAC64` 閉環、地面端 v3、相機事件同步與 POF 酬載韌體
+
+- **雙機獨立 `MAC64` 驗簽閉環**：`main_flight_computer` 的 Peer UART `kChallengeRelay` 擴充為 32 bytes 轉發 `main_nonce[8]`；`backup_flight_computer` 改以自身 `ChallengeManager::verifyAndConsume()` 獨立完成 HMAC-SHA256 `MAC64`、TTL、Session ID 與一次性 Counter 驗證。
+- **Phase 3A（`firmware/ground_receiver/`）**：升級支援 `921.5 MHz / 500 kHz / SF8 / 22 dBm`、Telemetry v3 (104 B) + v2 (64 B) + Command v3 回覆轉發、新增 `ground_terminal_rev2` 環境（強制 `setDio2AsRfSwitch(false)`）；預設純下行 RX，僅在最近 `2000 ms` 內收到合法發射架 v3 幀（`TEST`/`SAFE`/`READY`）時才放行 Command v3 上行（fail-closed）。
+- **Phase 3B（`apps/ground_station/`）**：`models.py` / `telemetry_pipeline.py` 支援單串流自動解複用 v2、v3（含 16-byte 內嵌 Peer Summary 與四元數轉歐拉角）及 `ChallengeRespV3`/`DualAckV3`；新增純 Python `command_v3_client.py`（Challenge-Response、Wired-Only `SAFE` GNSS 閘門、離線 v3 `.bin → CSV` 工具）；新增 PyQt5 `DualFcPanel` 與 `CommandV3Panel` 分頁，保留 `LORA_GROUND_RECEIVER` 為預設 fail-closed 模式。
+- **Phase 4A（`firmware/camera/`）**：新增去彈跳 `GPIO13` 脈寬事件同步（`100/250/500 ms` → `EVENT_ARM`/`EVENT_LIFTOFF`/`EVENT_APOGEE_DROGUE`），觸發立即切段並於 `index.csv` 寫入事件標記與 `CAM_STATUS` 計數。
+- **Phase 4B（`firmware/payload/`）**：新增完全隔離、零 RF（`btStop()`、無 Wi-Fi/BLE 標頭）之 POF 尾翼振動酬載韌體（`ADS7253` SPI 12-bit 雙通道同步 + 內部 ADC 台架備援、`ICM-42688-P` >3 g 觸發、靜態 `32,000 B` 2 s 預觸發 + `50 Hz / 4 kHz` 雙速率、Append-Only IEEE CRC-32 區塊、環形 `restart_log.bin` `N=64`），附離線解碼工具 `decode_payload_log.py` 與 Unity / Python 測試。
+- 舊版 `firmware/flight_computer/` 仍維持原樣保留以通過所有 v2 回歸門檻，待使用者確認後再行封存。

@@ -43,8 +43,16 @@ class SerialPanel(QWidget):
             ConnectionMode.LORA_GROUND_RECEIVER,
         )
         self.mode_box.addItem(
+            "LoRa pad half-duplex (Command v3 pad-only)",
+            ConnectionMode.LORA_PAD_HALF_DUPLEX,
+        )
+        self.mode_box.addItem(
             "Direct flight UART (uplink enabled)",
             ConnectionMode.DIRECT_FLIGHT_COMPUTER_UART,
+        )
+        self.mode_box.addItem(
+            "ESP-NOW maintenance (read-only)",
+            ConnectionMode.ESPNOW_MAINTENANCE,
         )
         controls.addWidget(self.mode_box)
         self.mode_label.setVisible(show_connection_mode)

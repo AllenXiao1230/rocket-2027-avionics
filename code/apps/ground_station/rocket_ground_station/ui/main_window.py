@@ -9,9 +9,12 @@ from PyQt5.QtWidgets import (
     QLabel,
     QGroupBox,
     QSplitter,
+    QTabWidget,
 )
 from PyQt5.QtCore import Qt, QTimer
 
+from .command_v3_panel import CommandV3Panel
+from .dual_fc_panel import DualFcPanel
 from .qt_serial_worker import SerialWorker
 from rocket_ground_station.application import (
     FlightState,
@@ -196,7 +199,18 @@ class MainWindow(QMainWindow):
         splitter.setStretchFactor(0, 3)
         splitter.setStretchFactor(1, 2)
 
-        main_layout.addWidget(splitter)
+        self.dual_fc_panel = DualFcPanel()
+        self.command_v3_panel = CommandV3Panel()
+        v3_tab = QWidget()
+        v3_layout = QVBoxLayout(v3_tab)
+        v3_layout.addWidget(self.dual_fc_panel)
+        v3_layout.addWidget(self.command_v3_panel)
+        v3_layout.addStretch(1)
+
+        tabs = QTabWidget()
+        tabs.addTab(splitter, "Flight Telemetry & Map")
+        tabs.addTab(v3_tab, "Dual-FC v3 & Command Console")
+        main_layout.addWidget(tabs)
 
         # Serial panel callbacks
         self.serial_panel.connect_requested.connect(self._start_serial)
@@ -204,6 +218,7 @@ class MainWindow(QMainWindow):
         self.state_panel.upload_requested.connect(self._on_state_upload)
         self.state_panel.rtc_sync_requested.connect(self._on_rtc_sync)
         self.log_panel.logging_toggled.connect(self._on_logging_toggled)
+        self.command_v3_panel.tx_requested.connect(self._on_command_v3_tx)
 
     # ---------------- Serial ----------------
 
@@ -213,6 +228,7 @@ class MainWindow(QMainWindow):
 
         self._reset_frame_state()
         self._connection_mode = self.serial_panel.selected_connection_mode()
+        self.command_v3_panel.set_connection_mode(self._connection_mode)
         self.serial_worker = SerialWorker(port, baudrate)
         self.serial_worker.data_received.connect(self._on_serial_data)
         self.serial_worker.error_occurred.connect(self._on_serial_status)
@@ -226,6 +242,7 @@ class MainWindow(QMainWindow):
         self._reset_frame_state()
         self.serial_panel.set_status("Status: DISCONNECTED", color="red")
         self._connection_mode = ConnectionMode.LORA_GROUND_RECEIVER
+        self.command_v3_panel.set_connection_mode(self._connection_mode)
 
     def _on_serial_data(self, raw: bytes):
         if raw:
@@ -394,12 +411,21 @@ class MainWindow(QMainWindow):
             )
             self._text_serial_logged = True
 
+    def _on_command_v3_tx(self, payload: bytes):
+        if not self.serial_worker:
+            self.event_panel.add_event("Command v3 TX failed: serial not connected")
+            return
+        if not self.serial_worker.write(payload):
+            self.event_panel.add_event("Command v3 TX failed: serial write failed")
+
     def _process_telemetry_stream(self, data: bytes):
         snapshots = self._pipeline.feed(data)
         if snapshots:
             self._last_frame_monotonic = time.monotonic()
         for snapshot in snapshots:
             self._apply_snapshot(snapshot)
+        for reply in self._pipeline.drain_command_replies():
+            self.command_v3_panel.handle_reply(reply)
 
     def _update_stream_diagnostics(self):
         now = time.monotonic()
@@ -522,6 +548,9 @@ class MainWindow(QMainWindow):
             "water": snapshot.water_detected,
         })
         self._refresh_telemetry()
+        if snapshot.v3 is not None and hasattr(self, "dual_fc_panel"):
+            self.dual_fc_panel.update_snapshot(snapshot)
+            self.command_v3_panel.update_snapshot(snapshot)
 
         if self._logger:
             try:

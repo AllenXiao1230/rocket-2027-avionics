@@ -11,6 +11,8 @@ class ConnectionMode(str, Enum):
 
     DIRECT_FLIGHT_COMPUTER_UART = "direct_flight_computer_uart"
     LORA_GROUND_RECEIVER = "lora_ground_receiver"
+    LORA_PAD_HALF_DUPLEX = "lora_pad_half_duplex"
+    ESPNOW_MAINTENANCE = "espnow_maintenance"
 
 
 @dataclass(frozen=True)
@@ -18,6 +20,8 @@ class CommandPolicy:
     mode: ConnectionMode
     uplink_allowed: bool
     rtc_sync_allowed: bool
+    gnss_write_allowed: bool = False
+    maint_read_only: bool = False
     rejection_reason: str = ""
 
 
@@ -43,14 +47,37 @@ _POLICIES = {
         mode=ConnectionMode.DIRECT_FLIGHT_COMPUTER_UART,
         uplink_allowed=True,
         rtc_sync_allowed=True,
+        gnss_write_allowed=True,
     ),
     ConnectionMode.LORA_GROUND_RECEIVER: CommandPolicy(
         mode=ConnectionMode.LORA_GROUND_RECEIVER,
         uplink_allowed=False,
         rtc_sync_allowed=False,
+        gnss_write_allowed=False,
         rejection_reason=(
             "the production LoRa ground receiver is a downlink-only binary "
             "passthrough; connect directly to the flight-computer UART"
+        ),
+    ),
+    ConnectionMode.LORA_PAD_HALF_DUPLEX: CommandPolicy(
+        mode=ConnectionMode.LORA_PAD_HALF_DUPLEX,
+        uplink_allowed=True,
+        rtc_sync_allowed=True,
+        gnss_write_allowed=False,
+        rejection_reason=(
+            "LoRa pad half-duplex permits Challenge-Response commands on pad "
+            "states only; GNSS config writes require direct wired USB in SAFE"
+        ),
+    ),
+    ConnectionMode.ESPNOW_MAINTENANCE: CommandPolicy(
+        mode=ConnectionMode.ESPNOW_MAINTENANCE,
+        uplink_allowed=False,
+        rtc_sync_allowed=False,
+        gnss_write_allowed=False,
+        maint_read_only=True,
+        rejection_reason=(
+            "ESP-NOW maintenance is strictly read-only for diagnostics and "
+            "calibration; control commands are forbidden"
         ),
     ),
 }

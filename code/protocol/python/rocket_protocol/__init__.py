@@ -1,5 +1,14 @@
 from . import generated as _generated
+from . import generated_v3 as _generated_v3
+from .command_v3 import (
+    ChallengeReqV3,
+    ChallengeRespV3,
+    DualAckV3,
+    SignedCmdV3,
+    compute_command_mac64,
+)
 from .generated import *
+from .generated_v3 import *
 from .telemetry import (
     FrameDecodeError,
     TelemetryFrame,
@@ -11,17 +20,72 @@ from .telemetry import (
     is_valid_frame,
     is_valid_v2_frame,
 )
+from .telemetry_v3 import (
+    MixedTelemetryStreamParser,
+    TelemetryV3Frame,
+    V3_PEER_FC_ID_SHIFT,
+    V3_SRC_ALT_SHIFT,
+    V3_SRC_BUILD_MODE_SHIFT,
+    V3_SRC_CFG_MISMATCH_LATCH_BIT,
+    V3_SRC_ESPNOW_ACTIVE_BIT,
+    V3_SRC_GNSS_LOCKED_BIT,
+    V3_SRC_HEADING_SHIFT,
+    V3_SRC_PEER_STALE_BIT,
+    V3_SRC_QUAT_DROP_SHIFT,
+    V3_SRC_RECOVERY_CAPABLE_BIT,
+    build_v3_frame,
+    decode_alt_dm_offset,
+    decode_peer_age_20ms,
+    decode_press_2pa,
+    decode_smallest_three_quat,
+    decode_v3_frame,
+    encode_alt_dm_offset,
+    encode_peer_age_20ms,
+    encode_press_2pa,
+    encode_smallest_three_quat,
+    is_valid_v3_frame,
+)
 
-__all__ = [
-    "FrameDecodeError",
-    "TelemetryFrame",
-    "TelemetryStreamParser",
-    "build_v2_frame",
-    "crc16_ccitt_false",
-    "decode_frame",
-    "decode_v2_frame",
-    "is_valid_frame",
-    "is_valid_v2_frame",
-] + [
-    name for name in dir(_generated) if name.isupper()
-]
+__all__ = (
+    [
+        "ChallengeReqV3",
+        "ChallengeRespV3",
+        "DualAckV3",
+        "FrameDecodeError",
+        "MixedTelemetryStreamParser",
+        "SignedCmdV3",
+        "TelemetryFrame",
+        "TelemetryStreamParser",
+        "TelemetryV3Frame",
+        "V3_PEER_FC_ID_SHIFT",
+        "V3_SRC_ALT_SHIFT",
+        "V3_SRC_BUILD_MODE_SHIFT",
+        "V3_SRC_CFG_MISMATCH_LATCH_BIT",
+        "V3_SRC_ESPNOW_ACTIVE_BIT",
+        "V3_SRC_GNSS_LOCKED_BIT",
+        "V3_SRC_HEADING_SHIFT",
+        "V3_SRC_PEER_STALE_BIT",
+        "V3_SRC_QUAT_DROP_SHIFT",
+        "V3_SRC_RECOVERY_CAPABLE_BIT",
+        "build_v2_frame",
+        "build_v3_frame",
+        "compute_command_mac64",
+        "crc16_ccitt_false",
+        "decode_alt_dm_offset",
+        "decode_frame",
+        "decode_peer_age_20ms",
+        "decode_press_2pa",
+        "decode_smallest_three_quat",
+        "decode_v2_frame",
+        "decode_v3_frame",
+        "encode_alt_dm_offset",
+        "encode_peer_age_20ms",
+        "encode_press_2pa",
+        "encode_smallest_three_quat",
+        "is_valid_frame",
+        "is_valid_v2_frame",
+        "is_valid_v3_frame",
+    ]
+    + [name for name in dir(_generated) if name.isupper()]
+    + [name for name in dir(_generated_v3) if name.isupper()]
+)

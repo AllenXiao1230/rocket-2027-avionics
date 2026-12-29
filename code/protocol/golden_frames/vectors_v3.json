@@ -1,0 +1,14 @@
+{
+  "telemetry_v3_nominal": {
+    "length": 104,
+    "expected_hex": "a55a036801470004000004a60000a0ee326b0c00cdab030b1401010000000502ffff0500941188ff50000f00e2ff0500fa0092ff9a0104a692099529330dd9890e48314cb0b9b004ce011a4c8246000045450000b81f4f241a03003201000c000000174c5a465210"
+  },
+  "command_v3_signed_nominal": {
+    "key_ascii": "rocket-2027-golden-test-key-0001",
+    "main_nonce_hex": "0102030405060708",
+    "backup_nonce_hex": "1112131415161718",
+    "mac64_hex": "d7e530d1c60e8f58",
+    "length": 34,
+    "expected_hex": "a55a032212010201785634122a0000000c00000000000000d7e530d1c60e8f588990"
+  }
+}
