@@ -22,6 +22,7 @@ struct BackupPeerRxEvent {
   BackupPeerRxType type = BackupPeerRxType::kNone;
   core::PeerStatusData heartbeat;
   uint32_t session_id = 0;
+  uint32_t session_counter = 0;
   uint8_t cmd_code = 0;
   uint8_t main_nonce[8] = {0};
   protocol::ChallengeReqV3 challenge_req;
@@ -44,7 +45,6 @@ class BackupPeerUartLink {
 
  private:
   bool sendFramed(const uint8_t *payload, size_t len);
-  static uint16_t crc16CcittFalse(const uint8_t *data, size_t len);
   bool decodeFrame(const uint8_t *raw, size_t len, uint32_t now_ms, BackupPeerRxEvent *out);
 
   HardwareSerial &serial_;

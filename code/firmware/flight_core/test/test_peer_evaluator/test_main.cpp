@@ -115,6 +115,25 @@ void testWrapSafePeerAge() {
   TEST_ASSERT_TRUE(s.fresh);
 }
 
+void testCrossCoreMillisSkewClampsAgeToZero() {
+  PeerEvaluator ev;
+  ev.onPeerFrame(makeMainPeer(1005));  // Core 0 timestamp 5 ms ahead of Core 1 now_ms
+  const auto s = ev.evaluate(makeBackupCtx(1000));
+  TEST_ASSERT_EQUAL_UINT32(0u, s.age_ms);
+  TEST_ASSERT_TRUE(s.fresh);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(AuthorityState::kBackupCo2Standby),
+                          static_cast<uint8_t>(ev.authorityState(makeBackupCtx(1000))));
+}
+
+void testRestoreLatchesPreservesTakeover() {
+  PeerEvaluator ev;
+  ev.restoreLatches(true, true);
+  TEST_ASSERT_TRUE(ev.mismatchLatched());
+  TEST_ASSERT_TRUE(ev.takeoverLatched());
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(AuthorityState::kBackupTakeover),
+                          static_cast<uint8_t>(ev.authorityState(makeBackupCtx(1000))));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(testHealthyPeerStaysBackupCo2Standby);
@@ -125,5 +144,7 @@ int main() {
   RUN_TEST(testMainAbortTriggersImmediateBackupTakeover);
   RUN_TEST(testInvalidLocalConfigDisqualifiesBackup);
   RUN_TEST(testWrapSafePeerAge);
+  RUN_TEST(testCrossCoreMillisSkewClampsAgeToZero);
+  RUN_TEST(testRestoreLatchesPreservesTakeover);
   return UNITY_END();
 }

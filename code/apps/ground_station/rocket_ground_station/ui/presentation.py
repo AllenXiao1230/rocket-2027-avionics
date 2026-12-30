@@ -39,6 +39,7 @@ from rocket_protocol import (
     V3_FAULT_SENSOR_SATURATED,
     V3_FAULT_SERVO_STALL,
     V3_FLIGHT_STATE_ARMED,
+    V3_FLIGHT_STATE_ASCENT,
     V3_GNSS_QUAL_BACKUP_QUALIFIED,
     V3_GNSS_QUAL_CFG_MISMATCH,
     V3_GNSS_QUAL_LOCKED,
@@ -217,11 +218,14 @@ def evaluate_dual_fc_badges(snapshot: TelemetrySnapshot) -> dict[str, tuple[str,
     else:
         cfg_attest = (f"rev={v3.mission_cfg_rev} UNVERIFIED", "warn")
 
-    # ESP-NOW active at or after ARMED is a safety violation.
+    # Per 2026-12-30 avionics#25 decision: ESP-NOW stays active through ARMED
+    # and MUST shut down at LAUNCH_CONFIRMED (>= ASCENT).
     if not v3.espnow_active:
         espnow_badge = ("OFF", "ok")
-    elif v3.flight_state_raw >= V3_FLIGHT_STATE_ARMED:
-        espnow_badge = ("ON (ARMED+ VIOLATION)", "fault")
+    elif v3.flight_state_raw >= V3_FLIGHT_STATE_ASCENT:
+        espnow_badge = ("ON (FLIGHT VIOLATION)", "fault")
+    elif v3.flight_state_raw == V3_FLIGHT_STATE_ARMED:
+        espnow_badge = ("ON (PAD/ARMED)", "warn")
     else:
         espnow_badge = ("ON (PAD)", "warn")
 

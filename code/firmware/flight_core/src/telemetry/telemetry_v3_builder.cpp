@@ -13,14 +13,13 @@ int16_t TelemetryV3Builder::clampI16(float value) {
   if (!isfinite(value)) {
     return INT16_MIN;
   }
-  const float r = lroundf(value);
-  if (r < -32767.0f) {
+  if (value <= -32767.0f) {
     return -32767;
   }
-  if (r > 32767.0f) {
+  if (value >= 32767.0f) {
     return 32767;
   }
-  return static_cast<int16_t>(r);
+  return static_cast<int16_t>(lroundf(value));
 }
 
 bool TelemetryV3Builder::build(const TelemetryV3Sample &s,
@@ -81,8 +80,14 @@ bool TelemetryV3Builder::build(const TelemetryV3Sample &s,
   if (s.gnss.vel_valid) {
     vf |= protocol::kV3ValidGpsVelocity;
     f.gps_vel_d_cms = clampI16(s.gnss.vel_d_mps * 100.0f);
-    const float sp = lroundf(s.gnss.speed_mps * 100.0f);
-    f.gps_speed_cms = (sp <= 0.0f) ? 0u : (sp >= 65534.0f ? 65534u : static_cast<uint16_t>(sp));
+    if (isfinite(s.gnss.speed_mps)) {
+      const float scaled_sp = s.gnss.speed_mps * 100.0f;
+      f.gps_speed_cms = (scaled_sp <= 0.0f)
+                            ? 0u
+                            : (scaled_sp >= 65534.0f ? 65534u : static_cast<uint16_t>(lroundf(scaled_sp)));
+    } else {
+      f.gps_speed_cms = 0xFFFFu;
+    }
   }
   if (s.gnss.sats_valid) {
     vf |= protocol::kV3ValidGpsSats;

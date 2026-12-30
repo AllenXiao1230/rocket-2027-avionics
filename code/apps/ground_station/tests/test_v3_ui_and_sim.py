@@ -23,6 +23,7 @@ from rocket_protocol import (  # noqa: E402
     CMD_V3_CMD_CODE_ARM_REQUEST,
     V3_FC_ID_MAIN,
     V3_FLIGHT_STATE_ARMED,
+    V3_FLIGHT_STATE_ASCENT,
     V3_FLIGHT_STATE_SAFE,
     V3_GNSS_QUAL_BACKUP_QUALIFIED,
     V3_GNSS_QUAL_MAIN_QUALIFIED,
@@ -104,8 +105,8 @@ class V3UiAndSimTests(unittest.TestCase):
         self.assertEqual(badges["espnow"][1], "ok")
         self.assertEqual(badges["main_faults"][1], "ok")
 
-        # Fault case: ARMED + ESP-NOW active violation + cfg mismatch latch + fault bit
-        bad_frame = build_v3_frame(
+        # 2026-12-30 avionics#25: ESP-NOW in ARMED is a warning ("ON (PAD/ARMED)")
+        armed_espnow_frame = build_v3_frame(
             fc_id=V3_FC_ID_MAIN,
             boot_session_id=1,
             sequence=2,
@@ -116,13 +117,24 @@ class V3UiAndSimTests(unittest.TestCase):
             peer_flags=V3_PEER_PRESENT,
             peer_age_20ms=255,
         )
-        bad_badges = evaluate_dual_fc_badges(pipeline.feed(bad_frame)[0])
-        self.assertEqual(bad_badges["espnow"][1], "fault")
-        self.assertEqual(bad_badges["cfg_attest"][1], "fault")
-        self.assertEqual(bad_badges["peer_link"][1], "fault")
-        self.assertIn("I2C_CONFLICT", bad_badges["main_faults"][0])
+        armed_badges = evaluate_dual_fc_badges(pipeline.feed(armed_espnow_frame)[0])
+        self.assertEqual(armed_badges["espnow"][1], "warn")
+        self.assertEqual(armed_badges["cfg_attest"][1], "fault")
+        self.assertEqual(armed_badges["peer_link"][1], "fault")
+        self.assertIn("I2C_CONFLICT", armed_badges["main_faults"][0])
         self.assertIn("PEER_STALE", decode_v3_fault_flags(1 << 7))
         self.assertIn("OBS_ONLY", decode_v3_inhibit_bits(1 << 0))
+
+        # Fault case: ASCENT + ESP-NOW active is a flight violation
+        bad_frame = build_v3_frame(
+            fc_id=V3_FC_ID_MAIN,
+            boot_session_id=1,
+            sequence=3,
+            flight_state=V3_FLIGHT_STATE_ASCENT,
+            src_heading_quat_flags=V3_SRC_ESPNOW_ACTIVE_BIT,
+        )
+        bad_badges = evaluate_dual_fc_badges(pipeline.feed(bad_frame)[0])
+        self.assertEqual(bad_badges["espnow"][1], "fault")
 
     def test_psk_loader_and_rotation_invalidates_challenge_and_changes_mac(self):
         hex_key = load_psk_bytes(b"0x" + b"ab" * 16)

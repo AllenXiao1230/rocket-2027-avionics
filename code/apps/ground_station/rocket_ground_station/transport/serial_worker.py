@@ -189,7 +189,8 @@ class SerialWorker:
                 self._serial = None
             if serial_port is not None:
                 try:
-                    serial_port.close()
+                    with self._write_lock:
+                        serial_port.close()
                 except Exception as exc:
                     logging.getLogger(__name__).debug("serial close error: %s", exc)
             if connected:

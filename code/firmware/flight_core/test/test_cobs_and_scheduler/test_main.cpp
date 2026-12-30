@@ -139,6 +139,22 @@ void testPeerAgeEncodedWhenPresentButNotFresh() {
   TEST_ASSERT_EQUAL_UINT8(12, f.peer_age_20ms);
 }
 
+void testPeerHeartbeatVelZClampedAboveMach1() {
+  PeerStatusData msg;
+  msg.vel_z_valid = true;
+  msg.vel_z_mps = 450.0f;  // > 327.67 m/s int16_t max
+  uint8_t raw[kPeerHeartbeatLen];
+  TEST_ASSERT_TRUE(encodePeerHeartbeat(msg, raw));
+  PeerStatusData dec;
+  TEST_ASSERT_TRUE(decodePeerHeartbeat(raw, sizeof(raw), 100, &dec));
+  TEST_ASSERT_FLOAT_WITHIN(0.02f, 327.67f, dec.vel_z_mps);
+
+  msg.vel_z_mps = -450.0f;
+  TEST_ASSERT_TRUE(encodePeerHeartbeat(msg, raw));
+  TEST_ASSERT_TRUE(decodePeerHeartbeat(raw, sizeof(raw), 100, &dec));
+  TEST_ASSERT_FLOAT_WITHIN(0.02f, -327.67f, dec.vel_z_mps);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(testCobsRoundtripWithEmbeddedZeros);
@@ -151,5 +167,6 @@ int main() {
   RUN_TEST(testLoRaSchedulerWrapSafe);
   RUN_TEST(testLoRaSchedulerAllowsRxWhenArmedForDisarm);
   RUN_TEST(testPeerAgeEncodedWhenPresentButNotFresh);
+  RUN_TEST(testPeerHeartbeatVelZClampedAboveMach1);
   return UNITY_END();
 }

@@ -78,14 +78,15 @@ struct RecorderConfig {
   float liftoff_accel_g = 3.0f;
   uint32_t liftoff_hold_ms = 100;
   float landing_accel_tol_g = 0.15f;  // |a - 1.0 g| < tol
-  uint32_t landing_hold_ms = 30000;
+  float landing_gyro_max_dps = 5.0f;  // |omega| <= 5 dps when gyro valid
+  uint32_t landing_hold_ms = 60000;
   uint16_t decimate_factor_50hz = 80;  // 4000 Hz / 80 = 50 Hz
 };
 
 // Dual-rate autonomous recorder core:
 //   - PAD_STANDBY: emits decimated 50 Hz samples while keeping 2 s 4 kHz pre-trigger ring.
 //   - On >3 g for 100 ms: transitions to DUMPING_PRETRIGGER -> FLIGHT_CAPTURE (4 kHz).
-//   - On quiet |a-1g| < 0.15 g for 30 s: returns to PAD_STANDBY.
+//   - On quiet |a-1g| <= 0.15 g (and |omega| <= 5 dps when valid) for 60 s: returns to PAD_STANDBY.
 class DualRateRecorderCore {
  public:
   explicit DualRateRecorderCore(const RecorderConfig &cfg = RecorderConfig());
@@ -94,6 +95,9 @@ class DualRateRecorderCore {
   RecorderState state() const { return state_; }
   // Returns true if liftoff trigger fired on this accel update.
   bool updateAccel(uint32_t now_ms, float accel_mag_g);
+  // Full 6-axis IMU update (gyro check active when gyro_valid == true).
+  bool updateImu(uint32_t now_ms, float accel_mag_g, float gyro_mag_dps, bool gyro_valid);
+  void resetTimers();
   void markPreTriggerDumpComplete();
   // Returns true when sample should be logged at current pad 50 Hz decimation rate.
   bool shouldLogPadSample();

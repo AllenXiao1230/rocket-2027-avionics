@@ -49,6 +49,16 @@ class ChallengeManager {
                       const uint8_t backup_nonce[8],
                       uint16_t ttl_ms,
                       protocol::ChallengeRespV3 *out_resp);
+  // Accepts Main's authoritative session_counter to prevent permanent desync across UART drops or single-FC reboots.
+  bool issueChallengeWithCounter(uint32_t now_ms,
+                                 uint32_t session_id,
+                                 uint32_t session_counter,
+                                 uint8_t source_id,
+                                 uint8_t cmd_code,
+                                 const uint8_t main_nonce[8],
+                                 const uint8_t backup_nonce[8],
+                                 uint16_t ttl_ms,
+                                 protocol::ChallengeRespV3 *out_resp);
 
   void invalidate();
   bool hasActiveSession() const { return session_.active; }
@@ -61,6 +71,8 @@ class ChallengeManager {
   uint8_t psk_[64] = {0};
   size_t psk_len_ = 0;
   uint32_t next_counter_ = 1;
+  uint32_t last_session_id_ = 0;
+  uint32_t last_verified_counter_ = 0;
   ChallengeSession session_;
 };
 

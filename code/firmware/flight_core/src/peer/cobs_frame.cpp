@@ -130,12 +130,28 @@ bool encodePeerHeartbeat(const PeerStatusData &msg, uint8_t out[kPeerHeartbeatLe
   out[15] = df;
   writeU16(out, 16, msg.inhibit_bits);
   writeU16(out, 18, msg.fault_flags);
-  const int32_t alt_cm = msg.alt_valid && isfinite(msg.alt_agl_m)
-                             ? static_cast<int32_t>(lroundf(msg.alt_agl_m * 100.0f))
-                             : 0;
-  const int16_t vel_cms = msg.vel_z_valid && isfinite(msg.vel_z_mps)
-                              ? static_cast<int16_t>(lroundf(msg.vel_z_mps * 100.0f))
-                              : 0;
+  int32_t alt_cm = 0;
+  if (msg.alt_valid && isfinite(msg.alt_agl_m)) {
+    const float scaled_alt = msg.alt_agl_m * 100.0f;
+    if (scaled_alt >= 2147483520.0f) {
+      alt_cm = INT32_MAX;
+    } else if (scaled_alt <= -2147483520.0f) {
+      alt_cm = INT32_MIN;
+    } else {
+      alt_cm = static_cast<int32_t>(lroundf(scaled_alt));
+    }
+  }
+  int16_t vel_cms = 0;
+  if (msg.vel_z_valid && isfinite(msg.vel_z_mps)) {
+    const float scaled_vel = msg.vel_z_mps * 100.0f;
+    if (scaled_vel >= 32767.0f) {
+      vel_cms = 32767;
+    } else if (scaled_vel <= -32767.0f) {
+      vel_cms = -32767;
+    } else {
+      vel_cms = static_cast<int16_t>(lroundf(scaled_vel));
+    }
+  }
   writeU32(out, 20, static_cast<uint32_t>(alt_cm));
   writeU16(out, 24, static_cast<uint16_t>(vel_cms));
   writeU16(out, 34, protocol::crc16CcittFalse(out, 34));

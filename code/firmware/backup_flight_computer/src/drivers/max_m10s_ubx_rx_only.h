@@ -47,6 +47,7 @@ class MaxM10sUbxRxOnlyDriver {
   uint32_t utc_unix_s_ = 0;
   bool utc_valid_ = false;
   uint32_t valid_pvt_count_ = 0;
+  uint8_t consecutive_10hz_intervals_ = 0;
 };
 
 }  // namespace drivers

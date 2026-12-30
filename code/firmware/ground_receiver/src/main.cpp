@@ -63,11 +63,24 @@ uint8_t g_host_buf[48] = {0};
 size_t g_host_pos = 0;
 size_t g_host_expected = 0;
 
+uint8_t g_last_led_r = 255;
+uint8_t g_last_led_g = 255;
+uint8_t g_last_led_b = 255;
+bool g_turnaround_pending = false;
+uint32_t g_turnaround_ready_ms = 0;
+constexpr uint32_t kUplinkTurnaroundMs = 10;
+
 void IRAM_ATTR onDio1Isr() {
   g_dio1_flag = true;
 }
 
 void setLed(uint8_t r, uint8_t g, uint8_t b) {
+  if (r == g_last_led_r && g == g_last_led_g && b == g_last_led_b) {
+    return;
+  }
+  g_last_led_r = r;
+  g_last_led_g = g;
+  g_last_led_b = b;
   statusLed.setPixelColor(0, statusLed.Color(r, g, b));
   statusLed.show();
 }
@@ -171,6 +184,9 @@ void pollHostSerial(uint32_t now_ms) {
     if (g_host_pos == 2) {
       if (b == protocol::kCommandV3Version) {
         g_host_buf[g_host_pos++] = b;
+      } else if (b == protocol::kCommandV3Sync0) {
+        g_host_buf[0] = b;
+        g_host_pos = 1;
       } else {
         g_host_pos = 0;
       }
@@ -180,6 +196,9 @@ void pollHostSerial(uint32_t now_ms) {
       if (b == protocol::kCmdV3LenChallengeReq || b == protocol::kCmdV3LenSignedCmd) {
         g_host_expected = b;
         g_host_buf[g_host_pos++] = b;
+      } else if (b == protocol::kCommandV3Sync0) {
+        g_host_buf[0] = b;
+        g_host_pos = 1;
       } else {
         g_host_pos = 0;
       }
@@ -220,9 +239,13 @@ void pollHostSerial(uint32_t now_ms) {
 bool isAcceptedDownlinkFrame(const uint8_t *frame, size_t len, uint32_t now_ms) {
   if (protocol::isValidTelemetryV3(frame, len)) {
     protocol::TelemetryV3Fields f;
-    if (protocol::decodeTelemetryV3(frame, len, &f)) {
+    if (protocol::decodeTelemetryV3(frame, len, &f) &&
+        f.fc_id == static_cast<uint8_t>(protocol::V3FcId::kMain)) {
       const bool same_boot = g_have_v3_gate && (f.boot_session_id == g_last_v3_boot_id);
-      const bool is_fresh_seq = !same_boot || (f.sequence > g_last_v3_seq);
+      const bool is_fresh_seq =
+          !same_boot ||
+          (static_cast<uint32_t>(f.sequence - g_last_v3_seq) > 0U &&
+           static_cast<uint32_t>(f.sequence - g_last_v3_seq) < 0x80000000U);
       if (is_fresh_seq) {
         g_have_v3_gate = true;
         g_last_v3_boot_id = f.boot_session_id;
@@ -277,6 +300,14 @@ void pollRadio(uint32_t now_ms) {
     return;
   }
 
+  if (g_turnaround_pending &&
+      static_cast<int32_t>(now_ms - g_turnaround_ready_ms) >= 0) {
+    g_turnaround_pending = false;
+    if (startQueuedUplinkIfAllowed(now_ms)) {
+      return;
+    }
+  }
+
   if (!g_dio1_flag) {
     return;
   }
@@ -288,7 +319,9 @@ void pollRadio(uint32_t now_ms) {
   if (pkt_len > 0 && pkt_len <= sizeof(frame)) {
     const int16_t rc = radio.readData(frame, pkt_len);
     if (rc == RADIOLIB_ERR_NONE && isAcceptedDownlinkFrame(frame, pkt_len, now_ms)) {
-      Serial.write(frame, pkt_len);
+      if (Serial.availableForWrite() >= static_cast<int>(pkt_len)) {
+        Serial.write(frame, pkt_len);
+      }
       g_last_valid_frame_ms = now_ms;
       forwarded = true;
       setLed(0, 48, 0);
@@ -299,9 +332,11 @@ void pollRadio(uint32_t now_ms) {
     setLed(48, 0, 32);
   }
 
-  // If a valid downlink just arrived, we are right inside Main's ~120 ms pad RX window.
-  if (forwarded && startQueuedUplinkIfAllowed(now_ms)) {
-    return;
+  // Schedule a non-blocking 10 ms turnaround before transmitting uplink so
+  // Main finishes switching from TX into its pad RX window (avoids collision).
+  if (forwarded && g_pending_tx && isUplinkGateOpen(now_ms)) {
+    g_turnaround_pending = true;
+    g_turnaround_ready_ms = now_ms + kUplinkTurnaroundMs;
   }
   if (radio.startReceive() != RADIOLIB_ERR_NONE) {
     g_radio_ready = false;

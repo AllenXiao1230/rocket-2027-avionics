@@ -12,29 +12,33 @@
 
 ## 安全邊界
 
-- Rocket 2027 飛控目前是 **ObserveOnly**：狀態機可以判定 deployment criteria，但不得驅動 GPIO、PWM、servo 或 pyrotechnic output。
-- GPIO21 只保留 legacy safety classification，不是 arm 訊號。
-- `kInhibitObserveOnlyBuild` 必須永遠存在，且不得由 runtime input 清除。
-- `ActuatorController` 不得增加 `fire()`、硬體 backend、GPIO、PWM 或能量輸出 API，除非另有硬體設計、雙通道 arm、continuity、energy-bus feedback 與 HIL 證據，並經獨立審查。
-- GPIO16／5／6 在 boot、reset 與 loop 中必須維持 inactive。
+- Rocket 2027 雙飛控（`main_flight_computer` / `backup_flight_computer` / `flight_core`）預設建置目標鎖定為 **`rev2_observe_only`**（`BUILD_SAFETY_OBSERVE_ONLY`）；`kInhibitObserveOnlyBuild` 在 ObserveOnly 建置中永不解除，編譯期移除所有致動/LEDC 輸出程式碼。`rev2_ground_test` / `rev2_flight_live` 僅得於硬體修復、台架連續測試與雙通道 HIL 簽核後使用。
+- 舊版 `firmware/flight_computer/` 維持 ObserveOnly（GPIO21 非 arm 訊號、GPIO16/5/6 維持 inactive、`ActuatorController` 不新增硬體輸出 API）。
+- **ADR-0017（`avionics#20`）**：Backup CO₂ #2 **僅於 `kBackupTakeover` 時立即觸發**，取消原 800 ms 無條件雙發。
+- **ESP-NOW 維護鏈路（`avionics#25` / `rocafarocket#58`）**：鎖定 Wi-Fi **Ch 1**（避開回收 Ch 11），於 `ARMED` 期間維持啟用並接受已驗簽 `DISARM_REQUEST`，直到 **`LAUNCH_CONFIRMED`（`>= ASCENT`）** 才無鎖硬關閉。
 
 ## Canonical architecture
 
 ```text
-apps/                  操作者應用程式；UI 不負責解析 wire bytes
-firmware/              可部署的 embedded firmware
-protocol/              telemetry schema、產生器、C++/Python library、golden vectors
-diagnostics/           感測器、鏈路與工具型診斷
-data/                  受控測試資料與 sample；runtime output 不提交
-docs/                  架構、接線、安全與操作文件
-archive/               不再維護的 prototype／legacy 實作
+apps/ground_station/               PyQt5 雙機 v3 地面站與授權指令台（UI 不解析 wire bytes）
+firmware/flight_core/              硬體無關 C++17 雙飛控核心庫
+firmware/shared_esp32/             共用 ESP32-S3 驅動/儲存/ESP-NOW 基礎庫
+firmware/main_flight_computer/     Rev2 Main (U1) 飛控韌體
+firmware/backup_flight_computer/   Rev2 Backup (U15) 飛控韌體
+firmware/ground_receiver/          LoRa 921.5 MHz 半雙工閘控收發器（v3/v2）
+firmware/camera/                   OV5640 自動分段錄影 + GPIO13 事件同步
+firmware/payload/                  隔離 POF 尾翼振動酬載韌體（12-22 腳位 / ADS8353）
+firmware/flight_computer/          舊版 v2 單飛控基線（唯讀保留供回歸門檻）
+protocol/                          Telemetry v2/v3 與 Command v3 schema、產生器、雙端庫
+diagnostics/                       感測器、鏈路與工具型診斷
+data/                              受控測試資料與 sample；runtime output 不提交
+docs/                              架構、接線、安全與操作文件
+archive/                           不再維護的 prototype／legacy 實作
 ```
-
-上述目錄是完成後的 canonical layout。Production 路徑固定為 `firmware/flight_computer/`、`firmware/ground_receiver/`、`firmware/camera/` 與 `apps/ground_station/`。
 
 ## Dependency rules
 
-- `protocol/schema/telemetry_v2.json` 是 telemetry v2 的唯一 wire-format 真源。
+- `protocol/schema/telemetry_v2.json`、`telemetry_v3.json` 與 `command_v3.json` 是各自 wire format 的唯一真源。
 - Python 與 C++ generated constants 必須由 `protocol/tools/generate_protocol.py` 產生；不可手工複製 offset、flag 或 CRC 參數。
 - Ground Station 必須使用共用 `protocol/python/rocket_protocol`，不可維護第二份 parser。
 - Flight firmware 的依賴方向為：
@@ -65,14 +69,11 @@ application/main
 
 ## Protocol contract
 
-- telemetry 僅有 v2：64 bytes，sync `A5 5A`，version/length/message type header，little-endian，CRC-16/CCITT-FALSE。
-- Flight Computer 的 LoRa 與 UART 必須傳送相同的 v2 frame；Ground Receiver 與 Ground Station 只接受合法 v2 frame。
-- v2 `valid_flags` 未設時，對應欄位必須使用 deterministic sentinel；UI、地圖、state 與 CSV 不得把 sentinel 當成量測值。
-- `error_code` 是 8-bit bitmask 例外：`VALID_ERROR_CODE` 成立時 `0xFF` 代表八項 fault 全部成立；valid bit 未設時才是 missing。
-- `boot_id + sequence` 用於 session、loss、duplicate 與 out-of-order 統計。
-- Ground Station 對 duplicate/out-of-order v2 frame 只更新 diagnostics，不得覆寫 UI、CSV 或 MissionClock。
-- Ground Station 未明確辨識的 serial link 必須 fail closed 為 LoRa receiver/downlink-only；只有操作員明確選擇 direct flight UART 才可傳 RTC sync。
-- Flight-state upload 維持停用，直到有 versioned command protocol 與對應安全測試。
+- **Telemetry v3（現行主協定）**：104 bytes，sync `A5 5A`，version `3`，little-endian，CRC-16/CCITT-FALSE，Smallest-Three 四元數與 16-byte 對稱 `Peer Embedded Summary`；搭配 **Command v3**（Challenge-Response + Dual Acceptance HMAC-SHA256 `MAC64`）。
+- **Telemetry v2（舊版相容）**：64 bytes，sync `A5 5A`，version `2`，僅保留於 `firmware/flight_computer/` 與地面站/接收器回放相容。
+- `valid_flags` 未設時，對應欄位必須使用 deterministic sentinel；UI、地圖、state 與 CSV 不得把 sentinel 當成量測值，v3 16-bit `fault_flags` 亦不得截斷為 v2 8-bit `error_code`。
+- Ground Station 對 duplicate/out-of-order frame 只更新 diagnostics，並依 `fc_id` 分流追蹤 `(boot_id, last_sequence)`，不得因雙機交錯觸發假 `boot_changes` 或覆寫 MissionClock。
+- Ground Station 未明確辨識的 serial link 必須 fail closed 為 `LORA_GROUND_RECEIVER`（downlink-only）；舊版 ASCII `RTC_SYNC:` 僅限 v2 直接 UART，v3 一律使用已驗簽 Command v3 `RTC_SYNC`。
 
 ## Build and verification
 
@@ -238,3 +239,17 @@ git diff --check
   - Ground Station：`MapView` 改 `deque(maxlen=5000)` + 4 Hz 節流重繪、`PlotPanel` 加 `_dirty` 旗標、`TelemetryCsvLogger` 新增選用 `include_v3_columns` 與 `raw_bin_sidecar`（`MainWindow` 啟用並改 1 s / 狀態切換 `flush()`）；新增 `tests/test_gui_widgets.py` 補強 GUI widget 回歸測試。
   - 抽離共用 ESP32-S3 基礎庫 `firmware/shared_esp32/`（`EspNowMaint`、`FlightCheckpointStore`、分離 `write()`/`flush()` 1 s 且 NVS $O(1)$ 記憶檔號之 `SdBinLogger`，以及 `rev2_flight_live` 未佈建 NVS/`FLIGHT_PSK_HEX` 即 fail-closed 的 `PskStore`），移除 Main/Backup 共 12 個重複檔案。
   - 抽出純 C++17 `DualCmdCoordinator`（`MainDualCmdCoordinator` + `BackupTwoPhaseCommit`）與 `ChallengeManager::setPsk()` 至 `firmware/flight_core/`，並補齊對應原生 Unity 測試。
+
+### 2026-12-30 — 全專案深度審查修復（Wave 1–3）
+
+- **ADR-0017 與 ESP-NOW 政策對齊（`avionics#20` / `avionics#25` / `rocafarocket#58`）**：
+  - `flight_core` 移除 Backup 800 ms 無條件雙發（改為僅 `kBackupTakeover` 立即觸發）；新增 `stuck_ascent_fallback_ms = 30000` 避免氣壓計卡死或低飛 `<2500 m` 死鎖；修復跨核心 `millis()` 下溢、`lroundf` 溢位與 `int16_t` 音速截斷；補上 `takeover_latched` checkpoint 持久化；ESP-NOW 鎖定 Wi-Fi **Ch 1**、開放 `ARMED` 期間接收已驗簽 `DISARM_REQUEST`，並改於 **`LAUNCH_CONFIRMED`（`>= ASCENT`）** 才無鎖硬關閉。
+  - `shared_esp32` 抽離共用 `ServoRecovery`（修正 ESP32-S3 LEDC 最大 **14-bit**）、`Bmp580Driver`（卡死偵測）與 `Icm42688Driver`（50 ms gyro settle），刪除 Main/Backup 12 個重複驅動檔；`esp_reset_reason()` 開機安全復原與 `kSubChallengeRelay` 轉發 `session_counter` 防重啟失步。
+- **Receiver / Camera / POF Payload / Ground Station**：
+  - `ground_receiver`：`pollHostSerial` 保留 `0xA5`、pad-gate 限 `kMain` 與 wrap-safe `sequence`、下行後非阻塞 10 ms 轉向延遲、`Serial.availableForWrite()` 保護、`ground_terminal_rev2` 改 `4MB / default.csv`。
+  - `camera`：ISR 改用 `esp_timer_get_time()` + `gpio_get_level()` + 8 筆 ring buffer、`teardownSd()` / `seek(0)` 檢查、`vTaskDelay(5 ms)` 防空轉、`espressif32 @ 7.0.1` 鎖版。
+  - `payload`：對齊 POF 12-22 腳位（`8MB`、`ICM=0x69`、`DS3231=0x68`、`LED_EN_A=15` HIGH / `LED_EN_B=16` LOW、`ADS8353IPW` 16-bit 48-CLK `CFR=0x8440` `SPI_MODE1` 4 MHz）、`esp_timer` 阻塞排程與 `accelTask` 移至 Core 0 消除 WDT 飢餓、雙槽 ping-pong `/rst_a.bin`+`/rst_b.bin`、著陸靜止 60 s + gyro `<= 5 dps` 關檔。
+  - `ground_station`：停止截斷 v3 `fault_flags`、依 `fc_id` 分流序列追蹤、`DISARM_REQUEST` 開放 `ESPNOW_MAINTENANCE`、`ARM_REQUEST` 對未知狀態 fail-closed、`update_quaternion()` 無萬向鎖姿態、補齊 `GROUND_TEST_ACTUATE` / TTL 計時器 / 僅可見時確認對話框 / 斷線全重置 / 移除 6 個死 handler。
+- **檢核強化**：`check_schema.py` 新增 C++ v3 黃金陣列比對；`run_all_checks.py --cppcheck` 納入 `protocol/cpp/TelemetryProtocol/src`。
+- **同步文件**：更新本檔安全/架構/協定章節與 `code/README.md`、`main_flight_computer`、`backup_flight_computer`、`ground_receiver`、`camera`、`payload` README。
+- **安全聲明**：上述所有修復之編譯與測試結果不等於 HIL Pass 或飛行資格。

@@ -39,6 +39,7 @@ from rocket_ground_station.application.csv_logger import TelemetryCsvLogger
 
 from .command_v3_panel import CommandV3Panel
 from .dual_fc_panel import DualFcPanel
+from .presentation import decode_v3_fault_flags
 from .qt_serial_worker import SerialWorker
 
 
@@ -96,6 +97,8 @@ class MainWindow(QMainWindow):
             "battery": None,
             "status": None,
             "error": None,
+            "state_text": None,
+            "error_text": None,
             "water": None,
         }
 
@@ -235,8 +238,9 @@ class MainWindow(QMainWindow):
         self.command_v3_panel.set_connection_mode(self._connection_mode)
         self.serial_worker = SerialWorker(port, baudrate)
         self.serial_worker.data_received.connect(self._on_serial_data)
-        self.serial_worker.error_occurred.connect(self._on_serial_status)
-        self.serial_worker.status_changed.connect(self._on_serial_status)
+        self.serial_worker.error_occurred.connect(self._on_serial_error)
+        self.serial_worker.connected.connect(self._on_serial_connected)
+        self.serial_worker.disconnected.connect(self._on_serial_disconnected)
         self.serial_worker.start()
 
     def _stop_serial(self):
@@ -246,6 +250,7 @@ class MainWindow(QMainWindow):
         self._reset_frame_state()
         self.serial_panel.set_status("Status: DISCONNECTED", color="red")
         self._connection_mode = ConnectionMode.LORA_GROUND_RECEIVER
+        self.serial_panel.set_connection_mode(self._connection_mode)
         self.command_v3_panel.reset_session()
         self.command_v3_panel.set_connection_mode(self._connection_mode)
 
@@ -274,27 +279,6 @@ class MainWindow(QMainWindow):
 
     # ---------------- Handlers ----------------
 
-    def _on_attitude(self, roll: float, pitch: float, yaw: float):
-        self.telemetry["roll"] = roll
-        self.telemetry["pitch"] = pitch
-        self.telemetry["heading"] = yaw
-        self._refresh_telemetry()
-
-    def _on_battery(self, voltage: float):
-        self.battery_panel.update_voltage(voltage)
-        self.telemetry["battery"] = voltage
-        self._refresh_telemetry()
-
-    def _on_altitude(self, altitude: float):
-        self.plot_panel.update_altitude(altitude)
-        # Treat incoming altitude as barometric if separate GPS alt arrives later
-        self.telemetry["alt"] = altitude
-        self.telemetry["baro_alt"] = altitude
-        self._refresh_telemetry()
-
-    def _on_event(self, message: str):
-        self.event_panel.add_event(message)
-
     def _on_state_changed(self, state: FlightState | None):
         self.state_panel.update_state(state)
 
@@ -306,23 +290,13 @@ class MainWindow(QMainWindow):
             self.state_panel.update_state(None)
         if hasattr(self, "telemetry"):
             self.telemetry["status"] = None
+            self.telemetry["error"] = None
+            self.telemetry["state_text"] = None
+            self.telemetry["error_text"] = None
             if hasattr(self, "telemetry_panel"):
                 self.telemetry_panel.update_data(self.telemetry)
 
-    def _on_time(self, seconds: float):
-        self._boot_time_seconds = seconds
-        self.time_panel.update_time(seconds)
-        self.telemetry["time"] = self._boot_time_seconds
-        self._refresh_telemetry()
-
-    def _on_gps(self, lat: float, lon: float, alt: float):
-        self.map_view.update_gps(lat, lon, alt)
-        self.telemetry["lat"] = lat
-        self.telemetry["lon"] = lon
-        self.telemetry["gps_alt"] = alt
-        self._refresh_telemetry()
-
-    def _refresh_telemetry(self):
+    def _refresh_telemetry(self, *, quaternion_nb=None):
         self.telemetry_panel.update_data(self.telemetry)
         self.speed_alt_panel.update_data(
             self.telemetry.get("gps_speed"),
@@ -330,31 +304,48 @@ class MainWindow(QMainWindow):
             self.telemetry.get("gps_alt"),
             self.telemetry.get("baro_alt"),
         )
-        self.attitude_view.update_attitude(
-            self.telemetry.get("roll", 0.0),
-            self.telemetry.get("pitch", 0.0),
-            self.telemetry.get("heading", 0.0),
-        )
+        if quaternion_nb is not None:
+            self.attitude_view.update_quaternion(*quaternion_nb)
+        else:
+            self.attitude_view.update_attitude(
+                self.telemetry.get("roll", 0.0),
+                self.telemetry.get("pitch", 0.0),
+                self.telemetry.get("heading", 0.0),
+            )
 
-    def _on_serial_status(self, message: str):
+    def _on_serial_connected(self, message: str):
+        self.event_panel.add_event(message)
+        self.serial_panel.set_connected(True)
+        self.serial_panel.set_status(message, color="green")
+
+    def _on_serial_disconnected(self, message: str):
+        self.event_panel.add_event(message)
+        self._reset_frame_state()
+        self._connection_mode = ConnectionMode.LORA_GROUND_RECEIVER
+        self.serial_panel.set_connection_mode(self._connection_mode)
+        if hasattr(self, "command_v3_panel"):
+            self.command_v3_panel.reset_session()
+            self.command_v3_panel.set_connection_mode(self._connection_mode)
+        self.serial_panel.set_connected(False)
+        self.serial_panel.set_status(message, color="red")
+
+    def _on_serial_error(self, message: str):
         self.event_panel.add_event(message)
         msg_lower = message.lower()
-        if "disconnect" in msg_lower or "failed" in msg_lower:
+        if "open failed" in msg_lower or "read failed" in msg_lower or "write failed" in msg_lower:
             self._reset_frame_state()
-            if "failed" in msg_lower and self.serial_worker is not None:
+            if self.serial_worker is not None:
                 failed_worker = self.serial_worker
                 failed_worker.stop()
                 if self.serial_worker is failed_worker:
                     self.serial_worker = None
             self._connection_mode = ConnectionMode.LORA_GROUND_RECEIVER
+            self.serial_panel.set_connection_mode(self._connection_mode)
             if hasattr(self, "command_v3_panel"):
                 self.command_v3_panel.reset_session()
                 self.command_v3_panel.set_connection_mode(self._connection_mode)
             self.serial_panel.set_connected(False)
             self.serial_panel.set_status(message, color="red")
-        elif "connected" in msg_lower:
-            self.serial_panel.set_connected(True)
-            self.serial_panel.set_status(message, color="green")
         else:
             self.serial_panel.set_status(message)
 
@@ -365,6 +356,11 @@ class MainWindow(QMainWindow):
     def _on_rtc_sync(self):
         if not self.serial_worker:
             self.event_panel.add_event("RTC sync failed: serial not connected")
+            return
+        if self._last_protocol_version == 3:
+            self.event_panel.add_event(
+                "Legacy ASCII RTC_SYNC blocked on v3 link; use Tab 2 Command v3 RTC_SYNC"
+            )
             return
         epoch = int(time.time())
         try:
@@ -393,10 +389,21 @@ class MainWindow(QMainWindow):
         self._last_frame_monotonic = None
         self._non_telemetry_warning_logged = False
         self._last_error_code = None
+        self._last_v3_fault_flags = None
+        self._last_state_key = None
+        self._last_protocol_version = None
         self._last_boot_session = None
         self._clear_current_state()
         if hasattr(self, "plot_panel"):
             self.plot_panel.reset()
+        if hasattr(self, "map_view"):
+            self.map_view.reset_path()
+        if hasattr(self, "time_panel"):
+            self.time_panel.update_time(0.0)
+        if hasattr(self, "battery_panel"):
+            self.battery_panel.update_voltage(None)
+        if hasattr(self, "dual_fc_panel"):
+            self.dual_fc_panel.reset()
         if hasattr(self, "serial_panel"):
             self.serial_panel.reset_diagnostics()
 
@@ -432,8 +439,11 @@ class MainWindow(QMainWindow):
     def _on_command_v3_tx(self, payload: bytes):
         if not self.serial_worker:
             self.event_panel.add_event("Command v3 TX failed: serial not connected")
+            self.command_v3_panel.on_tx_result(False)
             return
-        if not self.serial_worker.write(payload):
+        ok = bool(self.serial_worker.write(payload))
+        self.command_v3_panel.on_tx_result(ok)
+        if not ok:
             self.event_panel.add_event("Command v3 TX failed: serial write failed")
 
     def _process_telemetry_stream(self, data: bytes):
@@ -461,6 +471,7 @@ class MainWindow(QMainWindow):
             resync_count=diagnostics.parser_resync_count,
             last_frame_age_ms=last_frame_age_ms,
             v2_frames=diagnostics.v2_frames,
+            v3_frames=diagnostics.v3_frames,
             sequence_gaps=diagnostics.sequence_gaps,
             sequence_anomalies=diagnostics.sequence_anomalies,
         )
@@ -510,16 +521,32 @@ class MainWindow(QMainWindow):
             self._last_boot_session = snapshot.boot_session
 
         self._boot_time_seconds = snapshot.uptime_s
-        prev_flight_state = self._current_flight_state
+        self._last_protocol_version = snapshot.protocol_version
+        state_key = (
+            snapshot.protocol_version,
+            snapshot.v3.flight_state_raw
+            if snapshot.v3 is not None
+            else snapshot.flight_state,
+        )
+        state_changed = state_key != self._last_state_key
+        self._last_state_key = state_key
         state = coerce_flight_state(snapshot.flight_state)
-        state_changed = state != prev_flight_state
         if state is None:
             self._clear_current_state()
         elif state != self._current_flight_state:
             self._current_flight_state = state
             self._on_state_changed(state)
 
-        if (
+        if snapshot.v3 is not None:
+            if snapshot.v3.fault_flags != self._last_v3_fault_flags:
+                if snapshot.v3.fault_flags:
+                    self.event_panel.add_event(
+                        f"Flight v3 fault: {decode_v3_fault_flags(snapshot.v3.fault_flags)}"
+                    )
+                elif self._last_v3_fault_flags not in (None, 0):
+                    self.event_panel.add_event("Flight v3 faults cleared")
+                self._last_v3_fault_flags = snapshot.v3.fault_flags
+        elif (
             snapshot.error_code is not None
             and snapshot.error_code != self._last_error_code
         ):
@@ -563,7 +590,7 @@ class MainWindow(QMainWindow):
             "baro_alt": snapshot.barometric_altitude_m,
             "speed": snapshot.gps_speed_mps,
             "gps_speed": snapshot.gps_speed_mps,
-            "baro_speed": None,
+            "baro_speed": snapshot.v3.vel_z_mps if snapshot.v3 is not None else None,
             "heading": snapshot.heading_deg,
             "accx": snapshot.acceleration_x_g,
             "accy": snapshot.acceleration_y_g,
@@ -579,9 +606,30 @@ class MainWindow(QMainWindow):
             "battery": snapshot.battery_v,
             "status": snapshot.flight_state,
             "error": snapshot.error_code,
+            "state_text": (
+                {
+                    0: "TEST",
+                    1: "SAFE",
+                    2: "READY",
+                    3: "ARMED",
+                    4: "ASCENT",
+                    5: "APOGEE",
+                    6: "DESCENT",
+                    7: "LANDED",
+                    15: "ABORT",
+                }.get(snapshot.v3.flight_state_raw, f"V3({snapshot.v3.flight_state_raw})")
+                if snapshot.v3 is not None
+                else None
+            ),
+            "error_text": (
+                decode_v3_fault_flags(snapshot.v3.fault_flags)
+                if snapshot.v3 is not None
+                else None
+            ),
             "water": snapshot.water_detected,
         })
-        self._refresh_telemetry()
+        quat_nb = snapshot.v3.quaternion_nb if snapshot.v3 is not None else None
+        self._refresh_telemetry(quaternion_nb=quat_nb)
         if snapshot.v3 is not None and hasattr(self, "dual_fc_panel"):
             self.dual_fc_panel.update_snapshot(snapshot)
             self.command_v3_panel.update_snapshot(snapshot)

@@ -27,6 +27,7 @@ constexpr uint32_t kKeyRateMeas = 0x30210001U;              // U2, ms
 constexpr uint32_t kKeyNavspgDynModel = 0x20110021U;        // E1, 8 = Airborne <4g
 constexpr uint32_t kKeyMsgoutNavPvtUart1 = 0x20910007U;     // U1, 1 = per meas
 constexpr uint32_t kKeyUart1OutprotNmea = 0x10740002U;      // L1, 0 = off
+constexpr uint32_t kKeyUart1Baudrate = 0x40520001U;         // U4, 115200 bps (9600 factory fallback)
 
 int32_t readLeI32(const uint8_t *p) {
   const uint32_t u = static_cast<uint32_t>(p[0]) |
@@ -218,6 +219,13 @@ void MaxM10sUbxDriver::handleMessage(uint8_t msg_class,
       } else if (key == kKeyNavspgDynModel && pos + 1 <= len) {
         const uint8_t dyn = payload[pos++];
         saw_dyn = (dyn == 8);
+      } else if (key == kKeyMsgoutNavPvtUart1 && pos + 1 <= len) {
+        pos += 1;
+      } else if (key == kKeyUart1OutprotNmea && pos + 1 <= len) {
+        pos += 1;
+      } else if (key == kKeyUart1Baudrate && pos + 4 <= len) {
+        observed_baud_ = readLeU32(payload + pos);
+        pos += 4;
       } else {
         break;
       }
@@ -333,6 +341,36 @@ bool MaxM10sUbxDriver::configureSafeMode(core::FlightState state,
   valget[3] = 0x00;
   writeLeU32(valget + 4, kKeyRateMeas);
   writeLeU32(valget + 8, kKeyNavspgDynModel);
+  sendUbx(kClassCfg, kIdCfgValget, valget, sizeof(valget));
+
+  const uint32_t vg_start = millis();
+  while (core::elapsedMs(millis(), vg_start) < 300U && !valget_ok_) {
+    poll(millis());
+    delay(2);
+  }
+
+  qualified_ = valget_ok_;
+  observed_cfg_id_ = valget_ok_ ? expected_cfg_id : 0;
+  return qualified_;
+}
+
+bool MaxM10sUbxDriver::verifyConfigReadOnly(core::FlightState state,
+                                            bool physical_safe_low,
+                                            uint8_t expected_cfg_id) {
+  // Wired-Only SAFE GNSS Service gate (ADR-0041): refuse even poll TX outside SAFE.
+  if (state != core::FlightState::kSafe || !physical_safe_low) {
+    return false;
+  }
+
+  valget_ok_ = false;
+  uint8_t valget[4 + 12];
+  valget[0] = 0x00;  // poll request
+  valget[1] = 0x00;  // RAM layer
+  valget[2] = 0x00;
+  valget[3] = 0x00;
+  writeLeU32(valget + 4, kKeyRateMeas);
+  writeLeU32(valget + 8, kKeyNavspgDynModel);
+  writeLeU32(valget + 12, kKeyUart1Baudrate);
   sendUbx(kClassCfg, kIdCfgValget, valget, sizeof(valget));
 
   const uint32_t vg_start = millis();

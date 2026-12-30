@@ -108,7 +108,8 @@ bool Icm42688Driver::begin() {
       !writeReg(address_, kRegPwrMgmt0, 0x0F)) {
     return false;
   }
-  delay(5);
+  // DS-000347: gyroscope requires >= 45 ms startup settling after entering LN mode.
+  delay(50);
 
   ready_ = true;
   return true;

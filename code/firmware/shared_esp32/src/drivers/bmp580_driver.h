@@ -15,6 +15,7 @@ class Bmp580Driver {
   bool begin();
   bool read(uint32_t now_ms, core::BaroSample *out);
   bool isReady() const { return ready_; }
+  bool isStuck() const { return stuck_; }
 
  private:
   bool writeReg(uint8_t reg, uint8_t value);
@@ -23,6 +24,10 @@ class Bmp580Driver {
   TwoWire &wire_;
   uint8_t address_;
   bool ready_ = false;
+  bool has_last_raw_ = false;
+  bool stuck_ = false;
+  uint32_t last_raw_p_u24_ = 0;
+  uint16_t unchanged_count_ = 0;
 };
 
 }  // namespace drivers

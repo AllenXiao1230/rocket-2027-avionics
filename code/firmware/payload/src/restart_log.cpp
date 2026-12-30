@@ -26,7 +26,9 @@ uint32_t rlReadLeU32(const uint8_t *p) {
 void CircularRestartLog::reset() {
   total_restart_count_ = 0;
   header_flags_ = 0;
-  memset(entries_, 0, sizeof(entries_));
+  for (size_t i = 0; i < kRestartLogEntries; ++i) {
+    entries_[i] = RestartLogEntry{};
+  }
 }
 
 void CircularRestartLog::append(uint32_t reset_reason,

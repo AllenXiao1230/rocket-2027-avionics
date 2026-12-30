@@ -174,10 +174,21 @@ void DualRateRecorderCore::reset() {
   decimate_counter_ = 0;
 }
 
+void DualRateRecorderCore::resetTimers() {
+  liftoff_timing_ = false;
+  landing_timing_ = false;
+}
+
 bool DualRateRecorderCore::updateAccel(uint32_t now_ms, float accel_mag_g) {
-  if (!isfinite(accel_mag_g)) {
-    liftoff_timing_ = false;
-    landing_timing_ = false;
+  return updateImu(now_ms, accel_mag_g, 0.0f, false);
+}
+
+bool DualRateRecorderCore::updateImu(uint32_t now_ms,
+                                     float accel_mag_g,
+                                     float gyro_mag_dps,
+                                     bool gyro_valid) {
+  if (!isfinite(accel_mag_g) || (gyro_valid && !isfinite(gyro_mag_dps))) {
+    resetTimers();
     return false;
   }
 
@@ -200,7 +211,9 @@ bool DualRateRecorderCore::updateAccel(uint32_t now_ms, float accel_mag_g) {
   }
 
   if (state_ == RecorderState::kFlightCapture) {
-    if (fabsf(accel_mag_g - 1.0f) <= cfg_.landing_accel_tol_g) {
+    const bool accel_quiet = fabsf(accel_mag_g - 1.0f) <= cfg_.landing_accel_tol_g;
+    const bool gyro_quiet = !gyro_valid || (gyro_mag_dps <= cfg_.landing_gyro_max_dps);
+    if (accel_quiet && gyro_quiet) {
       if (!landing_timing_) {
         landing_timing_ = true;
         landing_start_ms_ = now_ms;

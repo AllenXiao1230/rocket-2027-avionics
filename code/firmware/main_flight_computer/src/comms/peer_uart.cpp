@@ -1,5 +1,6 @@
 #include "comms/peer_uart.h"
 
+#include <TelemetryProtocol.h>
 #include <string.h>
 
 #include "peer/cobs_frame.h"
@@ -49,21 +50,6 @@ void PeerUartLink::begin(int rx_pin, int tx_pin, uint32_t baud) {
   rx_pos_ = 0;
 }
 
-uint16_t PeerUartLink::crc16CcittFalse(const uint8_t *data, size_t len) {
-  uint16_t crc = 0xFFFFU;
-  for (size_t i = 0; i < len; ++i) {
-    crc ^= static_cast<uint16_t>(data[i]) << 8;
-    for (int b = 0; b < 8; ++b) {
-      if ((crc & 0x8000U) != 0U) {
-        crc = static_cast<uint16_t>((crc << 1) ^ 0x1021U);
-      } else {
-        crc = static_cast<uint16_t>(crc << 1);
-      }
-    }
-  }
-  return crc;
-}
-
 bool PeerUartLink::sendFramed(const uint8_t *payload, size_t len) {
   uint8_t encoded[96];
   const size_t enc_len = core::cobsEncode(payload, len, encoded, sizeof(encoded) - 1);
@@ -83,20 +69,22 @@ bool PeerUartLink::sendHeartbeat(const core::PeerStatusData &msg) {
 }
 
 bool PeerUartLink::sendChallengeRelay(uint32_t session_id,
+                                      uint32_t session_counter,
                                       const uint8_t main_nonce[8],
                                       const uint8_t *raw_req,
                                       size_t req_len) {
   if (main_nonce == nullptr || raw_req == nullptr || req_len > 32) {
     return false;
   }
-  uint8_t pkt[56];
+  uint8_t pkt[60];
   pkt[0] = core::kPeerMsgCmdRelay;
   pkt[1] = kSubChallengeRelay;
   writeLeU32(pkt + 2, session_id);
-  memcpy(pkt + 6, main_nonce, 8);
-  memcpy(pkt + 14, raw_req, req_len);
-  const size_t body_len = 14 + req_len;
-  writeLeU16(pkt + body_len, crc16CcittFalse(pkt, body_len));
+  writeLeU32(pkt + 6, session_counter);
+  memcpy(pkt + 10, main_nonce, 8);
+  memcpy(pkt + 18, raw_req, req_len);
+  const size_t body_len = 18 + req_len;
+  writeLeU16(pkt + body_len, protocol::crc16CcittFalse(pkt, body_len));
   return sendFramed(pkt, body_len + 2);
 }
 
@@ -109,7 +97,7 @@ bool PeerUartLink::sendSignedCmdRelay(const uint8_t *raw_cmd, size_t cmd_len) {
   pkt[1] = kSubSignedCmdRelay;
   memcpy(pkt + 2, raw_cmd, cmd_len);
   const size_t body_len = 2 + cmd_len;
-  writeLeU16(pkt + body_len, crc16CcittFalse(pkt, body_len));
+  writeLeU16(pkt + body_len, protocol::crc16CcittFalse(pkt, body_len));
   return sendFramed(pkt, body_len + 2);
 }
 
@@ -119,7 +107,7 @@ bool PeerUartLink::sendCommandCommit(uint32_t session_id, uint8_t cmd_code) {
   pkt[1] = kSubCmdCommit;
   writeLeU32(pkt + 2, session_id);
   pkt[6] = cmd_code;
-  writeLeU16(pkt + 7, crc16CcittFalse(pkt, 7));
+  writeLeU16(pkt + 7, protocol::crc16CcittFalse(pkt, 7));
   return sendFramed(pkt, sizeof(pkt));
 }
 
@@ -138,7 +126,7 @@ bool PeerUartLink::decodeFrame(const uint8_t *raw,
     return false;
   }
   if (raw[0] == core::kPeerMsgCmdAck && len >= 4) {
-    const uint16_t expected = crc16CcittFalse(raw, len - 2);
+    const uint16_t expected = protocol::crc16CcittFalse(raw, len - 2);
     const uint16_t actual = readLeU16(raw + len - 2);
     if (expected != actual) {
       return false;

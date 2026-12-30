@@ -33,6 +33,7 @@
 
 ## 協定與安全注意事項
 
-- `src/board/main_rev2_pins.h` 內的 `kBenchCommandPsk` **僅供台架開發測試**，飛行前必須重新配置受控金鑰。
+- `src/board/main_rev2_pins.h` 內的 `kBenchCommandPsk` **僅供台架開發測試**，飛行前必須透過 NVS 或 `FLIGHT_PSK_HEX` 重新配置受控金鑰。
 - `U5` 若未完成 `AP_AD0 → SEN_3V3` 飛線，開機將回報 `FAULT_I2C_CONFLICT` 並自動停用 `DS3231` (`0x68`) 避免匯流排碰撞。
-- ESP-NOW 維護鏈路僅提供唯讀診斷；收到 `ARM_REQUEST` 或狀態進入 `>= ARMED` 時立即呼叫 `hardDisable()` 徹底關閉 Wi-Fi / ESP-NOW。
+- ESP-NOW 維護鏈路鎖定 Wi-Fi **Ch 1**（避開回收 Ch 11），於 `PAD`/`ARMED` 期間提供唯讀診斷並接受已驗簽 `DISARM_REQUEST`，進入 **`LAUNCH_CONFIRMED`（`>= ASCENT`）** 時無鎖硬關閉 Wi-Fi / ESP-NOW。
+- 共用驅動（`ServoRecovery` 14-bit LEDC、`Bmp580Driver` 卡死偵測、`Icm42688Driver` 50 ms settle）位於 `firmware/shared_esp32/`。

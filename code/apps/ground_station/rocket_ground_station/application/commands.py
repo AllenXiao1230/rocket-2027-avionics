@@ -62,11 +62,12 @@ _POLICIES = {
     ConnectionMode.LORA_PAD_HALF_DUPLEX: CommandPolicy(
         mode=ConnectionMode.LORA_PAD_HALF_DUPLEX,
         uplink_allowed=True,
-        rtc_sync_allowed=True,
+        rtc_sync_allowed=False,
         gnss_write_allowed=False,
         rejection_reason=(
-            "LoRa pad half-duplex permits Challenge-Response commands on pad "
-            "states only; GNSS config writes require direct wired USB in SAFE"
+            "LoRa pad half-duplex permits Challenge-Response Command v3 on pad "
+            "states only; legacy ASCII RTC_SYNC and GNSS writes require direct "
+            "wired USB in SAFE"
         ),
     ),
     ConnectionMode.ESPNOW_MAINTENANCE: CommandPolicy(

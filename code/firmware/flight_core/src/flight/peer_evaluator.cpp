@@ -15,6 +15,11 @@ void PeerEvaluator::reset() {
   takeover_latched_ = false;
 }
 
+void PeerEvaluator::restoreLatches(bool mismatch_latched, bool takeover_latched) {
+  mismatch_latched_ = mismatch_latched;
+  takeover_latched_ = takeover_latched;
+}
+
 void PeerEvaluator::onPeerFrame(const PeerStatusData &data) {
   if (!data.valid) {
     return;
@@ -33,7 +38,9 @@ EvaluatedPeerSummary PeerEvaluator::evaluate(const LocalEvalContext &ctx) {
     return out;
   }
 
-  out.age_ms = elapsedMs(ctx.now_ms, latest_.rx_timestamp_ms);
+  // Guard against cross-core millis() read skew (Core 0 may timestamp slightly ahead of Core 1).
+  const int32_t signed_dt = static_cast<int32_t>(ctx.now_ms - latest_.rx_timestamp_ms);
+  out.age_ms = (signed_dt <= 0) ? 0u : static_cast<uint32_t>(signed_dt);
   out.fresh = (out.age_ms <= config_.stale_timeout_ms);
   out.peer_stale = !out.fresh;
   out.fc_id = latest_.fc_id;

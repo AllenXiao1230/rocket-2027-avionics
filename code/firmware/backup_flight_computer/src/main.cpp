@@ -98,7 +98,11 @@ uint8_t g_last_event_seq = 0;
 bool g_software_armed = false;
 bool g_ground_test_active = false;
 bool g_servo_stall_latched = false;
+bool g_brownout_fault = false;
+std::atomic<bool> g_ground_test_actuate_req{false};
+std::atomic<bool> g_nvs_flush_req{false};
 std::atomic<bool> g_sd_flush_req{false};
+std::atomic<bool> g_cached_liftoff_confirmed{false};
 uint32_t g_peer_tx_seq = 0;
 uint32_t g_sd_drop_count = 0;
 
@@ -191,6 +195,10 @@ void flightControlTask(void *arg) {
     alt_in.gps_altitude_m = gnss_copy.alt_m;
     const core::AltitudeEstimate alt_est = g_alt_est.update(alt_in);
 
+    if (imu_copy.valid && core::elapsedUs(micros(), imu_copy.timestamp_us) > 100000U) {
+      imu_copy.valid = false;
+    }
+
     float accel_mag_g = 0.0f;
     bool accel_valid = false;
     if (imu_copy.valid) {
@@ -208,6 +216,8 @@ void flightControlTask(void *arg) {
     core::FlightState cur_state = core::FlightState::kSafe;
 
     if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
+      // Sample eval_now_ms AFTER taking g_state_mutex to eliminate cross-core millis() underflow.
+      const uint32_t eval_now_ms = millis();
       const core::MissionConfigIdentity id = board::missionIdentity();
       g_attest.setBackupGnssQualified(gnss_ok, id.gnss_expected_cfg_id);
 
@@ -215,7 +225,7 @@ void flightControlTask(void *arg) {
           g_imu.isReady() && g_bmp.isReady() && !g_recovery.isLockedOut();
 
       core::LocalEvalContext eval_ctx;
-      eval_ctx.now_ms = now_ms;
+      eval_ctx.now_ms = eval_now_ms;
       eval_ctx.local_fc_id = core::FcId::kBackup;
       eval_ctx.local_state = g_fsm.state();
       eval_ctx.local_config_valid = true;
@@ -231,12 +241,27 @@ void flightControlTask(void *arg) {
         g_software_armed = false;
       }
 
+      const bool peer_inhibit_consistent =
+          peer_sum.fresh &&
+          (((peer_sum.inhibit_bits & protocol::kV3InhibitPhysicalSafeAsserted) != 0) ==
+           !phys_safe_high);
+      const bool inhibit_fault =
+          peer_sum.fresh && !peer_inhibit_consistent &&
+          (g_fsm.state() == core::FlightState::kReady ||
+           g_fsm.state() == core::FlightState::kArmed);
+      if (inhibit_fault) {
+        g_attest.onInhibitFault();
+      }
+
       uint16_t faults = 0;
       if (!g_imu.isReady() || !imu_copy.valid) faults |= protocol::kV3FaultImu;
-      if (!g_bmp.isReady() || !baro_s.valid) faults |= protocol::kV3FaultBaro;
+      if (!g_bmp.isReady() || !baro_s.valid || g_bmp.isStuck()) faults |= protocol::kV3FaultBaro;
       if (!g_sd_logger.isReady()) faults |= protocol::kV3FaultSd;
+      if (!gnss_ok) faults |= protocol::kV3FaultGnss;
       if (peer_sum.peer_stale) faults |= protocol::kV3FaultPeerStale;
       if (peer_sum.mismatch_latched) faults |= protocol::kV3FaultCfgMismatchLatch;
+      if (inhibit_fault) faults |= protocol::kV3FaultInhibitFault;
+      if (g_brownout_fault) faults |= protocol::kV3FaultBrownout;
       if (imu_copy.accel_saturated || imu_copy.gyro_saturated) {
         faults |= protocol::kV3FaultSensorSaturated;
       }
@@ -245,7 +270,7 @@ void flightControlTask(void *arg) {
       }
 
       core::FlightInputs fin;
-      fin.now_ms = now_ms;
+      fin.now_ms = eval_now_ms;
       fin.physical_safe_high = phys_safe_high;
       fin.arm_authorized = g_software_armed;
       fin.disarm_requested = !g_software_armed && (g_fsm.state() == core::FlightState::kArmed);
@@ -258,13 +283,14 @@ void flightControlTask(void *arg) {
       fin.vertical_speed_valid = alt_est.vertical_speed_valid;
       fin.vertical_speed_mps = alt_est.vertical_speed_mps;
       fin.water_detected = false;
-      fin.authority_state = auth;  // kBackupCo2Standby (+800ms) or kBackupTakeover (0ms)
+      fin.authority_state = auth;  // ADR-0017: Backup fires ONLY on kBackupTakeover
 
       const core::FlightEvents fev = g_fsm.update(fin);
       cur_state = g_fsm.state();
 
-      if (cur_state >= core::FlightState::kArmed && espnow_active) {
-        g_espnow.hardDisable();
+      // 2026-12-30 decision (avionics#25): tear down ESP-NOW on LAUNCH_CONFIRMED (lock-free).
+      if (g_fsm.liftoffConfirmed() && espnow_active) {
+        g_espnow.requestHardDisable();
         espnow_active = false;
       }
       if (fev.state_changed) {
@@ -272,6 +298,10 @@ void flightControlTask(void *arg) {
         if (cur_state == core::FlightState::kArmed && prev_state != core::FlightState::kArmed) {
           g_attest.lockForArmed();
           recordEvent(1);
+        }
+        if (prev_state == core::FlightState::kTest && cur_state != core::FlightState::kTest) {
+          g_ground_test_active = false;
+          g_recovery.reset();
         }
         prev_state = cur_state;
       }
@@ -285,15 +315,14 @@ void flightControlTask(void *arg) {
         recordEvent(4);
       }
 
+      const bool test_actuate_req =
+          (cur_state == core::FlightState::kTest) && g_ground_test_actuate_req.exchange(false);
       core::InterlockInputs ilock;
       ilock.flight_state = cur_state;
       ilock.software_armed = g_software_armed;
       ilock.physical_safe_high = phys_safe_high;
       ilock.ground_test_session_active = g_ground_test_active;
-      ilock.peer_inhibit_consistent =
-          peer_sum.fresh &&
-          (((peer_sum.inhibit_bits & protocol::kV3InhibitPhysicalSafeAsserted) != 0) ==
-           !phys_safe_high);
+      ilock.peer_inhibit_consistent = peer_inhibit_consistent;
       ilock.config_matched = peer_sum.cfg_match;
       ilock.gnss_qualified =
           (g_attest.gnssQualFlags() & protocol::kV3GnssQualBackupQualified) != 0;
@@ -302,18 +331,28 @@ void flightControlTask(void *arg) {
       ilock.fatal_fault = false;
       ilock.channel_locked_out = g_recovery.isLockedOut();
       ilock.battery_ready = true;
+      ilock.has_recovery_authority =
+          (cur_state == core::FlightState::kTest) || (auth == core::AuthorityState::kBackupTakeover);
+      ilock.liftoff_confirmed = g_fsm.liftoffConfirmed();
       ilock.allow_autonomous_inflight_recovery = g_fsm.isInFlight();
 
-      rec_out = g_recovery.update(now_ms, ilock, fev.drogue_request);
+      rec_out = g_recovery.update(eval_now_ms, ilock, fev.drogue_request || test_actuate_req);
       if (rec_out.stall_cutoff_triggered) {
         g_servo_stall_latched = true;
         faults |= protocol::kV3FaultServoStall;
       }
 
+      core::AltitudeEstimate alt_agl = alt_est;
+      if (alt_est.altitude_valid && g_fsm.altitudeZeroValid()) {
+        alt_agl.altitude_m = alt_est.altitude_m - g_fsm.altitudeZeroM();
+      } else {
+        alt_agl.altitude_valid = false;
+      }
+
       core::TelemetryV3Sample snap;
       snap.fc_id = core::FcId::kBackup;
       snap.boot_session_id = g_boot_session_id;
-      snap.uptime_ms = now_ms;
+      snap.uptime_ms = eval_now_ms;
       snap.utc_unix_s = utc_s;
       snap.utc_valid = utc_valid;
       snap.mission_cfg_rev = id.mission_cfg_rev;
@@ -335,7 +374,7 @@ void flightControlTask(void *arg) {
       snap.imu = imu_copy;
       snap.baro = baro_s;
       snap.gnss = gnss_copy;
-      snap.altitude = alt_est;
+      snap.altitude = alt_agl;
       snap.attitude = att_copy;
       snap.peer = peer_sum;  // Symmetric: Backup SD logs Main's summary here.
 
@@ -349,6 +388,7 @@ void flightControlTask(void *arg) {
         g_cached_inhibit_bits = rec_out.inhibit_bits;
         g_cached_gnss_qual_flags = snap.gnss_qual_flags;
         portEXIT_CRITICAL(&g_data_mux);
+        g_cached_liftoff_confirmed.store(g_fsm.liftoffConfirmed(), std::memory_order_release);
 
         if (xQueueSend(g_sd_queue, &blob, 0) != pdTRUE) {
           g_sd_drop_count++;
@@ -359,7 +399,7 @@ void flightControlTask(void *arg) {
       self_peer.fc_id = core::FcId::kBackup;
       self_peer.boot_session_id = g_boot_session_id;
       self_peer.sequence = ++g_peer_tx_seq;
-      self_peer.rx_timestamp_ms = now_ms;
+      self_peer.rx_timestamp_ms = eval_now_ms;
       self_peer.mission_cfg_rev = id.mission_cfg_rev;
       self_peer.manifest_hash32 = id.manifest_hash32;
       self_peer.gnss_expected_cfg_id = id.gnss_expected_cfg_id;
@@ -369,10 +409,10 @@ void flightControlTask(void *arg) {
       self_peer.drogue_ch_state = rec_out.channel_state;
       self_peer.inhibit_bits = rec_out.inhibit_bits;
       self_peer.fault_flags = faults;
-      self_peer.alt_valid = alt_est.altitude_valid;
-      self_peer.alt_agl_m = alt_est.altitude_m;
-      self_peer.vel_z_valid = alt_est.vertical_speed_valid;
-      self_peer.vel_z_mps = alt_est.vertical_speed_mps;
+      self_peer.alt_valid = alt_agl.altitude_valid;
+      self_peer.alt_agl_m = alt_agl.altitude_m;
+      self_peer.vel_z_valid = alt_agl.vertical_speed_valid;
+      self_peer.vel_z_mps = alt_agl.vertical_speed_mps;
       self_peer.recovery_capable = local_recovery_capable;
       self_peer.dual_accept = false;
       self_peer.valid = true;
@@ -381,8 +421,8 @@ void flightControlTask(void *arg) {
       g_latest_local_peer_status = self_peer;
       portEXIT_CRITICAL(&g_data_mux);
 
-      if (core::elapsedMs(now_ms, last_checkpoint_ms) >= kCheckpointPeriodMs) {
-        last_checkpoint_ms = now_ms;
+      if (core::elapsedMs(eval_now_ms, last_checkpoint_ms) >= kCheckpointPeriodMs) {
+        last_checkpoint_ms = eval_now_ms;
         if (g_fsm.isInFlight()) {
           storage::FlightCheckpointData cp;
           cp.boot_session_id = g_boot_session_id;
@@ -391,10 +431,12 @@ void flightControlTask(void *arg) {
           cp.liftoff_confirmed = g_fsm.liftoffConfirmed();
           cp.altitude_zero_valid = g_fsm.altitudeZeroValid();
           cp.altitude_zero_m = g_fsm.altitudeZeroM();
-          cp.flight_elapsed_ms = g_fsm.flightElapsedMs(now_ms);
+          cp.flight_elapsed_ms = g_fsm.flightElapsedMs(eval_now_ms);
           cp.drogue_locked_out = g_recovery.isLockedOut();
           cp.mismatch_latched = g_peer_eval.mismatchLatched();
-          g_checkpoint.save(cp);
+          cp.takeover_latched = g_peer_eval.takeoverLatched();
+          g_checkpoint.saveRtcOnly(cp);
+          g_nvs_flush_req.store(true, std::memory_order_release);
         } else if (cur_state == core::FlightState::kSafe ||
                    cur_state == core::FlightState::kLanded) {
           g_checkpoint.clear();
@@ -474,14 +516,15 @@ void peerUartTask(void *arg) {
         esp_fill_random(last_backup_nonce, sizeof(last_backup_nonce));
         if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
           protocol::ChallengeRespV3 dummy;
-          (void)g_challenge.issueChallenge(now_ms,
-                                           ev.session_id,
-                                           ev.challenge_req.source_id,
-                                           ev.challenge_req.cmd_code,
-                                           ev.main_nonce,
-                                           last_backup_nonce,
-                                           10000,
-                                           &dummy);
+          (void)g_challenge.issueChallengeWithCounter(now_ms,
+                                                      ev.session_id,
+                                                      ev.session_counter,
+                                                      ev.challenge_req.source_id,
+                                                      ev.challenge_req.cmd_code,
+                                                      ev.main_nonce,
+                                                      last_backup_nonce,
+                                                      10000,
+                                                      &dummy);
           xSemaphoreGive(g_state_mutex);
         }
         (void)g_peer_uart.sendChallengeNonceAck(ev.session_id, last_backup_nonce);
@@ -491,17 +534,10 @@ void peerUartTask(void *arg) {
         // Fail-closed: default reject until mutex acquired and all checks pass.
         uint16_t reject = protocol::kCmdV3RejectPeerTimeout;
         core::FlightState cur_state = core::FlightState::kSafe;
-        bool auth_ok = false;
         if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(15)) == pdTRUE) {
           // Independent full HMAC-SHA256 MAC64, session, TTL, and one-time counter verification.
           reject = g_challenge.verifyAndConsume(now_ms, ev.signed_cmd);
-          auth_ok = (reject == 0);
           xSemaphoreGive(g_state_mutex);
-        }
-
-        // Only disable ESP-NOW AFTER HMAC/session/replay verification succeeds (no pre-auth DoS).
-        if (auth_ok && code == protocol::CmdV3CmdCode::kArmRequest) {
-          g_espnow.hardDisable();
         }
 
         if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(15)) == pdTRUE) {
@@ -557,6 +593,7 @@ void peerUartTask(void *arg) {
               (code == protocol::CmdV3CmdCode::kArmRequest ||
                code == protocol::CmdV3CmdCode::kDisarmRequest ||
                code == protocol::CmdV3CmdCode::kGroundTestEnter ||
+               code == protocol::CmdV3CmdCode::kGroundTestActuate ||
                code == protocol::CmdV3CmdCode::kGroundTestExit)) {
             g_two_phase.stageApproved(ev.session_id, ev.signed_cmd.cmd_code, now_ms);
           }
@@ -578,7 +615,7 @@ void peerUartTask(void *arg) {
           if (g_two_phase.consumeCommit(ev.session_id, ev.cmd_code, now_ms)) {
             const auto code = static_cast<protocol::CmdV3CmdCode>(ev.cmd_code);
             if (code == protocol::CmdV3CmdCode::kArmRequest) {
-              if (readPhysicalSafeHigh() && !g_espnow.isActive()) {
+              if (readPhysicalSafeHigh()) {
                 g_software_armed = true;
                 g_attest.clearFreshAuthAfterNewSession();
               }
@@ -588,8 +625,16 @@ void peerUartTask(void *arg) {
 #if defined(BUILD_SAFETY_GROUND_TEST)
               g_ground_test_active = true;
 #endif
+            } else if (code == protocol::CmdV3CmdCode::kGroundTestActuate) {
+#if defined(BUILD_SAFETY_GROUND_TEST)
+              if (g_ground_test_active) {
+                g_ground_test_actuate_req.store(true);
+              }
+#endif
             } else if (code == protocol::CmdV3CmdCode::kGroundTestExit) {
               g_ground_test_active = false;
+              g_ground_test_actuate_req.store(false);
+              g_recovery.reset();
             }
           }
           xSemaphoreGive(g_state_mutex);
@@ -641,11 +686,15 @@ void espNowMaintTask(void *arg) {
     snap.uptime_ms = millis();
     portEXIT_CRITICAL(&g_data_mux);
 
-    if (st >= core::FlightState::kArmed && g_espnow.isActive()) {
+    const bool liftoff_conf = g_cached_liftoff_confirmed.load(std::memory_order_acquire);
+    if ((liftoff_conf || st >= core::FlightState::kAscent) && g_espnow.isActive()) {
       g_espnow.hardDisable();
     } else if (g_espnow.isActive()) {
       g_espnow.updateSnapshot(snap);
       g_espnow.poll();
+    }
+    if (g_nvs_flush_req.exchange(false, std::memory_order_acq_rel)) {
+      g_checkpoint.flushNvs();
     }
     vTaskDelay(pdMS_TO_TICKS(50));
   }
@@ -688,9 +737,14 @@ void setup() {
   g_challenge.setPsk(cmd_psk, cmd_psk_len);
   memset(cmd_psk, 0, sizeof(cmd_psk));
 
+  const esp_reset_reason_t rst_reason = esp_reset_reason();
+  g_brownout_fault = (rst_reason == ESP_RST_BROWNOUT);
+
   storage::FlightCheckpointData cp;
-  if (g_checkpoint.loadActive(&cp)) {
-    g_boot_session_id = cp.boot_session_id;
+  if (rst_reason == ESP_RST_POWERON || !readPhysicalSafeHigh()) {
+    g_checkpoint.clear();
+  } else if (g_checkpoint.loadActive(&cp)) {
+    // Keep newly allocated g_boot_session_id so Ground Station detects in-flight reboot.
     g_fsm.restoreInFlightState(cp.flight_state,
                                cp.flight_elapsed_ms,
                                cp.altitude_zero_m,
@@ -698,10 +752,18 @@ void setup() {
                                cp.liftoff_confirmed,
                                cp.drogue_locked_out,
                                millis());
+    g_peer_eval.restoreLatches(cp.mismatch_latched, cp.takeover_latched);
+    if (cp.flight_state == core::FlightState::kAscent ||
+        cp.flight_state == core::FlightState::kApogee ||
+        cp.flight_state == core::FlightState::kDescent) {
+      g_software_armed = true;
+      g_attest.lockForArmed();
+    }
     if (cp.drogue_locked_out) {
       g_recovery.restoreLockedOut();
     }
     g_cached_state = cp.flight_state;
+    g_cached_liftoff_confirmed.store(cp.liftoff_confirmed, std::memory_order_release);
   }
 
   Wire.begin(board::kPinI2cBSda, board::kPinI2cBScl, board::kI2cBClockPrimaryHz);
@@ -716,7 +778,7 @@ void setup() {
   g_peer_uart.begin(board::kPinPeerRx, board::kPinPeerTx, board::kPeerUartBaud);
   (void)g_sd_logger.begin(board::kPinSdSck, board::kPinSdMiso, board::kPinSdMosi, board::kPinSdCs);
 
-  if (g_fsm.state() < core::FlightState::kArmed) {
+  if (!g_fsm.liftoffConfirmed() && g_fsm.state() < core::FlightState::kAscent) {
     (void)g_espnow.begin();
   }
 

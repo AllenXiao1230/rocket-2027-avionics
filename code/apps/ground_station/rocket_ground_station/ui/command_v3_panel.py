@@ -14,7 +14,7 @@ if find_spec("rocket_protocol") is None:
             sys.path.insert(0, str(_candidate))
             break
 
-from PyQt5.QtCore import pyqtSignal
+from PyQt5.QtCore import QTimer, pyqtSignal
 from PyQt5.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -23,6 +23,7 @@ from PyQt5.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
     QPushButton,
     QTextEdit,
     QVBoxLayout,
@@ -33,6 +34,7 @@ from rocket_protocol import (
     CMD_V3_CMD_CODE_CAL_READ,
     CMD_V3_CMD_CODE_DISARM_REQUEST,
     CMD_V3_CMD_CODE_GNSS_CONFIG_WRITE,
+    CMD_V3_CMD_CODE_GROUND_TEST_ACTUATE,
     CMD_V3_CMD_CODE_GROUND_TEST_ENTER,
     CMD_V3_CMD_CODE_GROUND_TEST_EXIT,
     CMD_V3_CMD_CODE_MAINT_DIAG_PEEK,
@@ -82,6 +84,10 @@ class CommandV3Panel(QWidget):
         self._connection_mode = ConnectionMode.LORA_GROUND_RECEIVER
         self._flight_state_raw: int | None = None
         self._physical_safe_asserted = False
+        self._last_tx_ok = True
+        self._ttl_timer = QTimer(self)
+        self._ttl_timer.setInterval(250)
+        self._ttl_timer.timeout.connect(self._on_ttl_tick)
 
         outer = QVBoxLayout(self)
 
@@ -112,6 +118,7 @@ class CommandV3Panel(QWidget):
         self.cmd_box.addItem("DISARM_REQUEST", CMD_V3_CMD_CODE_DISARM_REQUEST)
         self.cmd_box.addItem("GROUND_TEST_ENTER", CMD_V3_CMD_CODE_GROUND_TEST_ENTER)
         self.cmd_box.addItem("GROUND_TEST_EXIT", CMD_V3_CMD_CODE_GROUND_TEST_EXIT)
+        self.cmd_box.addItem("GROUND_TEST_ACTUATE", CMD_V3_CMD_CODE_GROUND_TEST_ACTUATE)
         self.cmd_box.addItem("RTC_SYNC", CMD_V3_CMD_CODE_RTC_SYNC)
         row1.addWidget(self.cmd_box)
 
@@ -168,6 +175,7 @@ class CommandV3Panel(QWidget):
 
         self.psk_apply_btn.clicked.connect(self._on_apply_hex_psk)
         self.psk_file_btn.clicked.connect(self._on_load_psk_file)
+        self.cmd_box.currentIndexChanged.connect(self._on_cmd_changed)
         self.req_chal_btn.clicked.connect(self._on_request_challenge)
         self.send_signed_btn.clicked.connect(self._on_send_signed)
         self.gnss_cfg_btn.clicked.connect(self._on_gnss_config)
@@ -206,12 +214,33 @@ class CommandV3Panel(QWidget):
     def reset_session(self) -> None:
         """Clear active challenge and cached flight-state gates on disconnect."""
 
+        self._ttl_timer.stop()
         self._client.clear_challenge()
         self._flight_state_raw = None
         self._physical_safe_asserted = False
         self.send_signed_btn.setEnabled(False)
         self.challenge_label.setText("Challenge: NONE")
         self._refresh_gates()
+
+    def on_tx_result(self, ok: bool) -> None:
+        """Called synchronously by the transport owner after emitting tx_requested."""
+        self._last_tx_ok = bool(ok)
+
+    def _on_cmd_changed(self) -> None:
+        cmd_code = self.cmd_box.currentData()
+        if cmd_code == CMD_V3_CMD_CODE_RTC_SYNC:
+            self.param0_edit.setText(str(int(time.time())))
+
+    def _on_ttl_tick(self) -> None:
+        ch = self._client.active_challenge
+        if ch is None:
+            self._ttl_timer.stop()
+            return
+        if time.monotonic() > ch.expires_at_s:
+            self._ttl_timer.stop()
+            self._client.clear_challenge()
+            self.send_signed_btn.setEnabled(False)
+            self.challenge_label.setText("Challenge: EXPIRED")
 
     def update_snapshot(self, snapshot: TelemetrySnapshot) -> None:
         if snapshot.v3 is not None:
@@ -244,11 +273,13 @@ class CommandV3Panel(QWidget):
                 f"ctr={ch.session_counter} nonces={mn_hex}../{bn_hex}.. ttl={reply.ttl_ms}ms"
             )
             self.send_signed_btn.setEnabled(True)
+            self._ttl_timer.start()
             self._append(
                 f"Received ChallengeResp session={ch.session_id} "
                 f"(M={mn_hex}.. B={bn_hex}.. ttl={reply.ttl_ms} ms)"
             )
         elif isinstance(reply, DualAckV3):
+            self._ttl_timer.stop()
             report = self._client.on_dual_ack(reply)
             self._append(
                 f"DUAL_ACK session={report.session_id} overall={report.overall_status_name} | "
@@ -338,6 +369,31 @@ class CommandV3Panel(QWidget):
         self._append("Sent Wired-Only SAFE GNSS_CONFIG_WRITE ChallengeReq")
 
     def _on_send_signed(self) -> None:
+        ch = self._client.active_challenge
+        if ch is None:
+            self._append("SIGN FAILED: no active challenge session")
+            self.send_signed_btn.setEnabled(False)
+            self.challenge_label.setText("Challenge: NONE")
+            return
+        if (
+            self.isVisible()
+            and ch.cmd_code in (CMD_V3_CMD_CODE_ARM_REQUEST, CMD_V3_CMD_CODE_GROUND_TEST_ACTUATE)
+        ):
+            name = (
+                "ARM_REQUEST"
+                if ch.cmd_code == CMD_V3_CMD_CODE_ARM_REQUEST
+                else "GROUND_TEST_ACTUATE"
+            )
+            answer = QMessageBox.warning(
+                self,
+                f"Confirm {name}",
+                f"Send authenticated {name} (session={ch.session_id}) to BOTH flight computers?",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No,
+            )
+            if answer != QMessageBox.Yes:
+                self._append(f"{name} cancelled by operator")
+                return
         try:
             param0 = int(self.param0_edit.text().strip() or "0", 0)
             frame = self._client.build_signed_command(
@@ -346,11 +402,19 @@ class CommandV3Panel(QWidget):
                 now_s=time.monotonic(),
             )
         except (ValueError, PermissionError, CommandRejected) as exc:
+            self._ttl_timer.stop()
             self._append(f"SIGN FAILED: {exc}")
             self.send_signed_btn.setEnabled(False)
             self.challenge_label.setText("Challenge: NONE")
             return
+        self._last_tx_ok = True
         self.tx_requested.emit(frame)
+        if not self._last_tx_ok:
+            # Restore one-time challenge if local serial write failed before leaving PC.
+            self._client._active = ch
+            self._append("TX FAILED: challenge preserved for retry until TTL expires")
+            return
+        self._ttl_timer.stop()
         self.send_signed_btn.setEnabled(False)
         self.challenge_label.setText("Challenge: CONSUMED (awaiting DUAL_ACK)")
         self._append(f"Sent SignedCmdV3 param0={param0}")

@@ -155,6 +155,11 @@ class SerialPanel(QWidget):
             return mode
         return ConnectionMode.LORA_GROUND_RECEIVER
 
+    def set_connection_mode(self, mode: ConnectionMode) -> None:
+        idx = self.mode_box.findData(mode)
+        if idx >= 0:
+            self.mode_box.setCurrentIndex(idx)
+
     def set_connected(self, connected: bool):
         has_port = bool(self.port_box.currentData())
         self.connect_btn.setEnabled(not connected and has_port)
@@ -178,6 +183,7 @@ class SerialPanel(QWidget):
         last_frame_age_ms: int | None,
         *,
         v2_frames: int = 0,
+        v3_frames: int = 0,
         sequence_gaps: int = 0,
         sequence_anomalies: int = 0,
     ):
@@ -190,6 +196,7 @@ class SerialPanel(QWidget):
             "Diag: "
             f"rx_bytes={rx_bytes} "
             f"valid_frames={valid_frames} "
+            f"v3={v3_frames} "
             f"v2={v2_frames} "
             f"crc_fail={crc_fail} "
             f"resync={resync_count} "

@@ -42,7 +42,12 @@ uint16_t HardwareInterlock::evaluate(const InterlockInputs &in) const {
   if (!autonomous_inflight && !in.gnss_qualified) {
     mask |= protocol::kV3InhibitGnssUnqualified;
   }
-  if (!in.espnow_disabled) {
+  if (!in.has_recovery_authority) {
+    // ADR-0017: Backup without takeover authority may never actuate drogue.
+    mask |= protocol::kV3InhibitPeerInhibitMismatch;
+  }
+  if ((in.liftoff_confirmed || in_flight) && !in.espnow_disabled) {
+    // 2026-12-30 decision (avionics#25): ESP-NOW stays active through ARMED, hard-off on LAUNCH_CONFIRMED.
     mask |= protocol::kV3InhibitEspnowActive;
   }
   if (in.fresh_auth_required) {

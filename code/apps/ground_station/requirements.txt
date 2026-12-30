@@ -1,5 +1,5 @@
 pyserial
 PyQt5
 PyQt3D
-PyQtWebEngine
+# Optional: PyQtWebEngine (unused by default; crashes on macOS arm64 + Python 3.14)
 matplotlib

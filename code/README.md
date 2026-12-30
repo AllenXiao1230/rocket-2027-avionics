@@ -30,15 +30,15 @@ Main (U1) <-- Peer UART2 (COBS + CRC-16, 230400) --> Backup (U15)
   |-- USB-UART0 (純二進位鏡像 + Command v3 + Wired-Only SAFE GNSS)
   |-- MCP23017 CAM_1/CAM_2 (脈寬同步) --> camera (GPIO13)
 
-Isolated POF payload (零 RF / 零航電連線)
-  |-- ADS7253 / ICM-42688-P --> 50 Hz / 4 kHz + 32 KB 預觸發 --> Append-Only CRC-32 SD
+Isolated POF payload (零 RF 飛行 / 零航電連線, 12-22 腳位)
+  |-- ADS8353IPW (16-bit, 48-CLK) / ICM-42688-P (0x69) --> 50 Hz / 4 kHz + 32 KB 預觸發 --> Append-Only CRC-32 SD
 ```
 
 ## 安全狀態
 
 - `main_flight_computer` 與 `backup_flight_computer` 採**編譯期三級互斥安全旗標**，預設建置目標鎖定為 **`rev2_observe_only`**（`BUILD_SAFETY_OBSERVE_ONLY`，編譯期移除致動與 LEDC 輸出程式碼）；`rev2_flight_live` 僅得於硬體修復、台架連續測試與雙通道 HIL 雙簽後使用。
 - 舊版 `firmware/flight_computer/` 維持 ObserveOnly（`kInhibitObserveOnlyBuild` 永不解除）。
-- `firmware/ground_receiver/` 預設純下行 RX，僅在最近 `2000 ms` 收到合法發射架 v3 幀時放行 Command v3 上行（fail-closed）。
+- `firmware/ground_receiver/` 預設純下行 RX，僅在最近 `2000 ms` 收到合法 Main `Telemetry v3` 發射架幀（`TEST`/`SAFE`/`READY`/`ARMED`）時於下行後 10 ms 放行 Command v3 上行（fail-closed）。
 - `firmware/payload/` 零 RF（無 Wi-Fi/BLE 標頭，開機 `btStop()`）。
 - 完整安全規則見 [`docs/SAFETY.md`](docs/SAFETY.md) 與 [`AGENTS.md`](AGENTS.md)。
 

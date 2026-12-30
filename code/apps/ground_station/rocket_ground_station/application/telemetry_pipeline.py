@@ -195,6 +195,7 @@ class TelemetryPipeline:
         self._parser_resync_count = 0
         self._current_boot_id: int | None = None
         self._last_sequence: int | None = None
+        self._stream_state: dict[int, tuple[int, int]] = {}
 
     @property
     def diagnostics(self) -> PipelineDiagnostics:
@@ -267,12 +268,14 @@ class TelemetryPipeline:
                         continue
                     self._total_frames += 1
                     self._v3_frames += 1
-                    session_key = (frame_v3.fc_id << 8) | frame_v3.boot_session_id
                     boot_session, should_emit = self._observe_sequence(
-                        session_key, frame_v3.sequence
+                        frame_v3.boot_session_id,
+                        frame_v3.sequence,
+                        stream_key=frame_v3.fc_id,
                     )
                     if should_emit:
                         snapshots.append(self._snapshot_v3(frame_v3, boot_session))
+                    continue
                 else:
                     self._parser_crc_failures += 1
                     self._parser_resync_count += 1
@@ -295,7 +298,7 @@ class TelemetryPipeline:
                     self._total_frames += 1
                     self._v2_frames += 1
                     boot_session, should_emit = self._observe_sequence(
-                        frame_v2.boot_id, frame_v2.sequence
+                        frame_v2.boot_id, frame_v2.sequence, stream_key=0
                     )
                     if should_emit:
                         snapshots.append(self._snapshot_v2(frame_v2, boot_session))
@@ -388,27 +391,34 @@ class TelemetryPipeline:
         return snapshots
 
     def _observe_sequence(
-        self, boot_id: int, sequence: int
+        self, boot_id: int, sequence: int, *, stream_key: int = 0
     ) -> tuple[int, bool]:
-        if self._current_boot_id != boot_id:
-            if self._current_boot_id is not None:
+        prev = self._stream_state.get(stream_key)
+        is_primary = stream_key in (0, 1)
+        if prev is None or prev[0] != boot_id:
+            if prev is not None:
                 self._boot_changes += 1
             self._boot_sessions += 1
+            self._stream_state[stream_key] = (boot_id, sequence)
             self._current_boot_id = boot_id
             self._last_sequence = sequence
-            self._mission_clock.reset()
+            if is_primary:
+                self._mission_clock.reset()
             return self._boot_sessions, True
 
-        assert self._last_sequence is not None
-        delta = (sequence - self._last_sequence) % _SEQUENCE_MODULUS
+        _, last_seq = prev
+        delta = (sequence - last_seq) % _SEQUENCE_MODULUS
         if delta == 0:
             self._duplicate_sequences += 1
         elif delta < _SEQUENCE_HALF_RANGE:
             if delta > 1:
                 self._sequence_gaps += delta - 1
-            self._last_sequence = sequence
+            last_seq = sequence
+            self._stream_state[stream_key] = (boot_id, last_seq)
         else:
             self._out_of_order_sequences += 1
+        self._current_boot_id = boot_id
+        self._last_sequence = last_seq
         if delta == 0 or delta >= _SEQUENCE_HALF_RANGE:
             return self._boot_sessions, False
         return self._boot_sessions, True
@@ -682,7 +692,8 @@ class TelemetryPipeline:
             servo_power_v=None,
             servo_angle_deg=None,
             flight_state=legacy_state,
-            error_code=frame.fault_flags & 0xFF,
+            # Keep legacy 8-bit error_code strictly None for v3 (use v3.fault_flags).
+            error_code=None,
             water_detected=water,
             primary_altitude_m=alt_agl if alt_agl is not None else gps_alt,
             v3=v3_meta,

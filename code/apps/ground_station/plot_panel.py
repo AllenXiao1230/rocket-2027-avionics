@@ -60,7 +60,7 @@ class PlotPanel(QWidget):
     ):
         """Append Main (and optional Backup peer) altitude sample."""
 
-        now = time.time()
+        now = time.monotonic()
         if altitude is None and backup_altitude is None:
             return
         if self._t_start is None:

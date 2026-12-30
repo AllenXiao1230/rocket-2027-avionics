@@ -68,11 +68,18 @@ void testDualRateLiftoffAndLandingTransitions() {
   TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RecorderState::kFlightCapture),
                           static_cast<uint8_t>(rec.state()));
 
-  // Quiet for 30 s returns to PAD_STANDBY.
-  rec.updateAccel(50000, 1.02f);
+  // Quiet for 60 s (and |omega| <= 5 dps when gyro valid) returns to PAD_STANDBY.
+  rec.updateImu(50000, 1.02f, 1.0f, true);
   TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RecorderState::kFlightCapture),
                           static_cast<uint8_t>(rec.state()));
-  rec.updateAccel(80000, 0.99f);
+  // High gyro resets landing quiet timer even if accel ~ 1 g.
+  rec.updateImu(105000, 1.00f, 12.0f, true);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RecorderState::kFlightCapture),
+                          static_cast<uint8_t>(rec.state()));
+  rec.updateImu(110000, 0.99f, 0.8f, true);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RecorderState::kFlightCapture),
+                          static_cast<uint8_t>(rec.state()));
+  rec.updateImu(170000, 0.99f, 0.8f, true);
   TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(RecorderState::kPadStandby),
                           static_cast<uint8_t>(rec.state()));
 }

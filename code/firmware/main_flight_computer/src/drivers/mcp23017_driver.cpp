@@ -17,6 +17,7 @@ constexpr uint8_t kRegOlatA = 0x14;
 constexpr uint8_t kCamMask = static_cast<uint8_t>((1U << board::kMcpGpaCam1) |
                                                   (1U << board::kMcpGpaCam2));
 constexpr uint8_t kGpsRstMask = static_cast<uint8_t>(1U << board::kMcpGpaGpsRst);
+constexpr uint32_t kCamPulseLowGuardMs = 60;  // Minimum LOW separation between pulses
 
 }  // namespace
 
@@ -61,12 +62,13 @@ bool Mcp23017Driver::begin() {
   }
 
   pulse_active_ = false;
+  guard_active_ = false;
   ready_ = true;
   return true;
 }
 
 void Mcp23017Driver::triggerCameraPulse(uint32_t now_ms, uint16_t duration_ms) {
-  if (!ready_ || duration_ms == 0) {
+  if (!ready_ || duration_ms == 0 || pulse_active_ || guard_active_) {
     return;
   }
   olata_ = static_cast<uint8_t>(olata_ | kCamMask);
@@ -78,13 +80,21 @@ void Mcp23017Driver::triggerCameraPulse(uint32_t now_ms, uint16_t duration_ms) {
 }
 
 void Mcp23017Driver::poll(uint32_t now_ms) {
-  if (!ready_ || !pulse_active_) {
+  if (!ready_) {
     return;
   }
-  if (core::elapsedMs(now_ms, pulse_start_ms_) >= pulse_duration_ms_) {
-    olata_ = static_cast<uint8_t>(olata_ & ~kCamMask);
-    (void)writeReg(kRegOlatA, olata_);
-    pulse_active_ = false;
+  if (pulse_active_) {
+    if (core::elapsedMs(now_ms, pulse_start_ms_) >= pulse_duration_ms_) {
+      olata_ = static_cast<uint8_t>(olata_ & ~kCamMask);
+      (void)writeReg(kRegOlatA, olata_);
+      pulse_active_ = false;
+      guard_active_ = true;
+      guard_start_ms_ = now_ms;
+    }
+    return;
+  }
+  if (guard_active_ && core::elapsedMs(now_ms, guard_start_ms_) >= kCamPulseLowGuardMs) {
+    guard_active_ = false;
   }
 }
 

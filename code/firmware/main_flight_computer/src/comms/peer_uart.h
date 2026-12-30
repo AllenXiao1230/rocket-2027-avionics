@@ -43,6 +43,7 @@ class PeerUartLink {
   void begin(int rx_pin, int tx_pin, uint32_t baud);
   bool sendHeartbeat(const core::PeerStatusData &msg);
   bool sendChallengeRelay(uint32_t session_id,
+                          uint32_t session_counter,
                           const uint8_t main_nonce[8],
                           const uint8_t *raw_req,
                           size_t req_len);
@@ -52,7 +53,6 @@ class PeerUartLink {
 
  private:
   bool sendFramed(const uint8_t *payload, size_t len);
-  static uint16_t crc16CcittFalse(const uint8_t *data, size_t len);
   bool decodeFrame(const uint8_t *raw, size_t len, uint32_t now_ms, PeerRxEvent *out);
 
   HardwareSerial &serial_;

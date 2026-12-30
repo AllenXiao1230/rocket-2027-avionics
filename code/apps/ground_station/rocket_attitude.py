@@ -265,3 +265,24 @@ class RocketAttitudeView(QWidget):
         q_pitch = QQuaternion.fromAxisAndAngle(0.0, 1.0, 0.0, pitch_disp)
         q_yaw = QQuaternion.fromAxisAndAngle(0.0, 0.0, 1.0, yaw_disp)
         self._rocket_transform.setRotation(q_yaw * q_pitch * q_roll)
+
+    def update_quaternion(self, w: float, x: float, y: float, z: float) -> None:
+        """Apply a body->NED unit quaternion directly without Euler gimbal lock.
+
+        NED (+X=North, +Y=East, +Z=Down) maps to right-handed Qt3D
+        (+X=East, +Y=Up, +Z=South). The vertical rocket mesh (+Y nose) aligns
+        with NED body (+X nose) via a -90 deg rotation around Qt3D +X.
+        """
+        if not (
+            self._is_finite(w)
+            and self._is_finite(x)
+            and self._is_finite(y)
+            and self._is_finite(z)
+        ):
+            return
+        q_ned_qt = QQuaternion(w, y, -z, -x)
+        if q_ned_qt.lengthSquared() < 1e-6:
+            return
+        q_ned_qt.normalize()
+        q_mesh_align = QQuaternion.fromAxisAndAngle(1.0, 0.0, 0.0, -90.0)
+        self._rocket_transform.setRotation(q_ned_qt * q_mesh_align)

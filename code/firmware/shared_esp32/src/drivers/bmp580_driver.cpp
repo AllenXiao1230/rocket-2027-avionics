@@ -20,6 +20,8 @@ constexpr uint8_t kCmdSoftReset = 0xB6;
 
 constexpr float kMinPressurePa = 10000.0f;
 constexpr float kMaxPressurePa = 120000.0f;
+// 25 identical raw 24-bit pressure samples at 50 Hz (~500 ms) flags a frozen BMP580.
+constexpr uint16_t kStuckSampleThreshold = 25;
 
 int32_t signExtend24(uint32_t raw) {
   if ((raw & 0x00800000U) != 0U) {
@@ -61,6 +63,11 @@ bool Bmp580Driver::readRegs(uint8_t reg, uint8_t *buf, size_t len) {
 
 bool Bmp580Driver::begin() {
   ready_ = false;
+  stuck_ = false;
+  has_last_raw_ = false;
+  last_raw_p_u24_ = 0;
+  unchanged_count_ = 0;
+
   uint8_t chip_id = 0;
   if (!readRegs(kRegChipId, &chip_id, 1) || chip_id != kChipIdBmp580) {
     return false;
@@ -108,6 +115,21 @@ bool Bmp580Driver::read(uint32_t now_ms, core::BaroSample *out) {
   const uint32_t p_u24 = static_cast<uint32_t>(raw[3]) |
                          (static_cast<uint32_t>(raw[4]) << 8) |
                          (static_cast<uint32_t>(raw[5]) << 16);
+
+  if (has_last_raw_ && p_u24 == last_raw_p_u24_) {
+    if (unchanged_count_ < 0xFFFFU) {
+      unchanged_count_++;
+    }
+    if (unchanged_count_ >= kStuckSampleThreshold) {
+      stuck_ = true;
+      return false;
+    }
+  } else {
+    has_last_raw_ = true;
+    last_raw_p_u24_ = p_u24;
+    unchanged_count_ = 0;
+    stuck_ = false;
+  }
 
   const float temp_c = static_cast<float>(signExtend24(t_u24)) / 65536.0f;
   const float press_pa = static_cast<float>(p_u24) / 64.0f;

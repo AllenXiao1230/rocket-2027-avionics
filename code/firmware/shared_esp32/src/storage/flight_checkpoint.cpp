@@ -104,12 +104,13 @@ bool FlightCheckpointStore::loadActive(FlightCheckpointData *out) {
   out->altitude_zero_valid = (raw.flags & 0x02U) != 0U;
   out->drogue_locked_out = (raw.flags & 0x04U) != 0U;
   out->mismatch_latched = (raw.flags & 0x08U) != 0U;
+  out->takeover_latched = (raw.flags & 0x10U) != 0U;
   out->altitude_zero_m = raw.altitude_zero_m;
   out->flight_elapsed_ms = raw.flight_elapsed_ms;
   return true;
 }
 
-void FlightCheckpointStore::save(const FlightCheckpointData &data) {
+void FlightCheckpointStore::saveRtcOnly(const FlightCheckpointData &data) {
   RawCheckpoint raw;
   memset(&raw, 0, sizeof(raw));
   raw.magic = kCheckpointMagic;
@@ -119,18 +120,30 @@ void FlightCheckpointStore::save(const FlightCheckpointData &data) {
   raw.flags = static_cast<uint8_t>((data.liftoff_confirmed ? 0x01U : 0U) |
                                    (data.altitude_zero_valid ? 0x02U : 0U) |
                                    (data.drogue_locked_out ? 0x04U : 0U) |
-                                   (data.mismatch_latched ? 0x08U : 0U));
+                                   (data.mismatch_latched ? 0x08U : 0U) |
+                                   (data.takeover_latched ? 0x10U : 0U));
   raw.altitude_zero_m = data.altitude_zero_m;
   raw.flight_elapsed_ms = data.flight_elapsed_ms;
   raw.checksum = computeChecksum(reinterpret_cast<const uint8_t *>(&raw),
                                  offsetof(RawCheckpoint, checksum));
-
   g_rtc_cp = raw;
+}
+
+void FlightCheckpointStore::flushNvs() {
+  if (!isValidRaw(g_rtc_cp, computeChecksum)) {
+    return;
+  }
+  const RawCheckpoint raw = g_rtc_cp;
   Preferences prefs;
   if (prefs.begin(nvs_namespace_, false)) {
     prefs.putBytes("cp", &raw, sizeof(RawCheckpoint));
     prefs.end();
   }
+}
+
+void FlightCheckpointStore::save(const FlightCheckpointData &data) {
+  saveRtcOnly(data);
+  flushNvs();
 }
 
 void FlightCheckpointStore::clear() {

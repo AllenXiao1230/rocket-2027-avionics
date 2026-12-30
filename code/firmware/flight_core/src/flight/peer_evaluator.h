@@ -39,6 +39,8 @@ class PeerEvaluator {
   EvaluatedPeerSummary evaluate(const LocalEvalContext &ctx);
   AuthorityState authorityState(const LocalEvalContext &ctx);
   bool mismatchLatched() const { return mismatch_latched_; }
+  bool takeoverLatched() const { return takeover_latched_; }
+  void restoreLatches(bool mismatch_latched, bool takeover_latched);
 
  private:
   PeerEvaluatorConfig config_;

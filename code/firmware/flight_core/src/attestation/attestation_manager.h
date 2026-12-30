@@ -43,6 +43,7 @@ class AttestationManager {
   void setBackupGnssQualified(bool qualified, uint8_t observed_cfg_id);
   void onInhibitFault();
   void clearFreshAuthAfterNewSession();
+  void clearGnssMismatch();
 
   void lockForArmed();
   bool isGnssLocked() const { return gnss_locked_; }

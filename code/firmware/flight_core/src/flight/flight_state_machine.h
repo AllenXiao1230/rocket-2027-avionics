@@ -25,11 +25,12 @@ struct FlightThresholds {
   uint32_t apogee_hold_ms = 500;
   uint32_t drogue_hold_ms = 500;
   uint32_t after_apogee_ms = 500;
-  uint32_t second_drogue_delay_ms = 800;          // Adjustable Backup CO2 #2 delay
+  uint32_t second_drogue_delay_ms = 0;            // ADR-0017: Backup standby waits for takeover, no unconditional double-fire
   uint32_t main_hold_ms = 500;
   uint32_t landing_hold_ms = 500;
   uint32_t apogee_fallback_ms = 25000;
   uint32_t drogue_fallback_ms = 25000;
+  uint32_t stuck_ascent_fallback_ms = 30000;      // Compound fault guard (e.g. frozen baro)
   uint32_t main_baro_invalid_fallback_ms = 125000; // Observation only
 };
 
@@ -58,7 +59,7 @@ struct FlightEvents {
   bool liftoff_confirmed_latched = false;
   bool false_liftoff_reverted = false;
   bool apogee_detected = false;
-  bool drogue_request = false;         // Role-aware: Main immediate; Backup +800ms or 0ms on takeover
+  bool drogue_request = false;         // Role-aware (ADR-0017): Main immediate; Backup ONLY on kBackupTakeover
   bool main_observation_satisfied = false;
   bool landed_detected = false;
 };

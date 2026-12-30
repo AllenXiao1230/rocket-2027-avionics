@@ -1,5 +1,6 @@
 #include "comms/peer_uart.h"
 
+#include <TelemetryProtocol.h>
 #include <string.h>
 
 #include "peer/cobs_frame.h"
@@ -47,19 +48,6 @@ void BackupPeerUartLink::begin(int rx_pin, int tx_pin, uint32_t baud) {
   rx_pos_ = 0;
 }
 
-uint16_t BackupPeerUartLink::crc16CcittFalse(const uint8_t *data, size_t len) {
-  uint16_t crc = 0xFFFFU;
-  for (size_t i = 0; i < len; ++i) {
-    crc ^= static_cast<uint16_t>(data[i]) << 8;
-    for (int b = 0; b < 8; ++b) {
-      crc = (crc & 0x8000U) != 0U
-                ? static_cast<uint16_t>((crc << 1) ^ 0x1021U)
-                : static_cast<uint16_t>(crc << 1);
-    }
-  }
-  return crc;
-}
-
 bool BackupPeerUartLink::sendFramed(const uint8_t *payload, size_t len) {
   uint8_t encoded[96];
   const size_t enc_len = core::cobsEncode(payload, len, encoded, sizeof(encoded) - 1);
@@ -85,7 +73,7 @@ bool BackupPeerUartLink::sendChallengeNonceAck(uint32_t session_id,
   pkt[1] = kAckChallengeNonce;
   writeLeU32(pkt + 2, session_id);
   memcpy(pkt + 6, backup_nonce, 8);
-  writeLeU16(pkt + 14, crc16CcittFalse(pkt, 14));
+  writeLeU16(pkt + 14, protocol::crc16CcittFalse(pkt, 14));
   return sendFramed(pkt, sizeof(pkt));
 }
 
@@ -100,7 +88,7 @@ bool BackupPeerUartLink::sendCommandDecisionAck(uint32_t session_id,
   pkt[6] = status;
   writeLeU16(pkt + 7, reject_bits);
   pkt[9] = backup_state;
-  writeLeU16(pkt + 10, crc16CcittFalse(pkt, 10));
+  writeLeU16(pkt + 10, protocol::crc16CcittFalse(pkt, 10));
   return sendFramed(pkt, sizeof(pkt));
 }
 
@@ -119,15 +107,16 @@ bool BackupPeerUartLink::decodeFrame(const uint8_t *raw,
     return false;
   }
   if (raw[0] == core::kPeerMsgCmdRelay && len >= 4) {
-    const uint16_t expected = crc16CcittFalse(raw, len - 2);
+    const uint16_t expected = protocol::crc16CcittFalse(raw, len - 2);
     const uint16_t actual = readLeU16(raw + len - 2);
     if (expected != actual) {
       return false;
     }
-    if (raw[1] == kSubChallengeRelay && len == (16 + protocol::kCmdV3LenChallengeReq)) {
+    if (raw[1] == kSubChallengeRelay && len == (20 + protocol::kCmdV3LenChallengeReq)) {
       out->session_id = readLeU32(raw + 2);
-      memcpy(out->main_nonce, raw + 6, 8);
-      if (protocol::decodeChallengeReqV3(raw + 14, protocol::kCmdV3LenChallengeReq,
+      out->session_counter = readLeU32(raw + 6);
+      memcpy(out->main_nonce, raw + 10, 8);
+      if (protocol::decodeChallengeReqV3(raw + 18, protocol::kCmdV3LenChallengeReq,
                                          &out->challenge_req)) {
         out->type = BackupPeerRxType::kChallengeRelay;
         return true;

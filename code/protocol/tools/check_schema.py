@@ -159,10 +159,30 @@ def main() -> int:
         assert getattr(gen_v3, f"CMD_V3_MSG_{msg_name.upper()}") == spec["msg_type"]
         assert getattr(gen_v3, f"CMD_V3_LEN_{msg_name.upper()}") == spec["frame_length"]
 
-    # Check golden vectors_v3.json exists and has expected lengths
+    # Check golden vectors_v3.json matches C++ golden array
     v3_vec = json.loads((ROOT / "golden_frames" / "vectors_v3.json").read_text())
-    assert len(bytes.fromhex(v3_vec["telemetry_v3_nominal"]["expected_hex"])) == 104
+    expected_v3_hex = v3_vec["telemetry_v3_nominal"]["expected_hex"].lower()
+    assert len(bytes.fromhex(expected_v3_hex)) == 104
     assert len(bytes.fromhex(v3_vec["command_v3_signed_nominal"]["expected_hex"])) == 34
+
+    cpp_v3_test = (
+        ROOT.parent
+        / "firmware"
+        / "flight_core"
+        / "test"
+        / "test_telemetry_v3"
+        / "test_main.cpp"
+    ).read_text()
+    v3_array_match = re.search(
+        r"kExpectedV3GoldenHex\[104\]\s*=\s*\{(.*?)\};",
+        cpp_v3_test,
+        re.DOTALL,
+    )
+    assert v3_array_match is not None, "missing kExpectedV3GoldenHex[104]"
+    cpp_v3_hex = "".join(
+        re.findall(r"0x([0-9a-fA-F]{2})", v3_array_match.group(1))
+    ).lower()
+    assert cpp_v3_hex == expected_v3_hex, "C++ v3 golden hex drifted from vectors_v3.json"
 
     print("telemetry v2/v3 & command v3 schema/generated constants/golden vectors: OK")
     return 0

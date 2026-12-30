@@ -168,6 +168,16 @@ void MaxM10sUbxRxOnlyDriver::handleNavPvt(const uint8_t *payload, uint16_t len, 
     utc_valid_ = (utc_unix_s_ > 0);
   }
 
+  if (have_sample_) {
+    const uint32_t dt_ms = core::elapsedMs(now_ms, last_pvt_ms_);
+    if (dt_ms >= 60U && dt_ms <= 180U) {
+      if (consecutive_10hz_intervals_ < 255U) {
+        consecutive_10hz_intervals_++;
+      }
+    } else {
+      consecutive_10hz_intervals_ = 0;
+    }
+  }
   have_sample_ = true;
   last_pvt_ms_ = now_ms;
   valid_pvt_count_++;
@@ -194,7 +204,7 @@ bool MaxM10sUbxRxOnlyDriver::latestUtc(uint32_t *out_unix_s) const {
 }
 
 bool MaxM10sUbxRxOnlyDriver::streamQualified(uint32_t now_ms) const {
-  return have_sample_ && valid_pvt_count_ >= 5 &&
+  return have_sample_ && consecutive_10hz_intervals_ >= 4 &&
          core::elapsedMs(now_ms, last_pvt_ms_) <= kStaleTimeoutMs;
 }
 

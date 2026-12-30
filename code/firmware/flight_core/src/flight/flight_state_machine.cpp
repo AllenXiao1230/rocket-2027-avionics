@@ -144,6 +144,11 @@ FlightEvents FlightStateMachine::update(const FlightInputs &inputs) {
         state_ = inputs.physical_safe_high ? FlightState::kReady : FlightState::kSafe;
         break;
       }
+      if (liftoff_hold_start_ == 0 && inputs.altitude_valid && isfinite(inputs.altitude_m)) {
+        // Track pad pressure drift continuously while waiting on pad in ARMED.
+        altitude_zero_m_ = inputs.altitude_m;
+        altitude_zero_valid_ = true;
+      }
       if (held((inputs.acceleration_valid &&
                 inputs.acceleration_magnitude_g > thresholds_.liftoff_accel_g) ||
                    (inputs.vertical_speed_valid &&
@@ -204,9 +209,13 @@ FlightEvents FlightStateMachine::update(const FlightInputs &inputs) {
         apogee_hold_start_ = 0;
       }
       const bool baro_fallback =
-          !inputs.altitude_valid && flight_elapsed >= thresholds_.apogee_fallback_ms;
+          (!inputs.altitude_valid || !inputs.vertical_speed_valid) &&
+          flight_elapsed >= thresholds_.apogee_fallback_ms;
+      const bool stuck_ascent_fallback =
+          liftoff_confirmed_ &&
+          flight_elapsed >= thresholds_.stuck_ascent_fallback_ms;
 
-      if (baro_apogee || baro_fallback) {
+      if (baro_apogee || baro_fallback || stuck_ascent_fallback) {
         apogee_ms_ = ts;
         clearConditionTimers();
         state_ = FlightState::kApogee;
@@ -232,7 +241,8 @@ FlightEvents FlightStateMachine::update(const FlightInputs &inputs) {
         const bool drogue_held =
             held(alt_ok, drogue_hold_start_, ts, thresholds_.drogue_hold_ms);
         const bool fallback_ok =
-            !inputs.altitude_valid && flight_elapsed >= thresholds_.drogue_fallback_ms;
+            (!inputs.altitude_valid && flight_elapsed >= thresholds_.drogue_fallback_ms) ||
+            (liftoff_confirmed_ && flight_elapsed >= thresholds_.stuck_ascent_fallback_ms);
         if (drogue_held || fallback_ok) {
           drogue_criteria_latched_ = true;
           drogue_criteria_ms_ = ts;
@@ -240,12 +250,13 @@ FlightEvents FlightStateMachine::update(const FlightInputs &inputs) {
       }
 
       if (drogue_criteria_latched_ && !drogue_commanded_) {
-        const bool is_backup_nominal =
+        // ADR-0017 / avionics#20 (2026-12-30): NO unconditional Backup double-fire.
+        // Backup remains armed in kApogee and fires ONLY if authority transfers to kBackupTakeover.
+        const bool backup_standby =
             (role_ == FcId::kBackup &&
              inputs.authority_state != AuthorityState::kBackupTakeover);
-        const uint32_t required_delay =
-            is_backup_nominal ? thresholds_.second_drogue_delay_ms : 0u;
-        if (elapsedMs(ts, drogue_criteria_ms_) >= required_delay) {
+        if (!backup_standby &&
+            elapsedMs(ts, drogue_criteria_ms_) >= thresholds_.second_drogue_delay_ms) {
           drogue_commanded_ = true;
           ev.drogue_request = true;
           clearConditionTimers();

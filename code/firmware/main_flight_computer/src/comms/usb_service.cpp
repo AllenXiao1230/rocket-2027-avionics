@@ -50,7 +50,13 @@ UsbCmdEvent UsbService::poll() {
     }
     if (pos_ == 2) {
       if (b != protocol::kCommandV3Version) {
-        resetFrame();
+        if (b == protocol::kCommandV3Sync0) {
+          buf_[0] = b;
+          pos_ = 1;
+          expected_len_ = 0;
+        } else {
+          resetFrame();
+        }
         continue;
       }
       buf_[pos_++] = b;
@@ -58,7 +64,13 @@ UsbCmdEvent UsbService::poll() {
     }
     if (pos_ == 3) {
       if (b != protocol::kCmdV3LenChallengeReq && b != protocol::kCmdV3LenSignedCmd) {
-        resetFrame();
+        if (b == protocol::kCommandV3Sync0) {
+          buf_[0] = b;
+          pos_ = 1;
+          expected_len_ = 0;
+        } else {
+          resetFrame();
+        }
         continue;
       }
       expected_len_ = b;

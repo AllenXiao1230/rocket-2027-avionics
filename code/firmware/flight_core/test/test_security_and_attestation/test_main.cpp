@@ -130,14 +130,19 @@ void testArmRejectedOverEspNow() {
   TEST_ASSERT_FALSE(CommandRouter::checkPermission(cmd, ctx).accepted);
 }
 
-void testMaintDiagAllowedOverEspNowOnlyOnGround() {
+void testMaintDiagAndDisarmAllowedOverEspNowThroughArmed() {
   SignedCmdV3 cmd;
   cmd.transport = static_cast<uint8_t>(CmdV3Transport::kEspnowMaint);
   cmd.cmd_code = static_cast<uint8_t>(CmdV3CmdCode::kMaintDiagPeek);
   CommandRouteContext ctx;
   ctx.flight_state = FlightState::kReady;
   TEST_ASSERT_TRUE(CommandRouter::checkPermission(cmd, ctx).accepted);
+  // 2026-12-30 decision (avionics#25): ESP-NOW stays active in ARMED until LAUNCH_CONFIRMED.
   ctx.flight_state = FlightState::kArmed;
+  TEST_ASSERT_TRUE(CommandRouter::checkPermission(cmd, ctx).accepted);
+  cmd.cmd_code = static_cast<uint8_t>(CmdV3CmdCode::kDisarmRequest);
+  TEST_ASSERT_TRUE(CommandRouter::checkPermission(cmd, ctx).accepted);
+  ctx.flight_state = FlightState::kAscent;
   TEST_ASSERT_FALSE(CommandRouter::checkPermission(cmd, ctx).accepted);
 }
 
@@ -148,13 +153,31 @@ void testPreArmGatePassesNominal() {
   TEST_ASSERT_TRUE(am.evaluatePreArm(nominalPreArm()).permitted);
 }
 
-void testPreArmGateBlocksEspNowActive() {
+void testPreArmGateAllowsEspNowActiveUntilLaunchConfirmed() {
   AttestationManager am({12, 0xAABBCCDDu, 3});
   auto in = nominalPreArm();
   in.espnow_disabled = false;
-  const auto res = am.evaluatePreArm(in);
-  TEST_ASSERT_FALSE(res.permitted);
-  TEST_ASSERT_TRUE((res.reject_bits & kCmdV3RejectEspnowActive) != 0);
+  TEST_ASSERT_TRUE(am.evaluatePreArm(in).permitted);
+}
+
+void testChallengeWithCounterPreventsDesyncAcrossReboots() {
+  ChallengeManager bkp(kTestPsk, sizeof(kTestPsk) - 1);
+  ChallengeRespV3 resp;
+  // Simulate Backup receiving counter=5 directly from Main (after dropped packets).
+  TEST_ASSERT_TRUE(bkp.issueChallengeWithCounter(
+      1000, 100, 5, 1, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest),
+      kMainNonce, kBkpNonce, 10000, &resp));
+  TEST_ASSERT_EQUAL_UINT32(5, resp.session_counter);
+  const auto cmd5 = makeSigned(resp, static_cast<uint8_t>(CmdV3Transport::kUsbUart));
+  TEST_ASSERT_EQUAL_UINT16(0, bkp.verifyAndConsume(1100, cmd5));
+  // Same session_id + counter <= 5 must be rejected.
+  TEST_ASSERT_FALSE(bkp.issueChallengeWithCounter(
+      1200, 100, 5, 1, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest),
+      kMainNonce, kBkpNonce, 10000, &resp));
+  // New session_id (e.g. after Main reboot) resets safely with fresh nonces.
+  TEST_ASSERT_TRUE(bkp.issueChallengeWithCounter(
+      1300, 200, 1, 1, static_cast<uint8_t>(CmdV3CmdCode::kDisarmRequest),
+      kMainNonce, kBkpNonce, 10000, &resp));
 }
 
 void testPreArmGateBlocksConfigMismatchAndGnssMismatch() {
@@ -285,9 +308,10 @@ int main() {
   RUN_TEST(testGnssConfigWriteStrictlyWiredAndSafe);
   RUN_TEST(testAllCommandsHardRejectedPostLaunch);
   RUN_TEST(testArmRejectedOverEspNow);
-  RUN_TEST(testMaintDiagAllowedOverEspNowOnlyOnGround);
+  RUN_TEST(testMaintDiagAndDisarmAllowedOverEspNowThroughArmed);
   RUN_TEST(testPreArmGatePassesNominal);
-  RUN_TEST(testPreArmGateBlocksEspNowActive);
+  RUN_TEST(testPreArmGateAllowsEspNowActiveUntilLaunchConfirmed);
+  RUN_TEST(testChallengeWithCounterPreventsDesyncAcrossReboots);
   RUN_TEST(testPreArmGateBlocksConfigMismatchAndGnssMismatch);
   RUN_TEST(testInhibitFaultRequiresFreshAuthorization);
   RUN_TEST(testShortOrNullPskFailsClosed);

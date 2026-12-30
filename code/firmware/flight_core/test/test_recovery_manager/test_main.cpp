@@ -182,6 +182,31 @@ void testInFlightBackupTakeoverNotBlockedByPeerStaleOrGnssLoss() {
 #endif
 }
 
+void testInterlockBlocksNoAuthorityAndMidPulseSafeKey() {
+  RecoveryManager rm;
+  auto in = allReadyInputs(FlightState::kApogee);
+  in.has_recovery_authority = false;
+  const auto out = rm.update(1000, in, true);
+  TEST_ASSERT_FALSE(out.mosfet_enable);
+  TEST_ASSERT_TRUE((out.inhibit_bits & rocket::protocol::kV3InhibitPeerInhibitMismatch) != 0);
+
+#if defined(BUILD_SAFETY_FLIGHT_LIVE) || defined(BUILD_SAFETY_GROUND_TEST)
+  RecoveryManager rm2;
+#if defined(BUILD_SAFETY_GROUND_TEST)
+  auto in2 = allReadyInputs(FlightState::kTest);
+#else
+  auto in2 = allReadyInputs(FlightState::kApogee);
+#endif
+  TEST_ASSERT_TRUE(rm2.update(1000, in2, true).mosfet_enable);
+  in2.physical_safe_high = false;  // Key reinserted mid-pulse -> MUST abort immediately!
+  const auto aborted = rm2.update(1200, in2, false);
+  TEST_ASSERT_FALSE(aborted.mosfet_enable);
+  TEST_ASSERT_FALSE(aborted.pwm_active);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(ChannelState::kInhibited),
+                          static_cast<uint8_t>(aborted.channel_state));
+#endif
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(testSafetyBuildTierEnforcedAtCompileTime);
@@ -194,5 +219,6 @@ int main() {
   RUN_TEST(testAvailableStateOnlyWhenNotObserveOnly);
   RUN_TEST(testFreshAuthRequiredBlocksActuation);
   RUN_TEST(testInFlightBackupTakeoverNotBlockedByPeerStaleOrGnssLoss);
+  RUN_TEST(testInterlockBlocksNoAuthorityAndMidPulseSafeKey);
   return UNITY_END();
 }

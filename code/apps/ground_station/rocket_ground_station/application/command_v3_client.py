@@ -23,6 +23,7 @@ from rocket_protocol import (
     CMD_V3_ACK_STATUS_TIMEOUT,
     CMD_V3_CMD_CODE_ARM_REQUEST,
     CMD_V3_CMD_CODE_CAL_READ,
+    CMD_V3_CMD_CODE_DISARM_REQUEST,
     CMD_V3_CMD_CODE_GNSS_CONFIG_WRITE,
     CMD_V3_CMD_CODE_MAINT_DIAG_PEEK,
     CMD_V3_REJECT_BAD_CRC,
@@ -205,9 +206,10 @@ class CommandV3Client:
             raise CommandRejected(conn_mode, "command_v3", policy.rejection_reason)
 
         if conn_mode == ConnectionMode.ESPNOW_MAINTENANCE:
-            if cmd_code not in _MAINT_READ_ONLY_CODES:
+            if cmd_code in _MAINT_READ_ONLY_CODES:
+                return self.build_espnow_maint_request(cmd_code)
+            if cmd_code != CMD_V3_CMD_CODE_DISARM_REQUEST:
                 raise CommandRejected(conn_mode, f"cmd={cmd_code}", policy.rejection_reason)
-            return self.build_espnow_maint_request(cmd_code)
 
         if flight_state is not None and flight_state >= V3_FLIGHT_STATE_ASCENT:
             raise CommandRejected(
@@ -232,13 +234,12 @@ class CommandV3Client:
 
         if (
             cmd_code == CMD_V3_CMD_CODE_ARM_REQUEST
-            and flight_state is not None
             and flight_state != V3_FLIGHT_STATE_READY
         ):
             raise CommandRejected(
                 conn_mode,
                 "ARM_REQUEST",
-                "ARM permitted only from pad READY state",
+                "ARM permitted only from confirmed pad READY state",
             )
 
         self._client_seq = (self._client_seq + 1) & 0xFFFFFFFF
@@ -277,13 +278,18 @@ class CommandV3Client:
     ) -> bytes:
         conn_mode = ConnectionMode(mode)
         policy = policy_for(conn_mode)
-        if not policy.uplink_allowed:
-            self._active = None
-            raise CommandRejected(conn_mode, "signed_cmd", policy.rejection_reason)
-
         ch = self._active
         if ch is None:
             raise PermissionError("no active challenge session; request a challenge first")
+        if (
+            conn_mode == ConnectionMode.ESPNOW_MAINTENANCE
+            and ch.cmd_code != CMD_V3_CMD_CODE_DISARM_REQUEST
+        ):
+            self._active = None
+            raise CommandRejected(conn_mode, "signed_cmd", policy.rejection_reason)
+        if not policy.uplink_allowed and conn_mode != ConnectionMode.ESPNOW_MAINTENANCE:
+            self._active = None
+            raise CommandRejected(conn_mode, "signed_cmd", policy.rejection_reason)
         # Consume one-time session immediately regardless of expiry check.
         self._active = None
         if now_s > ch.expires_at_s:

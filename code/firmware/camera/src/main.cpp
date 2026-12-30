@@ -1,7 +1,9 @@
 #include "avi_writer.h"
 #include "camera_pins.h"
+#include "driver/gpio.h"
 #include "esp_camera.h"
 #include "esp_task_wdt.h"
+#include "esp_timer.h"
 
 #include <Arduino.h>
 #include <FS.h>
@@ -50,6 +52,8 @@ constexpr uint8_t kMaxConsecutiveWriteErrors = 5;
 // Debounced GPIO13 flight-event sync pulse widths (from Main MCP23017 CAM_1/CAM_2).
 constexpr int kSyncPulsePin = 13;
 constexpr uint32_t kSyncGlitchMinMs = 20;
+constexpr int64_t kSyncGlitchMinUs = 20000;
+constexpr size_t kSyncRingCapacity = 8;
 constexpr uint32_t kSyncArmMinMs = 60;
 constexpr uint32_t kSyncArmMaxMs = 175;       // Nominal 100 ms -> EVENT_ARM
 constexpr uint32_t kSyncLiftoffMaxMs = 375;   // Nominal 250 ms -> EVENT_LIFTOFF
@@ -84,25 +88,39 @@ uint32_t sdWriteErrors = 0;
 uint8_t consecutiveWriteErrors = 0;
 uint32_t syncEventsCount = 0;
 const char *lastSyncEvent = "NONE";
-bool syncPulseHigh = false;
-uint32_t syncPulseStartMs = 0;
+struct SyncPulseEvent {
+  uint32_t width_ms;
+  uint32_t rise_ms;
+};
+
 portMUX_TYPE g_sync_mux = portMUX_INITIALIZER_UNLOCKED;
 volatile bool g_isr_pulse_high = false;
-volatile uint32_t g_isr_pulse_start_ms = 0;
-volatile uint32_t g_pending_pulse_width_ms = 0;
-volatile bool g_pending_pulse_ready = false;
+volatile int64_t g_isr_pulse_start_us = 0;
+volatile uint32_t g_isr_pulse_rise_ms = 0;
+SyncPulseEvent g_sync_ring[kSyncRingCapacity];
+volatile uint8_t g_sync_head = 0;
+volatile uint8_t g_sync_tail = 0;
 
 void IRAM_ATTR onSyncPulseEdge() {
-  const uint32_t now_ms = millis();
-  const bool high = (digitalRead(kSyncPulsePin) == HIGH);
+  const int64_t now_us = esp_timer_get_time();
+  const uint32_t now_ms = static_cast<uint32_t>(now_us / 1000LL);
+  const bool high = (gpio_get_level(static_cast<gpio_num_t>(kSyncPulsePin)) != 0);
   portENTER_CRITICAL_ISR(&g_sync_mux);
   if (high && !g_isr_pulse_high) {
     g_isr_pulse_high = true;
-    g_isr_pulse_start_ms = now_ms;
+    g_isr_pulse_start_us = now_us;
+    g_isr_pulse_rise_ms = now_ms;
   } else if (!high && g_isr_pulse_high) {
     g_isr_pulse_high = false;
-    g_pending_pulse_width_ms = static_cast<uint32_t>(now_ms - g_isr_pulse_start_ms);
-    g_pending_pulse_ready = true;
+    const int64_t width_us = now_us - g_isr_pulse_start_us;
+    if (width_us >= kSyncGlitchMinUs) {
+      const uint8_t next = static_cast<uint8_t>((g_sync_head + 1U) % kSyncRingCapacity);
+      if (next != g_sync_tail) {
+        g_sync_ring[g_sync_head].width_ms = static_cast<uint32_t>(width_us / 1000LL);
+        g_sync_ring[g_sync_head].rise_ms = g_isr_pulse_rise_ms;
+        g_sync_head = next;
+      }
+    }
   }
   portEXIT_CRITICAL_ISR(&g_sync_mux);
 }
@@ -209,8 +227,8 @@ void closeSegment(bool writeIndex) {
 
   uint8_t header[rocket::camera::kAviHeaderSize];
   rocket::camera::buildAviHeader(header, params);
-  if (segmentFile.seek(0)) {
-    segmentFile.write(header, sizeof(header));
+  if (!segmentFile.seek(0) || segmentFile.write(header, sizeof(header)) != sizeof(header)) {
+    finalizeOk = false;
   }
   segmentFile.flush();
   segmentFile.close();
@@ -240,6 +258,7 @@ void teardownSd() {
 
 bool createSessionDirectory() {
   for (uint32_t candidate = 1; candidate <= 9999; ++candidate) {
+    esp_task_wdt_reset();
     snprintf(sessionDir, sizeof(sessionDir), "/flight_%04u",
              static_cast<unsigned>(candidate));
     if (!SD_MMC.exists(sessionDir)) {
@@ -301,6 +320,10 @@ bool openNextSegment(uint32_t nowMs) {
     sdWriteErrors++;
     consecutiveWriteErrors++;
     Serial.println("CAM_ERROR sd_open_segment_failed");
+    if (consecutiveWriteErrors >= kMaxConsecutiveWriteErrors) {
+      teardownSd();
+      lastSdRetryMs = nowMs;
+    }
     return false;
   }
 
@@ -316,6 +339,10 @@ bool openNextSegment(uint32_t nowMs) {
     sdWriteErrors++;
     consecutiveWriteErrors++;
     Serial.println("CAM_ERROR sd_header_write_failed");
+    if (consecutiveWriteErrors >= kMaxConsecutiveWriteErrors) {
+      teardownSd();
+      lastSdRetryMs = nowMs;
+    }
     return false;
   }
   segmentFile.flush();
@@ -545,41 +572,46 @@ void pollSerialCommands() {
 }
 
 void pollSyncPulse(uint32_t nowMs) {
-  bool ready = false;
-  uint32_t widthMs = 0;
-  portENTER_CRITICAL(&g_sync_mux);
-  if (g_pending_pulse_ready) {
-    ready = true;
-    widthMs = g_pending_pulse_width_ms;
-    g_pending_pulse_ready = false;
-  }
-  portEXIT_CRITICAL(&g_sync_mux);
-
-  if (!ready || widthMs < kSyncGlitchMinMs) {
-    return;
-  }
-  const char *eventName = nullptr;
-  if (widthMs >= kSyncArmMinMs && widthMs <= kSyncArmMaxMs) {
-    eventName = "EVENT_ARM";
-  } else if (widthMs > kSyncArmMaxMs && widthMs <= kSyncLiftoffMaxMs) {
-    eventName = "EVENT_LIFTOFF";
-  } else if (widthMs > kSyncLiftoffMaxMs && widthMs <= kSyncDrogueMaxMs) {
-    eventName = "EVENT_APOGEE_DROGUE";
-  }
-  if (eventName != nullptr) {
-    syncEventsCount++;
-    lastSyncEvent = eventName;
-    if (sdReady && autoRecordEnabled) {
-      openNextSegment(nowMs);
-      if (indexCsvFile) {
-        indexCsvFile.printf("%u,0,%u,0,%s\n",
-                            static_cast<unsigned>(segmentNumber),
-                            static_cast<unsigned>(nowMs),
-                            eventName);
-        indexCsvFile.flush();
-      }
+  while (true) {
+    bool ready = false;
+    SyncPulseEvent ev{0, 0};
+    portENTER_CRITICAL(&g_sync_mux);
+    if (g_sync_tail != g_sync_head) {
+      ev = g_sync_ring[g_sync_tail];
+      g_sync_tail = static_cast<uint8_t>((g_sync_tail + 1U) % kSyncRingCapacity);
+      ready = true;
     }
-    sendStatus();
+    portEXIT_CRITICAL(&g_sync_mux);
+
+    if (!ready) {
+      break;
+    }
+    if (ev.width_ms < kSyncGlitchMinMs) {
+      continue;
+    }
+    const char *eventName = nullptr;
+    if (ev.width_ms >= kSyncArmMinMs && ev.width_ms <= kSyncArmMaxMs) {
+      eventName = "EVENT_ARM";
+    } else if (ev.width_ms > kSyncArmMaxMs && ev.width_ms <= kSyncLiftoffMaxMs) {
+      eventName = "EVENT_LIFTOFF";
+    } else if (ev.width_ms > kSyncLiftoffMaxMs && ev.width_ms <= kSyncDrogueMaxMs) {
+      eventName = "EVENT_APOGEE_DROGUE";
+    }
+    if (eventName != nullptr) {
+      syncEventsCount++;
+      lastSyncEvent = eventName;
+      if (sdReady && autoRecordEnabled) {
+        openNextSegment(nowMs);
+        if (indexCsvFile) {
+          indexCsvFile.printf("%u,0,%u,0,%s\n",
+                              static_cast<unsigned>(segmentNumber),
+                              static_cast<unsigned>(ev.rise_ms),
+                              eventName);
+          indexCsvFile.flush();
+        }
+      }
+      sendStatus();
+    }
   }
 }
 
@@ -605,7 +637,7 @@ void setupCamera() {
   config.pin_reset = RESET_GPIO_NUM;
   config.xclk_freq_hz = 20000000;
   config.pixel_format = PIXFORMAT_JPEG;
-  config.grab_mode = CAMERA_GRAB_LATEST;
+  config.grab_mode = psramFound() ? CAMERA_GRAB_LATEST : CAMERA_GRAB_WHEN_EMPTY;
   config.fb_location = psramFound() ? CAMERA_FB_IN_PSRAM : CAMERA_FB_IN_DRAM;
 
   if (psramFound()) {
@@ -680,15 +712,28 @@ void loop() {
     }
   }
 
+  bool didWork = false;
   if (burstEnabled) {
     if (lastBurstMs == 0 || (now - lastBurstMs) >= burstIntervalMs) {
       lastBurstMs = now;
       captureFrameForUart();
+      didWork = true;
     }
   } else if (autoRecordEnabled && sdReady) {
-    if (lastRecordFrameMs == 0 || (now - lastRecordFrameMs) >= kRecordFrameIntervalMs) {
+    if (lastRecordFrameMs == 0) {
       lastRecordFrameMs = now;
       recordOneFrame(now);
+      didWork = true;
+    } else if (static_cast<uint32_t>(now - lastRecordFrameMs) >= kRecordFrameIntervalMs) {
+      lastRecordFrameMs += kRecordFrameIntervalMs;
+      if (static_cast<uint32_t>(now - lastRecordFrameMs) >= kRecordFrameIntervalMs) {
+        lastRecordFrameMs = now;
+      }
+      recordOneFrame(now);
+      didWork = true;
     }
+  }
+  if (!didWork) {
+    vTaskDelay(pdMS_TO_TICKS(5));
   }
 }

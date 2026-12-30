@@ -11,10 +11,12 @@ constexpr uint8_t kRegBankSel = 0x76;
 constexpr uint8_t kRegWhoAmI = 0x75;
 constexpr uint8_t kWhoAmIExpected = 0x47;
 constexpr uint8_t kRegDeviceConfig = 0x11;
+constexpr uint8_t kRegGyroConfig0 = 0x4F;
 constexpr uint8_t kRegAccelConfig0 = 0x50;
 constexpr uint8_t kRegPwrMgmt0 = 0x4E;
 constexpr uint8_t kRegAccelDataX1 = 0x1F;
-constexpr float kLsbPerG = 2048.0f;
+constexpr float kLsbPerG = 2048.0f;       // +/-16 g
+constexpr float kLsbPerDps = 16.4f;       // +/-2000 dps
 
 int16_t readBeI16(const uint8_t *p) {
   return static_cast<int16_t>((static_cast<uint16_t>(p[0]) << 8) |
@@ -63,32 +65,43 @@ bool Icm42688TriggerDriver::begin() {
   }
   delay(5);
   if (!writeReg(kRegBankSel, 0x00) ||
-      !writeReg(kRegAccelConfig0, 0x07) ||
-      !writeReg(kRegPwrMgmt0, 0x03)) {  // Accel LN only (saves power on isolated payload)
+      !writeReg(kRegGyroConfig0, 0x07) ||   // +/-2000 dps @ 200 Hz
+      !writeReg(kRegAccelConfig0, 0x07) ||  // +/-16 g @ 200 Hz
+      !writeReg(kRegPwrMgmt0, 0x0F)) {      // 6-axis Gyro + Accel LN mode
     return false;
   }
-  delay(5);
+  delay(50);  // Gyro turn-on/settle per ICM-42688-P datasheet
   ready_ = true;
   return true;
 }
 
-bool Icm42688TriggerDriver::readAccelMagG(float *out_g) {
-  if (!ready_ || out_g == nullptr) {
+bool Icm42688TriggerDriver::readImuMag(float *out_accel_g, float *out_gyro_dps) {
+  if (!ready_ || out_accel_g == nullptr || out_gyro_dps == nullptr) {
     return false;
   }
-  uint8_t raw[6] = {0};
+  uint8_t raw[12] = {0};
   if (!readRegs(kRegAccelDataX1, raw, sizeof(raw))) {
     return false;
   }
   const float ax = static_cast<float>(readBeI16(raw + 0)) / kLsbPerG;
   const float ay = static_cast<float>(readBeI16(raw + 2)) / kLsbPerG;
   const float az = static_cast<float>(readBeI16(raw + 4)) / kLsbPerG;
-  const float mag = sqrtf(ax * ax + ay * ay + az * az);
-  if (!isfinite(mag)) {
+  const float gx = static_cast<float>(readBeI16(raw + 6)) / kLsbPerDps;
+  const float gy = static_cast<float>(readBeI16(raw + 8)) / kLsbPerDps;
+  const float gz = static_cast<float>(readBeI16(raw + 10)) / kLsbPerDps;
+  const float amag = sqrtf(ax * ax + ay * ay + az * az);
+  const float gmag = sqrtf(gx * gx + gy * gy + gz * gz);
+  if (!isfinite(amag) || !isfinite(gmag)) {
     return false;
   }
-  *out_g = mag;
+  *out_accel_g = amag;
+  *out_gyro_dps = gmag;
   return true;
+}
+
+bool Icm42688TriggerDriver::readAccelMagG(float *out_g) {
+  float gyro_unused = 0.0f;
+  return readImuMag(out_g, &gyro_unused);
 }
 
 }  // namespace payload

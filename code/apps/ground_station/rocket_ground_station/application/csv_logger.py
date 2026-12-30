@@ -162,7 +162,12 @@ class TelemetryCsvLogger:
         self._raw_file: BinaryIO | None = None
         if raw_bin_sidecar:
             raw_path = self._path.with_suffix(".bin")
-            self._raw_file = raw_path.open("xb")
+            try:
+                self._raw_file = raw_path.open("xb")
+            except Exception:
+                self._file.close()
+                self._closed = True
+                raise
             self._raw_path = raw_path
         fieldnames = CSV_V3_COLUMNS if include_v3_columns else CSV_COLUMNS
         self._writer = csv.DictWriter(

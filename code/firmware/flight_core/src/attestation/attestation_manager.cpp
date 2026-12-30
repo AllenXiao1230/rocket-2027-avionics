@@ -49,6 +49,12 @@ void AttestationManager::clearFreshAuthAfterNewSession() {
   fresh_auth_required_ = false;
 }
 
+void AttestationManager::clearGnssMismatch() {
+  if (!gnss_locked_) {
+    gnss_cfg_mismatch_ = false;
+  }
+}
+
 void AttestationManager::lockForArmed() {
   // ADR-0032: lock shared GNSS configuration upon entering ARMED.
   gnss_locked_ = true;
@@ -86,9 +92,7 @@ PreArmGateResult AttestationManager::evaluatePreArm(const PreArmGateInputs &in) 
       !in.peer_gnss_match || gnss_cfg_mismatch_) {
     res.reject_bits |= protocol::kCmdV3RejectGnssUnqualified;
   }
-  if (!in.espnow_disabled) {
-    res.reject_bits |= protocol::kCmdV3RejectEspnowActive;
-  }
+  // 2026-12-30 decision (avionics#25): ESP-NOW stays active during ARMED until LAUNCH_CONFIRMED.
   if (fresh_auth_required_) {
     res.reject_bits |= protocol::kCmdV3RejectFreshAuthRequired;
   }

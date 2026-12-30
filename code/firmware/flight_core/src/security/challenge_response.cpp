@@ -26,6 +26,8 @@ void ChallengeManager::setPsk(const uint8_t *psk, size_t psk_len) {
 void ChallengeManager::reset() {
   session_ = ChallengeSession();
   next_counter_ = 1;
+  last_session_id_ = 0;
+  last_verified_counter_ = 0;
 }
 
 void ChallengeManager::invalidate() {
@@ -44,9 +46,40 @@ bool ChallengeManager::issueChallenge(uint32_t now_ms,
       out_resp == nullptr || ttl_ms == 0) {
     return false;
   }
+  const uint32_t counter = next_counter_++;
+  return issueChallengeWithCounter(now_ms,
+                                   session_id,
+                                   counter,
+                                   source_id,
+                                   cmd_code,
+                                   main_nonce,
+                                   backup_nonce,
+                                   ttl_ms,
+                                   out_resp);
+}
+
+bool ChallengeManager::issueChallengeWithCounter(uint32_t now_ms,
+                                                 uint32_t session_id,
+                                                 uint32_t session_counter,
+                                                 uint8_t source_id,
+                                                 uint8_t cmd_code,
+                                                 const uint8_t main_nonce[8],
+                                                 const uint8_t backup_nonce[8],
+                                                 uint16_t ttl_ms,
+                                                 protocol::ChallengeRespV3 *out_resp) {
+  if (psk_len_ < 16 || main_nonce == nullptr || backup_nonce == nullptr ||
+      out_resp == nullptr || ttl_ms == 0 || session_counter == 0) {
+    return false;
+  }
+  if (session_id == last_session_id_ && session_counter <= last_verified_counter_) {
+    return false;
+  }
+  if (session_counter >= next_counter_) {
+    next_counter_ = session_counter + 1u;
+  }
   session_.active = true;
   session_.session_id = session_id;
-  session_.session_counter = next_counter_++;
+  session_.session_counter = session_counter;
   session_.cmd_code = cmd_code;
   session_.source_id = source_id;
   memcpy(session_.main_nonce, main_nonce, 8);
@@ -103,6 +136,8 @@ uint16_t ChallengeManager::verifyAndConsume(uint32_t now_ms, const protocol::Sig
   if (!protocol::constantTimeEqual(expected_mac, cmd.mac64, 8)) {
     return protocol::kCmdV3RejectBadMac;
   }
+  last_session_id_ = snap.session_id;
+  last_verified_counter_ = snap.session_counter;
   return 0u;
 }
 
@@ -131,14 +166,13 @@ CommandDecision CommandRouter::checkPermission(const protocol::SignedCmdV3 &cmd,
       if (ctx.flight_state != FlightState::kReady) {
         d.reject_bits |= protocol::kCmdV3RejectFlightPhaseForbidden;
       }
-      if (!ctx.espnow_disabled) {
-        d.reject_bits |= protocol::kCmdV3RejectEspnowActive;
-      }
+      // 2026-12-30 decision (avionics#25): ESP-NOW remains active through ARMED until LAUNCH_CONFIRMED.
       break;
 
     case protocol::CmdV3CmdCode::kDisarmRequest:
       if (tr != protocol::CmdV3Transport::kUsbUart &&
-          tr != protocol::CmdV3Transport::kLoraPad) {
+          tr != protocol::CmdV3Transport::kLoraPad &&
+          tr != protocol::CmdV3Transport::kEspnowMaint) {
         d.reject_bits |= protocol::kCmdV3RejectTransportForbidden;
       }
       if (ctx.flight_state != FlightState::kArmed &&
@@ -204,6 +238,7 @@ CommandDecision CommandRouter::checkPermission(const protocol::SignedCmdV3 &cmd,
       }
       if (ctx.flight_state != FlightState::kSafe &&
           ctx.flight_state != FlightState::kReady &&
+          ctx.flight_state != FlightState::kArmed &&
           ctx.flight_state != FlightState::kTest) {
         d.reject_bits |= protocol::kCmdV3RejectFlightPhaseForbidden;
       }

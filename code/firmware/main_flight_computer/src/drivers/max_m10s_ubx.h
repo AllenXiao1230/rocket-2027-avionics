@@ -30,6 +30,15 @@ class MaxM10sUbxDriver {
                          bool gnss_locked,
                          uint8_t expected_cfg_id);
 
+  // Read-only UBX-CFG-VALGET check at boot (strictly gated on SAFE + physical_safe_low).
+  // Notes: Factory MAX-M10S defaults to 9600 bps; keep host/Backup RX baud aligned
+  // when provisioning CFG-UART1-BAUDRATE = 115200.
+  bool verifyConfigReadOnly(core::FlightState state,
+                            bool physical_safe_low,
+                            uint8_t expected_cfg_id);
+
+  uint32_t observedBaudrate() const { return observed_baud_; }
+
  private:
   void feedByte(uint8_t b, uint32_t now_ms);
   void handleMessage(uint8_t msg_class, uint8_t msg_id, const uint8_t *payload, uint16_t len, uint32_t now_ms);
@@ -72,6 +81,7 @@ class MaxM10sUbxDriver {
   bool valget_ok_ = false;
   bool qualified_ = false;
   uint8_t observed_cfg_id_ = 0;
+  uint32_t observed_baud_ = 0;
 };
 
 }  // namespace drivers

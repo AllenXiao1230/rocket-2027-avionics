@@ -11,7 +11,7 @@
 - **GNSS UART1（嚴格唯讀）**：`RX=GPIO48`, **`TX=-1`**（嚴禁驅動 shared GNSS 線路，且不得碰觸 `GPIO47 ICM_INT1_B`）。
 - **I2C_B (`Wire`)**：`SCL=11, SDA=12` — `U18 ICM-42688-P` (`0x68`)、`U22 BMP580` (`0x46`)，獨立感測匯流排（無 DS3231 衝突）。
 - **microSD (`CARD2`)**：`SCK=8, MISO=18, MOSI=19, CS=20`（50 Hz 寫入 `/v3_bkp_XXXX.bin`，`Peer Summary` 對稱記錄 Main 狀態）。
-- **安全與致動**：`BACKUP_SAFE=GPIO17`（Active-LOW = SAFE）、`Release_backup=GPIO21`、`PWM_B=GPIO42`（1000 ms 堵轉逾時斷電；Main 正常延遲 `800 ms` 觸發 CO₂ #2，`kBackupTakeover` 時 `0 ms` 立即接管）。
+- **安全與致動**：`BACKUP_SAFE=GPIO17`（Active-LOW = SAFE）、`Release_backup=GPIO21`、`PWM_B=GPIO42`（1000 ms 堵轉逾時斷電；依 ADR-0017 **僅於 `kBackupTakeover` 時 `0 ms` 立即觸發 CO₂ #2**，取消原 800 ms 無條件雙發）。
 
 ## 建置與燒錄
 

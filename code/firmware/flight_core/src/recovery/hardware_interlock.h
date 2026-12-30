@@ -20,6 +20,8 @@ struct InterlockInputs {
   bool fatal_fault = false;
   bool channel_locked_out = false;
   bool battery_ready = true;
+  bool has_recovery_authority = true;
+  bool liftoff_confirmed = false;
   bool allow_autonomous_inflight_recovery = false;
 };
 

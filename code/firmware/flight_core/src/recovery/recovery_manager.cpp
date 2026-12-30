@@ -37,15 +37,22 @@ RecoveryOutput RecoveryManager::update(uint32_t now_ms,
     return out;
   }
 
-  // If currently energizing servo, enforce hard stall-timeout cutoff.
+  // If currently energizing servo, enforce hard stall-timeout cutoff AND abort-safe interlocks.
   if (state_ == ChannelState::kCommandExecuted && output_active_) {
-    if (elapsedMs(now_ms, fire_start_ms_) >= config_.servo_stall_cutoff_ms) {
+    constexpr uint16_t kAbortPulseMask =
+        protocol::kV3InhibitPhysicalSafeAsserted |
+        protocol::kV3InhibitFatalFault |
+        protocol::kV3InhibitGroundTestOnly;
+    if ((out.inhibit_bits & kAbortPulseMask) != 0u ||
+        elapsedMs(now_ms, fire_start_ms_) >= config_.servo_stall_cutoff_ms) {
+      const bool stall_expired =
+          elapsedMs(now_ms, fire_start_ms_) >= config_.servo_stall_cutoff_ms;
       output_active_ = false;
-      state_ = ChannelState::kLockedOut;
-      out.channel_state = ChannelState::kLockedOut;
+      state_ = stall_expired ? ChannelState::kLockedOut : ChannelState::kInhibited;
+      out.channel_state = state_;
       out.mosfet_enable = false;
       out.pwm_active = false;
-      out.stall_cutoff_triggered = true;
+      out.stall_cutoff_triggered = stall_expired;
       return out;
     }
 #if defined(BUILD_SAFETY_FLIGHT_LIVE) || defined(BUILD_SAFETY_GROUND_TEST)

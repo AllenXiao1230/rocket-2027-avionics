@@ -227,6 +227,7 @@ def main() -> int:
                         "-I", "firmware/flight_core/src",
                         "-I", "protocol/cpp/TelemetryProtocol/src",
                         "firmware/flight_core/src",
+                        "protocol/cpp/TelemetryProtocol/src",
                         "firmware/payload/src/payload_record.cpp",
                         "firmware/payload/src/restart_log.cpp",
                         "firmware/camera/src/avi_writer.h",

@@ -4,6 +4,7 @@
 #include <Wire.h>
 #include <esp_system.h>
 #include <esp_task_wdt.h>
+#include <esp_timer.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -49,6 +50,9 @@ CircularRestartLog g_restart_log;
 
 portMUX_TYPE g_rec_mux = portMUX_INITIALIZER_UNLOCKED;
 QueueHandle_t g_block_queue = nullptr;
+SemaphoreHandle_t g_sample_sem = nullptr;
+esp_timer_handle_t g_sample_timer = nullptr;
+volatile bool g_close_file_req = false;
 
 File g_log_file;
 bool g_sd_ready = false;
@@ -61,21 +65,61 @@ PofSamplePair g_batch_pairs[kBlockSamples];
 uint16_t g_batch_count = 0;
 uint64_t g_batch_ts_us = 0;
 
+void onSampleTimerTick(void *arg) {
+  (void)arg;
+  if (g_sample_sem != nullptr) {
+    xSemaphoreGive(g_sample_sem);
+  }
+}
+
+bool loadRestartSlot(const char *path, CircularRestartLog *out_log) {
+  File rf = SD.open(path, FILE_READ);
+  if (!rf) {
+    return false;
+  }
+  uint8_t img[CircularRestartLog::kSerializedSize];
+  const size_t n = rf.read(img, sizeof(img));
+  rf.close();
+  if (n != sizeof(img)) {
+    return false;
+  }
+  return out_log->deserialize(img, sizeof(img));
+}
+
 void updateRestartLogOnSd() {
   if (!g_sd_ready) {
     return;
   }
-  uint8_t img[CircularRestartLog::kSerializedSize];
-  File rf = SD.open("/restart_log.bin", FILE_READ);
-  if (rf) {
-    if (rf.read(img, sizeof(img)) == sizeof(img)) {
-      (void)g_restart_log.deserialize(img, sizeof(img));
+  // Dual-slot ping-pong so brownout during write never destroys the previous valid log.
+  CircularRestartLog log_a;
+  CircularRestartLog log_b;
+  const bool ok_a = loadRestartSlot("/rst_a.bin", &log_a);
+  const bool ok_b = loadRestartSlot("/rst_b.bin", &log_b);
+
+  const char *write_path = "/rst_a.bin";
+  if (ok_a && ok_b) {
+    if (log_b.totalRestartCount() >= log_a.totalRestartCount()) {
+      g_restart_log = log_b;
+      write_path = "/rst_a.bin";
+    } else {
+      g_restart_log = log_a;
+      write_path = "/rst_b.bin";
     }
-    rf.close();
+  } else if (ok_a) {
+    g_restart_log = log_a;
+    write_path = "/rst_b.bin";
+  } else if (ok_b) {
+    g_restart_log = log_b;
+    write_path = "/rst_a.bin";
+  } else {
+    g_restart_log.reset();
+    write_path = "/rst_a.bin";
   }
+
   g_restart_log.append(static_cast<uint32_t>(esp_reset_reason()), 0, 0);
+  uint8_t img[CircularRestartLog::kSerializedSize];
   if (g_restart_log.serialize(img, sizeof(img)) == sizeof(img)) {
-    File wf = SD.open("/restart_log.bin", FILE_WRITE);
+    File wf = SD.open(write_path, FILE_WRITE);
     if (wf) {
       (void)wf.write(img, sizeof(img));
       wf.flush();
@@ -117,10 +161,20 @@ void accelTask(void *arg) {
   TickType_t last_wake = xTaskGetTickCount();
   for (;;) {
     esp_task_wdt_reset();
-    float mag_g = 0.0f;
-    if (g_imu.readAccelMagG(&mag_g)) {
+    float accel_g = 0.0f;
+    float gyro_dps = 0.0f;
+    if (g_imu.readImuMag(&accel_g, &gyro_dps)) {
       portENTER_CRITICAL(&g_rec_mux);
-      (void)g_recorder.updateAccel(millis(), mag_g);
+      const RecorderState prev_st = g_recorder.state();
+      (void)g_recorder.updateImu(millis(), accel_g, gyro_dps, true);
+      if (prev_st == RecorderState::kFlightCapture &&
+          g_recorder.state() == RecorderState::kPadStandby) {
+        g_close_file_req = true;
+      }
+      portEXIT_CRITICAL(&g_rec_mux);
+    } else {
+      portENTER_CRITICAL(&g_rec_mux);
+      g_recorder.resetTimers();
       portEXIT_CRITICAL(&g_rec_mux);
     }
     vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(10));  // 100 Hz trigger monitor
@@ -130,24 +184,13 @@ void accelTask(void *arg) {
 void sampleTask(void *arg) {
   (void)arg;
   esp_task_wdt_add(nullptr);
-  uint64_t next_sample_us = esp_timer_get_time();
 
   for (;;) {
     esp_task_wdt_reset();
-    const uint64_t now_us = static_cast<uint64_t>(esp_timer_get_time());
-    if (now_us < next_sample_us) {
-      const uint64_t wait_us = next_sample_us - now_us;
-      if (wait_us > 1000) {
-        vTaskDelay(pdMS_TO_TICKS(1));
-      } else {
-        delayMicroseconds(static_cast<uint32_t>(wait_us));
-      }
+    if (xSemaphoreTake(g_sample_sem, pdMS_TO_TICKS(50)) != pdTRUE) {
       continue;
     }
-    next_sample_us += kSamplePeriodUs;
-    if (now_us > next_sample_us + (kSamplePeriodUs * 4)) {
-      next_sample_us = now_us + kSamplePeriodUs;
-    }
+    const uint64_t now_us = static_cast<uint64_t>(esp_timer_get_time());
 
     PofSamplePair pair;
     if (!g_adc.readPair(&pair)) {
@@ -215,13 +258,18 @@ void sdWriterTask(void *arg) {
   EncodedBlock blk;
   for (;;) {
     if (xQueueReceive(g_block_queue, &blk, pdMS_TO_TICKS(100)) == pdTRUE) {
-      if (g_sd_ready && g_log_file) {
-        if (g_log_file.write(blk.bytes, blk.len) != blk.len) {
-          g_sd_write_errors++;
+      if (g_sd_ready) {
+        if (!g_log_file) {
+          g_sd_ready = openAppendOnlyDataFile();
         }
-        if (static_cast<uint32_t>(millis() - g_last_flush_ms) >= 250) {
-          g_log_file.flush();
-          g_last_flush_ms = millis();
+        if (g_log_file) {
+          if (g_log_file.write(blk.bytes, blk.len) != blk.len) {
+            g_sd_write_errors++;
+          }
+          if (static_cast<uint32_t>(millis() - g_last_flush_ms) >= 250) {
+            g_log_file.flush();
+            g_last_flush_ms = millis();
+          }
         }
       }
     } else if (g_sd_ready && g_log_file &&
@@ -229,17 +277,33 @@ void sdWriterTask(void *arg) {
       g_log_file.flush();
       g_last_flush_ms = millis();
     }
+
+    if (g_close_file_req && uxQueueMessagesWaiting(g_block_queue) == 0) {
+      g_close_file_req = false;
+      if (g_log_file) {
+        g_log_file.flush();
+        g_log_file.close();
+      }
+    }
   }
 }
 
 }  // namespace
 
 void setup() {
-  // Enforce complete RF isolation (ADR-0030).
+  // Enforce complete RF isolation during flight (ADR-0030).
   btStop();
+
+  // Single shared optical source (2026-12-30): LED_EN_A HIGH, LED_EN_B LOW.
+  pinMode(kPinLedEnA, OUTPUT);
+  pinMode(kPinLedEnB, OUTPUT);
+  digitalWrite(kPinLedEnA, HIGH);
+  digitalWrite(kPinLedEnB, LOW);
+  delay(35);
 
   esp_task_wdt_init(kWdtTimeoutSec, true);
   g_block_queue = xQueueCreate(kBlockQueueDepth, sizeof(EncodedBlock));
+  g_sample_sem = xSemaphoreCreateBinary();
 
   g_sd_spi.begin(kPinSdSck, kPinSdMiso, kPinSdMosi, kPinSdCs);
   g_sd_ready = SD.begin(kPinSdCs, g_sd_spi, 16000000);
@@ -255,8 +319,17 @@ void setup() {
   (void)g_imu.begin();
   (void)g_adc.begin();
 
+  esp_timer_create_args_t timer_args{};
+  timer_args.callback = &onSampleTimerTick;
+  timer_args.name = "pof_samp";
+  if (esp_timer_create(&timer_args, &g_sample_timer) == ESP_OK) {
+    (void)esp_timer_start_periodic(g_sample_timer, kSamplePeriodUs);
+  }
+
+  // Keep sampleTask on Core 1 (blocked on semaphore between ticks) and accelTask on Core 0
+  // to avoid Core 1 WDT starvation.
   xTaskCreatePinnedToCore(sampleTask, "PofSample", 6144, nullptr, 5, nullptr, 1);
-  xTaskCreatePinnedToCore(accelTask, "PofAccel", 4096, nullptr, 3, nullptr, 1);
+  xTaskCreatePinnedToCore(accelTask, "PofAccel", 4096, nullptr, 3, nullptr, 0);
   xTaskCreatePinnedToCore(sdWriterTask, "PofSdWrite", 6144, nullptr, 2, nullptr, 0);
 }
 

@@ -18,6 +18,7 @@ struct FlightCheckpointData {
   uint32_t flight_elapsed_ms = 0;
   bool drogue_locked_out = false;
   bool mismatch_latched = false;
+  bool takeover_latched = false;
 };
 
 // RTC_NOINIT_ATTR + NVS Preferences 1 Hz flight-state checkpoint for brownout recovery.
@@ -27,6 +28,8 @@ class FlightCheckpointStore {
 
   uint8_t allocateNextBootSession();
   bool loadActive(FlightCheckpointData *out);
+  void saveRtcOnly(const FlightCheckpointData &data);
+  void flushNvs();
   void save(const FlightCheckpointData &data);
   void clear();
 

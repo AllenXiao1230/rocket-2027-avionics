@@ -121,6 +121,22 @@ class DualFcPanel(QWidget):
         label.setText(text)
         label.setStyleSheet(badge_stylesheet(level))
 
+    def reset(self) -> None:
+        """Clear all Dual-FC labels back to UNAVAILABLE on disconnect."""
+
+        for label in (
+            self.m_state, self.m_auth, self.m_alt, self.m_vel, self.m_batt,
+            self.m_inhibit, self.b_state, self.b_auth, self.b_alt, self.b_vel,
+            self.b_inhibit,
+        ):
+            label.setText(UNAVAILABLE_TEXT)
+        for badge in (
+            self.m_build, self.m_drogue, self.m_faults, self.m_gnss,
+            self.m_heading, self.m_cfg, self.m_espnow, self.b_fresh,
+            self.b_drogue, self.b_faults, self.b_cfg, self.b_gnss, self.b_dual,
+        ):
+            self._set_badge(badge, UNAVAILABLE_TEXT, "neutral")
+
     def update_snapshot(self, snapshot: TelemetrySnapshot) -> None:
         v3 = snapshot.v3
         if v3 is None:

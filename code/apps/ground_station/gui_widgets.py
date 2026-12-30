@@ -141,8 +141,16 @@ class TelemetryPanel(QWidget):
 
     def update_data(self, d):
         data = d or {}
-        self.lbl_state.setText(decode_state(data.get("status")))
-        self.lbl_error.setText(decode_error(data.get("error")))
+        state_text = data.get("state_text")
+        if isinstance(state_text, str) and state_text:
+            self.lbl_state.setText(state_text)
+        else:
+            self.lbl_state.setText(decode_state(data.get("status")))
+        error_text = data.get("error_text")
+        if isinstance(error_text, str) and error_text:
+            self.lbl_error.setText(error_text)
+        else:
+            self.lbl_error.setText(decode_error(data.get("error")))
         self.lbl_time.setText(self._fmt(data.get("time"), "{:.1f}"))
         water = data.get("water")
         if water is None:
