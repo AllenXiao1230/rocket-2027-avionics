@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rocket 2027 — Student 3K 航電與任務互動總覽</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --bg-elev: #0f172a;
+    --bg-card: #111c33;
+    --bg-hover: #172544;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-bright: rgba(56, 189, 248, 0.45);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --cyan: #38bdf8;
+    --blue: #60a5fa;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --rose: #f43f5e;
+    --violet: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  ::selection { background: rgba(56, 189, 248, 0.28); color: #f8fafc; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: #070b14; }
+  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 99px; border: 2px solid #070b14; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.42); }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.58;
+    caret-color: var(--cyan);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.09), transparent 60%);
+    background-repeat: no-repeat;
+    min-height: 100vh;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(7, 11, 20, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1400px; margin: 0 auto; padding: 14px 20px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 14px; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-badge {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, #0369a1, #4338ca);
+    display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #f8fafc;
+    box-shadow: 0 4px 14px rgba(2, 6, 23, 0.55);
+    letter-spacing: 0.4px;
+  }
+  .brand h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+  .brand small { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; }
+  .search-wrap { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 380px; min-width: 220px; }
+  .search-wrap input {
+    width: 100%; padding: 8px 13px; border-radius: 8px;
+    background: var(--bg-elev); border: 1px solid var(--border);
+    color: var(--text); font-size: 13px; outline: none;
+    transition: border-color 0.15s ease;
+  }
+  .search-wrap input::placeholder { color: #94a3b8; }
+  .search-wrap input:focus { border-color: var(--cyan); }
+  .search-wrap input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .tabs {
+    max-width: 1400px; margin: 0 auto; padding: 0 20px 10px;
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    border: 1px solid transparent; background: transparent; color: var(--muted);
+    padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    cursor: pointer; white-space: nowrap; transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+  .tab-btn.active {
+    color: #e0f2fe; background: rgba(56,189,248,0.14);
+    border-color: rgba(56,189,248,0.42);
+  }
+  .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .warn-banner {
+    background: rgba(245, 158, 11, 0.09);
+    border: 1px solid rgba(245, 158, 11, 0.32);
+    color: #fde68a; border-radius: 12px; padding: 12px 16px; font-size: 13px;
+    margin-bottom: 20px; display: flex; gap: 12px; align-items: flex-start;
+  }
+  .warn-icon { flex: 0 0 auto; margin-top: 2px; color: #fbbf24; }
+  .tab-panel { display: none; animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+  .tab-btn:focus-visible, .node:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .tab-panel.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .tab-panel, * { animation: none !important; transition: none !important; }
+  }
+
+  .grid { display: grid; gap: 16px; }
+  .g-4 { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .g-3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .g-2 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+  }
+  .card h2 {
+    margin: 0 0 12px; font-size: 18px; font-weight: 700; letter-spacing: -0.015em;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .card h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 600; color: #e2e8f0; }
+  .kpi { background: linear-gradient(180deg, rgba(17,28,51,0.96), rgba(11,18,34,0.96)); padding: 18px; }
+  .kpi .label { color: var(--muted); font-size: 12px; font-weight: 500; }
+  .kpi .val { font-size: 26px; font-weight: 800; margin: 6px 0 4px; font-family: var(--mono); color: #f8fafc; letter-spacing: -0.02em; }
+  .kpi .sub { color: var(--muted); font-size: 12px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    font-family: var(--mono); border: 1px solid transparent; white-space: nowrap;
+  }
+  .p-ok { background: rgba(16,185,129,0.14); color: #6ee7b7; border-color: rgba(16,185,129,0.35); }
+  .p-warn { background: rgba(245,158,11,0.14); color: #fcd34d; border-color: rgba(245,158,11,0.35); }
+  .p-err { background: rgba(244,63,94,0.14); color: #fda4af; border-color: rgba(244,63,94,0.35); }
+  .p-info { background: rgba(56,189,248,0.14); color: #7dd3fc; border-color: rgba(56,189,248,0.35); }
+  .p-vio { background: rgba(167,139,250,0.14); color: #c4b5fd; border-color: rgba(167,139,250,0.35); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th:first-child, td:first-child { padding-left: 16px; }
+  th:last-child, td:last-child { padding-right: 16px; }
+  tbody tr:last-child td { border-bottom: none; }
+  th { color: #e2e8f0; font-weight: 600; background: rgba(255,255,255,0.03); position: sticky; top: 0; }
+  tr:hover td { background: rgba(56,189,248,0.05); }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; background: rgba(9, 15, 29, 0.55); }
+  code, .mono { font-family: var(--mono); font-size: 12.5px; color: #bae6fd; background: rgba(56,189,248,0.09); padding: 1px 6px; border-radius: 4px; }
+
+  .svg-stage {
+    background-color: #090f1d;
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; overflow-x: auto;
+  }
+  .svg-stage svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+  .node { cursor: pointer; transition: filter 0.15s ease; }
+  .node:hover rect, .node:hover ellipse { filter: brightness(1.16); stroke-width: 2.2; }
+  .node.selected rect { stroke: #38bdf8 !important; stroke-width: 2.5; }
+
+  .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .subbtn {
+    background: var(--bg-elev); color: var(--muted); border: 1px solid var(--border);
+    padding: 7px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .subbtn:hover { color: var(--text); border-color: rgba(148, 163, 184, 0.35); }
+  .subbtn.active { background: rgba(56,189,248,0.16); color: #e0f2fe; border-color: var(--border-bright); }
+
+  .split { display: grid; grid-template-columns: 1fr 340px; gap: 16px; align-items: start; }
+  @media (max-width: 980px) { .split { grid-template-columns: 1fr; } .g-2 { grid-template-columns: 1fr; } .inspector { position: static; } }
+  @media (max-width: 640px) { .container { padding: 14px; } .card { padding: 14px; } .brand h1 { font-size: 17px; } }
+
+  .inspector {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    position: sticky; top: 118px;
+  }
+  .inspector h3 { margin: 0 0 6px; font-size: 16px; color: #f8fafc; }
+  .inspector .meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .inspector ul { padding-left: 18px; margin: 8px 0; font-size: 13.5px; color: #cbd5e1; }
+  .inspector li { margin-bottom: 6px; }
+
+  .timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+  .tl-item {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px;
+    padding: 13px; cursor: pointer; transition: all 0.15s ease;
+  }
+  .tl-item:hover, .tl-item.active { border-color: var(--cyan); background: var(--bg-hover); }
+  .tl-date { font-family: var(--mono); font-size: 12px; color: var(--cyan); }
+  .tl-title { font-size: 14.5px; font-weight: 700; margin: 4px 0; }
+  .tl-w { font-size: 12px; color: var(--amber); }
+
+  .sim-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+  .sim-btn {
+    padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg-elev); color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .sim-btn:hover { background: var(--bg-hover); border-color: var(--border-bright); }
+  .sim-btn.primary { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
+  .sim-btn.danger { background: rgba(244,63,94,0.14); border-color: rgba(244,63,94,0.4); color: #fda4af; }
+  .sim-btn.active { background: rgba(56,189,248,0.22); border-color: var(--cyan); color: #e0f2fe; }
+  .sim-log {
+    background: #050811; border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; font-family: var(--mono); font-size: 12.5px; max-height: 160px; overflow-y: auto;
+    color: #93c5fd;
+  }
+
+  .pkt-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .pkt-seg {
+    padding: 10px 12px; border-radius: 8px; font-size: 12px; font-family: var(--mono);
+    border: 1px solid var(--border); background: var(--bg-elev); cursor: pointer; text-align: center;
+    transition: background 0.15s ease, transform 0.12s ease;
+  }
+  .pkt-seg:hover { background: var(--bg-hover); transform: translateY(-1px); }
+  .pkt-seg strong { display: block; color: #f8fafc; font-size: 12.5px; margin-bottom: 2px; }
+  .pkt-seg.s1 { border-color: rgba(56,189,248,0.45); }
+  .pkt-seg.s2 { border-color: rgba(16,185,129,0.45); }
+  .pkt-seg.s3 { border-color: rgba(167,139,250,0.45); }
+  .pkt-seg.s4 { border-color: rgba(245,158,11,0.45); }
+  .pkt-seg.s5 { border-color: rgba(244,63,94,0.45); }
+
+  .chk-row {
+    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+    border-bottom: 1px solid var(--border); cursor: pointer; border-radius: 6px;
+  }
+  .chk-row:hover { background: rgba(255,255,255,0.03); }
+  .chk-row input { margin-top: 4px; accent-color: var(--emerald); width: 16px; height: 16px; flex: 0 0 auto; }
+  .chk-row.done .chk-text { text-decoration: line-through; color: var(--muted); }
+  .progress { height: 8px; background: #090f1d; border-radius: 99px; overflow: hidden; margin: 10px 0 14px; border: 1px solid var(--border); }
+  .progress > div { height: 100%; background: linear-gradient(90deg, #0284c7, #10b981); width: 0%; transition: width 0.25s ease; }
+
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .empty-state { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13.5px; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-badge">R27</div>
+      <div>
+        <h1>Rocket 2027 — Student 3K 互動工程總覽</h1>
+        <small>競賽規格 · Rev2 原理圖電源拓樸 · IC 電路規則 · 狀態機模擬 · 雙飛控韌體與通訊</small>
+      </div>
+    </div>
+    <div class="search-wrap">
+      <input id="globalSearch" type="search" placeholder="搜尋晶片、網路、ADR、規格（例：BQ25887 / 921.5 / 300 m）..." />
+    </div>
+  </div>
+  <nav class="tabs" id="mainTabs" role="tablist" aria-label="專案章節導覽">
+    <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">1. 全系統總覽</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="competition">2. 競賽與時程</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="power">3. 硬體與電源拓樸</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="ic">4. 電路與 IC 總表</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="fsm">5. 狀態機模擬器</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="firmware">6. 韌體與通訊</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="checklist">7. 待辦與 Bring-Up</button>
+  </nav>
+</header>
+
+<main class="container">
+  <div class="warn-banner" role="note">
+    <svg class="warn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/>
+      <line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+    <div>
+      <strong>工程放行聲明：</strong>本頁彙整截至 <code>2026-12-31</code> 之競賽文件、ADR 與 Rev2 原理圖即時網表。
+      <strong>原理圖 DRC 0 error、韌體編譯或單元測試通過，皆不等於 PCB Layout 完成、台架量測通過、HIL Pass 或飛行資格。</strong>
+      <code>Rev2</code> 與 <code>ADR-0010</code>（硬體 Authority Latch）／<code>ADR-0025</code>（雙飛控分板）之差異正透過 <span class="pill p-warn">Issue #29</span> 與隊長確認中。
+    </div>
+  </div>
+
+  <!-- TAB 1: OVERVIEW -->
+  <section class="tab-panel active" id="tab-overview">
+    <div class="grid g-4" style="margin-bottom:16px">
+      <div class="card kpi">
+        <div class="label">目標組別 / 推進器</div>
+        <div class="val">Student 3K</div>
+        <div class="sub">Pioneer-10K · 9,522 N·s · 峰值 206.35 kgf</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">Rev2 原理圖驗證狀態</div>
+        <div class="val" style="color:var(--emerald)">4 / 4 PASS</div>
+        <div class="sub">DRC 0 error / 0 fatalError / 0 懸空命名網</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">LoRa 遙測 / 官方追蹤器</div>
+        <div class="val" style="color:var(--cyan)">921.5 MHz</div>
+        <div class="sub">500 kHz / SF8 / 104 B · 避開 923.75–924 MHz</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">下一個關鍵審查節點</div>
+        <div class="val" style="color:var(--amber)">PDR 01-31</div>
+        <div class="sub">可搜尋 PDF ≤ 40 頁（權重 10%）· 內部定稿 01-14</div>
+      </div>
+    </div>
+
+    <div class="split">
+      <div class="card">
+        <h2>全系統互動關係圖 <span class="pill p-info">點擊方塊看細節</span></h2>
+        <div class="svg-stage">
+          <svg viewBox="0 0 860 400" width="860" height="400">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+              <marker id="arrC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+              </marker>
+              <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
+              </marker>
+            </defs>
+            <!-- Enclosures -->
+            <rect x="14" y="16" width="520" height="270" rx="14" fill="rgba(56,189,248,0.03)" stroke="rgba(56,189,248,0.22)" stroke-dasharray="6 4"/>
+            <text x="28" y="36" fill="#7dd3fc" font-size="11" font-family="var(--mono)">箭內航電艙（Rev2 現行 4 板架構）</text>
+
+            <rect x="14" y="302" width="520" height="84" rx="14" fill="rgba(244,63,94,0.04)" stroke="rgba(244,63,94,0.3)" stroke-dasharray="5 4"/>
+            <text x="28" y="321" fill="#fda4af" font-size="11" font-family="var(--mono)">完全獨立／零電氣連線邊界（ADR-0030 &amp; LRR-F02）</text>
+
+            <!-- Connectors -->
+            <line x1="174" y1="100" x2="230" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrC)"/>
+            <line x1="174" y1="190" x2="230" y2="190" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrC)"/>
+            <line x1="174" y1="242" x2="230" y2="242" stroke="#f59e0b" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="395" y1="100" x2="430" y2="100" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="312" y1="138" x2="312" y2="156" stroke="#a78bfa" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)"/>
+            <line x1="395" y1="190" x2="430" y2="190" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+            <path d="M 395 82 C 560 82, 560 95, 608 95" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrC)"/>
+            <line x1="766" y1="95" x2="766" y2="155" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrC)"/>
+            <path d="M 608 195 L 555 195 L 555 242 L 520 242" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.5"/>
+
+            <!-- Nodes -->
+            <g class="node selected" data-detail="sys-power">
+              <rect x="30" y="60" width="144" height="205" rx="10" fill="#11223d" stroke="#f59e0b"/>
+              <text x="102" y="88" text-anchor="middle" fill="#fde68a" font-weight="700" font-size="13">power_Rev2</text>
+              <text x="102" y="108" text-anchor="middle" fill="#94a3b8" font-size="11">BQ25887 (2S 主電)</text>
+              <text x="102" y="126" text-anchor="middle" fill="#94a3b8" font-size="11">TPS62133 → 5V_MAIN</text>
+              <text x="102" y="144" text-anchor="middle" fill="#94a3b8" font-size="11">R26 1k → J_VBAT_SENSE</text>
+              <line x1="46" y1="160" x2="158" y2="160" stroke="rgba(148,163,184,0.2)"/>
+              <text x="102" y="182" text-anchor="middle" fill="#cbd5e1" font-size="11">1S 備援 → 5V_BACKUP</text>
+              <text x="102" y="200" text-anchor="middle" fill="#94a3b8" font-size="10">MCP73831 + TPS63020</text>
+              <text x="102" y="232" text-anchor="middle" fill="#cbd5e1" font-size="11">1S 相機 → 5V_CAM</text>
+              <text x="102" y="250" text-anchor="middle" fill="#6ee7b7" font-size="10" font-family="var(--mono)">102 元件 · 60 網路</text>
+            </g>
+
+            <g class="node" data-detail="sys-main">
+              <rect x="230" y="60" width="165" height="78" rx="10" fill="#102542" stroke="#38bdf8"/>
+              <text x="312" y="84" text-anchor="middle" fill="#e0f2fe" font-weight="700" font-size="13">Main FC (U1)</text>
+              <text x="312" y="102" text-anchor="middle" fill="#94a3b8" font-size="11">ESP32-S3-N16R2 · 200Hz IMU</text>
+              <text x="312" y="119" text-anchor="middle" fill="#7dd3fc" font-size="10" font-family="var(--mono)">ICM42688 / BMP580 / LIS3MDL / GNSS</text>
+            </g>
+
+            <g class="node" data-detail="sys-backup">
+              <rect x="230" y="156" width="165" height="66" rx="10" fill="#17203a" stroke="#a78bfa"/>
+              <text x="312" y="180" text-anchor="middle" fill="#ede9fe" font-weight="700" font-size="13">Backup FC (U15)</text>
+              <text x="312" y="198" text-anchor="middle" fill="#94a3b8" font-size="11">ESP32-S3-N16R2 · RX-Only GNSS</text>
+              <text x="312" y="213" text-anchor="middle" fill="#c4b5fd" font-size="10" font-family="var(--mono)">Peer UART 隔離 (SN74LVC1G125)</text>
+            </g>
+
+            <g class="node" data-detail="sys-cammos">
+              <rect x="430" y="60" width="92" height="162" rx="10" fill="#1a1d35" stroke="#10b981"/>
+              <text x="476" y="88" text-anchor="middle" fill="#a7f3d0" font-weight="700" font-size="12">Cam&amp;Mos</text>
+              <text x="476" y="108" text-anchor="middle" fill="#94a3b8" font-size="10">J_ARM_M/B</text>
+              <text x="476" y="124" text-anchor="middle" fill="#94a3b8" font-size="10">實體 Arming</text>
+              <line x1="440" y1="138" x2="512" y2="138" stroke="rgba(148,163,184,0.2)"/>
+              <text x="476" y="158" text-anchor="middle" fill="#cbd5e1" font-size="10">AOD4185 x2</text>
+              <text x="476" y="174" text-anchor="middle" fill="#94a3b8" font-size="10">High-Side 驅動</text>
+              <text x="476" y="192" text-anchor="middle" fill="#cbd5e1" font-size="10">ESP32-CAM x2</text>
+              <text x="476" y="210" text-anchor="middle" fill="#6ee7b7" font-size="9" font-family="var(--mono)">36 元件 · 24 網</text>
+            </g>
+
+            <g class="node" data-detail="sys-main">
+              <rect x="230" y="232" width="292" height="33" rx="8" fill="#111c33" stroke="rgba(245,158,11,0.4)"/>
+              <text x="376" y="252" text-anchor="middle" fill="#fde68a" font-size="11">main:CN5 狀態回讀 · R84 (100k) 下拉 PWM_M · U11/U26 USBLC6</text>
+            </g>
+
+            <g class="node" data-detail="sys-grx">
+              <rect x="608" y="58" width="234" height="74" rx="10" fill="#11223d" stroke="#38bdf8"/>
+              <text x="725" y="84" text-anchor="middle" fill="#e0f2fe" font-weight="700" font-size="13">Ground_Terminal_Rev2</text>
+              <text x="725" y="102" text-anchor="middle" fill="#94a3b8" font-size="11">ESP32-S3 SuperMini + E22-900M22S</text>
+              <text x="725" y="119" text-anchor="middle" fill="#7dd3fc" font-size="10" font-family="var(--mono)">fail-closed 閘控半雙工 · 921.5 MHz</text>
+            </g>
+
+            <g class="node" data-detail="sys-gs">
+              <rect x="608" y="158" width="234" height="84" rx="10" fill="#141e38" stroke="#60a5fa"/>
+              <text x="725" y="186" text-anchor="middle" fill="#dbeafe" font-weight="700" font-size="13">PyQt5 雙機地面站</text>
+              <text x="725" y="205" text-anchor="middle" fill="#94a3b8" font-size="11">Telemetry v3 (104 B, 5 Hz)</text>
+              <text x="725" y="222" text-anchor="middle" fill="#93c5fd" font-size="10" font-family="var(--mono)">HMAC-SHA256 Command v3 / Dual Accept</text>
+            </g>
+
+            <g class="node" data-detail="sys-payload">
+              <rect x="30" y="330" width="242" height="44" rx="8" fill="#231426" stroke="#f43f5e"/>
+              <text x="151" y="350" text-anchor="middle" fill="#fecdd3" font-weight="700" font-size="12">Additional Mission Payload</text>
+              <text x="151" y="366" text-anchor="middle" fill="#fda4af" font-size="10">錐形 POF 消逝波強度調變 · 零 RF · 1S2P 18650</text>
+            </g>
+
+            <g class="node" data-detail="sys-tracker">
+              <rect x="288" y="330" width="234" height="44" rx="8" fill="#231c14" stroke="#f59e0b"/>
+              <text x="405" y="350" text-anchor="middle" fill="#fde68a" font-weight="700" font-size="12">Official GPS Tracker (公版)</text>
+              <text x="405" y="366" text-anchor="middle" fill="#fcd34d" font-size="10">923.75–924 MHz · 每 5s 回報 · 獨立電源</text>
+            </g>
+
+            <g class="node" data-detail="sys-fuse">
+              <rect x="608" y="268" width="234" height="106" rx="10" fill="#171928" stroke="#64748b" stroke-dasharray="4 3"/>
+              <text x="725" y="295" text-anchor="middle" fill="#e2e8f0" font-weight="700" font-size="12">主傘獨立熔斷板（回收組）</text>
+              <text x="725" y="314" text-anchor="middle" fill="#94a3b8" font-size="11">主傘於 300 m AGL 獨立開啟</text>
+              <text x="725" y="332" text-anchor="middle" fill="#94a3b8" font-size="10">飛控對主傘僅做遙測觀測</text>
+              <text x="725" y="354" text-anchor="middle" fill="#cbd5e1" font-size="10" font-family="var(--mono)">減速傘 (CO2 #1/#2) ≥ 2500 m AGL</text>
+            </g>
+          </svg>
+        </div>
+
+        <h3 style="margin-top:16px">三世代架構演進對照（實作與驗證禁止混用）</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>維度</th><th>舊版基線 (<code>flight_computer/</code>)</th><th>現行 Rev2 實板 (<code>rocket_main_smd_Rev2</code>)</th><th>2027 目標規範 (<code>ADR-0001~0077</code>)</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>飛控拓撲</td><td>單 ESP32-S3</td><td>單板雙 <code>ESP32-S3-N16R2</code>（Main U1 / Backup U15）</td><td>分板雙飛控 Fault Domain（<code>ADR-0025</code>）</td></tr>
+              <tr><td>仲裁鎖定</td><td>無</td><td>軟體 <code>takeover_latched_</code> + checkpoint</td><td>獨立硬體 Authority Latch（<code>ADR-0010</code>）</td></tr>
+              <tr><td>遙測協定</td><td>v2（64 B / <code>A5 5A</code>）</td><td><strong>v3（104 B / 5 Hz）</strong>＋內嵌 16 B Peer Summary</td><td>Telemetry v3 Complete Snapshot</td></tr>
+              <tr><td>RF 頻段</td><td>433 MHz / SF9</td><td><strong>921.5 MHz</strong> / 500 kHz / SF8 / 22 dBm（<code>E22-900M22S</code>）</td><td>避開官方追蹤器 923.75–924 MHz</td></tr>
+              <tr><td>安全授權</td><td>ObserveOnly 寫死</td><td>編譯期三級隔離（預設 <code>rev2_observe_only</code>）</td><td>雙接點 Keyed Safe/Arm（<code>J_ARM_M/B</code> 已補）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="inspector" id="sysInspector">
+        <h3>power_Rev2</h3>
+        <div class="meta">點擊左側任一系統方塊以檢視詳細規格與邊界</div>
+        <ul>
+          <li>三組獨立電池域：<code>2S 主電 (BQ25887)</code>、<code>1S 備援 (MCP73831+BQ29700)</code>、<code>1S 相機 (MCP73831+BQ29700)</code>。</li>
+          <li>已修正 <code>R7=33 Ω 1 W</code>、<code>TS→BQ_REGN</code>、<code>PSEL→GND</code>、<code>C42/C43</code> 接 <code>VINA</code>、10× <code>22 µF 25 V</code>。</li>
+          <li><code>J_VBAT_SENSE</code> 串 <code>R26=1 kΩ</code> 至 <code>main:CN4</code>（總分壓 <code>3.2667×</code>）。</li>
+          <li><code>J_BQI2C</code> 定調純台架除錯座；<code>PG#/INT#</code> 已補 10 kΩ 上拉與測試點。</li>
+        </ul>
+      </aside>
+    </div>
+  </section>
+
+  <!-- TAB 2: COMPETITION -->
+  <section class="tab-panel" id="tab-competition">
+    <div class="card" style="margin-bottom:16px">
+      <h2>2027 競賽審查時程軸（TASA 2026-12-14 更新）<span class="pill p-info">點擊節點看要求</span></h2>
+      <div class="timeline" id="timeline"></div>
+      <div id="tlDetail" style="margin-top:12px;padding:12px;border-radius:8px;background:var(--bg-elev);border:1px solid var(--border);font-size:13px;"></div>
+    </div>
+
+    <div class="grid g-2">
+      <div class="card">
+        <h2>Student 3K 硬性工程規格</h2>
+        <div class="table-wrap">
+          <table class="searchable-table">
+            <thead><tr><th>項目</th><th>數值 / 規定</th><th>備註／來源</th></tr></thead>
+            <tbody>
+              <tr><td>公版推進器</td><td><strong>Pioneer-10K</strong>（~9,522 N·s）</td><td>峰值 206.35 kgf / 4.475 s；本體 6.3 kg + 推進劑 9.0 kg</td></tr>
+              <tr><td>箭體尺寸與質量</td><td>外徑 <strong>154 mm</strong> / 內徑 <strong>150 mm</strong></td><td>乾重上限 13.20 kg（目標 12.7 kg）；總重 &lt; 28.5 kg</td></tr>
+              <tr><td>點火責任邊界</td><td>主辦單位負責</td><td><strong>本隊嚴禁自建點火路徑</strong>（RQ-MEC-02）</td></tr>
+              <tr><td>發射仰角 / 風速</td><td>東向 <strong>84° ± 1°</strong></td><td>官方 ≥ 6 m/s 禁飛；<strong>隊內 &gt; 4 m/s No-go</strong></td></tr>
+              <tr><td>穩定度</td><td>靜態 <strong>2D–4D</strong> / 動態 <strong>1.5D–6D</strong></td><td>CP 位於 CG 後方（Mach &lt; 0.3 最差 CG）</td></tr>
+              <tr><td>結構 / 剪力銷</td><td>安全係數 <strong>&gt; 2</strong> · 靜載 4.40 kN</td><td>剪力銷 1.05–2.95 kN；顫振 &gt; 1.5× 最大速度</td></tr>
+              <tr><td>雙階段回收</td><td>減速傘 1.10 m；主傘 <strong>300 m AGL</strong></td><td>主傘規範 150–450 m AGL；總飛時 ~190 s</td></tr>
+              <tr><td>終端速度 / 防水</td><td><strong>&lt; 12 m/s</strong> · 防水 1 m / 90 min</td><td>浮力 &gt; 火箭總重（海面漂浮）</td></tr>
+              <tr><td>電池續航</td><td>官方 ≥ 1.5 h / <strong>隊內 ≥ 5 h</strong></td><td>避免 LiPo 軟包與鉛酸電池</td></tr>
+              <tr><td>遙測 / 感測</td><td>距離 <strong>≥ 4 km</strong> · 更新率 <strong>≥ 3 Hz</strong></td><td>起飛 &gt; 3 g / 100 ms；衝擊 12 g / 55 g</td></tr>
+              <tr><td>官方 GPS 追蹤器</td><td><strong>923.75–924 MHz</strong>（中心 923.875）</td><td>每 5 s 回報；必須獨立電源與位置驗證紀錄</td></tr>
+              <tr><td>額外任務酬載</td><td><strong>錐形 POF 消逝波強度調變</strong></td><td>非 FBG；獨立 1S2P 18650、零 RF、留箭內</td></tr>
+              <tr><td>外部安全確認</td><td>距箭體 <strong>100 mm 以外</strong>可辨識</td><td>初級執照測驗：40 題 / 30 分鐘 / 答對 ≥ 35 題</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>任務飛行階段與安全邊界</h2>
+        <div class="svg-stage">
+          <svg viewBox="0 0 540 280" width="540" height="280">
+            <line x1="20" y1="245" x2="520" y2="245" stroke="#334155" stroke-width="2"/>
+            <path d="M 40 245 Q 200 -20 310 75 Q 375 130 415 190 L 490 245" fill="none" stroke="#38bdf8" stroke-width="3"/>
+            <line x1="40" y1="190" x2="495" y2="190" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4 4"/>
+            <text x="48" y="184" fill="#fcd34d" font-size="10" font-family="var(--mono)">300 m AGL 主傘門檻（獨立熔斷板）</text>
+            <line x1="40" y1="75" x2="495" y2="75" stroke="#10b981" stroke-width="1" stroke-dasharray="4 4"/>
+            <text x="48" y="69" fill="#6ee7b7" font-size="10" font-family="var(--mono)">≥ 2500 m AGL 減速傘門檻（CO2 #1/#2）</text>
+
+            <circle cx="40" cy="245" r="6" fill="#f59e0b"/>
+            <text x="32" y="264" fill="#fde68a" font-size="10">起飛 &gt;3g/100ms</text>
+            <circle cx="105" cy="145" r="5" fill="#38bdf8"/>
+            <text x="115" y="148" fill="#bae6fd" font-size="10">40m/5s 確認起飛</text>
+            <circle cx="242" cy="40" r="6" fill="#a78bfa"/>
+            <text x="206" y="27" fill="#ddd6fe" font-size="10">頂點 (vz &lt; -0.5 m/s)</text>
+            <circle cx="310" cy="75" r="6" fill="#10b981"/>
+            <text x="318" y="71" fill="#6ee7b7" font-size="10">開減速傘 (1.10m)</text>
+            <circle cx="415" cy="190" r="6" fill="#f59e0b"/>
+            <text x="424" y="187" fill="#fcd34d" font-size="10">開主傘 (觀測)</text>
+            <circle cx="490" cy="245" r="6" fill="#10b981"/>
+            <text x="456" y="264" fill="#6ee7b7" font-size="10">著陸/落海 &lt;12m/s</text>
+          </svg>
+        </div>
+        <h3>放行目標與關鍵數字</h3>
+        <p class="muted">官方發射許可審查表（附件 08）共 <strong>25 項</strong>（16 項為補助與候補重飛門檻），本隊工程目標為 <strong>25/25 項皆具最終構型客觀證據</strong>。評分權重：MDR 5% · PDR 10% · CDR 15% · FRR 10% · 海報 10% · 成熟度 5% · 飛行 45%。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: POWER & BOARDS -->
+  <section class="tab-panel" id="tab-power">
+    <div class="grid g-4" style="margin-bottom:16px">
+      <div class="card kpi"><div class="label">power_Rev2</div><div class="val">102 / 60</div><div class="sub">元件 / 網路 · <span class="pill p-ok">DRC 0 err</span></div></div>
+      <div class="card kpi"><div class="label">Cam&amp;Mos_Rev2</div><div class="val">36 / 24</div><div class="sub">元件 / 網路 · <span class="pill p-ok">DRC 0 err</span></div></div>
+      <div class="card kpi"><div class="label">main_Rev2</div><div class="val">211 / 144</div><div class="sub">元件 / 網路 · <span class="pill p-ok">DRC 0 err</span></div></div>
+      <div class="card kpi"><div class="label">Ground_Terminal_Rev2</div><div class="val">10 / 12</div><div class="sub">元件 / 網路 · <span class="pill p-ok">DRC 0 err</span></div></div>
+    </div>
+
+    <div class="card">
+      <h2>互動式電源拓樸圖 <span class="pill p-info">切換分板檢視</span></h2>
+      <div class="subtabs" id="powerTabs">
+        <button class="subbtn active" data-pwr="all">全系統跨板電源</button>
+        <button class="subbtn" data-pwr="power">power_Rev2</button>
+        <button class="subbtn" data-pwr="main">main_Rev2</button>
+        <button class="subbtn" data-pwr="cammos">Cam&amp;Mos_Rev2</button>
+        <button class="subbtn" data-pwr="ground">Ground_Terminal_Rev2</button>
+      </div>
+      <div class="svg-stage" id="powerSvgWrap"></div>
+      <div id="powerNote" style="margin-top:10px;font-size:13px;color:#cbd5e1;padding:10px 12px;background:var(--bg-elev);border-radius:8px;border:1px solid var(--border);"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: IC & CIRCUITS -->
+  <section class="tab-panel" id="tab-ic">
+    <div class="card" style="margin-bottom:16px">
+      <h2>核心 IC、功率元件與保護器件總表</h2>
+      <div class="filter-bar">
+        <button class="subbtn active" data-board="all">全部板別</button>
+        <button class="subbtn" data-board="main">main_Rev2</button>
+        <button class="subbtn" data-board="power">power_Rev2</button>
+        <button class="subbtn" data-board="Cam&amp;Mos">Cam&amp;Mos_Rev2</button>
+        <button class="subbtn" data-board="Ground_Terminal">Ground_Terminal_Rev2</button>
+        <span class="muted" id="icCount" style="margin-left:auto"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="icTable">
+          <thead><tr><th>型號 / 模組</th><th>LCSC</th><th>板別 / 位號</th><th>關鍵電氣規格 / 設計規則</th><th>狀態</th></tr></thead>
+          <tbody id="icBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid g-2">
+      <div class="card">
+        <h2>I²C 匯流排與位址真值表</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>匯流排</th><th>元件</th><th>接線 / 位址設定</th><th>位址</th></tr></thead>
+            <tbody>
+              <tr><td><code>I2C_A</code> (Main)</td><td><code>U5 ICM-42688-P</code></td><td><code>AD0 → SEN_3V3</code>（避開 U8）</td><td><code>0x69</code></td></tr>
+              <tr><td><code>I2C_A</code> (Main)</td><td><code>U7 BMP580</code></td><td><code>SDO → GND</code></td><td><code>0x46</code></td></tr>
+              <tr><td><code>I2C_A</code> (Main)</td><td><code>U8 DS3231MZ</code></td><td>固定位址（<code>U10 CR2032</code>）</td><td><code>0x68</code></td></tr>
+              <tr><td><code>I2C_A</code> (Main)</td><td><code>U9 LIS3MDLTR</code></td><td><code>SA1 → GND</code></td><td><code>0x1C</code></td></tr>
+              <tr><td><code>I2C_EXT</code> (Main)</td><td><code>U23 MCP23017</code></td><td><code>A0-A2 → GND</code></td><td><code>0x20</code></td></tr>
+              <tr><td><code>I2C_B</code> (Backup)</td><td><code>U18 ICM-42688-P</code></td><td><code>AD0 → GND</code>（無 U8）</td><td><code>0x68</code></td></tr>
+              <tr><td><code>I2C_B</code> (Backup)</td><td><code>U22 BMP580</code></td><td><code>SDO → GND</code></td><td><code>0x46</code></td></tr>
+              <tr><td><code>J_BQI2C</code> (台架)</td><td><code>U5 BQ25887</code></td><td>Rev2 <strong>不跨板</strong>（純除錯）</td><td><code>0x6A / 0x6B</code> 待掃</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>原理圖重點修正紀錄（Round 1 + Round 2 + 斷線補全）</h2>
+        <ul style="font-size:13px;color:#cbd5e1;padding-left:18px;margin:6px 0">
+          <li><strong>power_Rev2</strong>：<code>R7=33 Ω 1 W</code>、<code>TS→BQ_REGN</code>、<code>PSEL→GND</code>、<code>R3=750 Ω</code>、<code>R10/R24=4.7 kΩ</code>、<code>F1=1812L260</code>、<code>L1/L2=FXL0420-1R5-M</code>、10× <code>22 µF 25 V</code>、<code>C42/C43</code> 接 <code>VINA</code>、<code>J_VBAT_SENSE+R26 1 kΩ</code>、<code>PG#/INT#</code> 上拉＋測試點。</li>
+          <li><strong>Cam&amp;Mos_Rev2</strong>：改為 <strong>High-Side <code>AOD4185</code> + <code>L8050</code></strong>、<code>D1/D2 B340A-13-F</code> 續流、<code>R8/R10=330 Ω</code>、<code>R11/R12=1 kΩ</code>、<code>D3 SMBJ5.0A</code>、新增雙獨立實體 Arming Key <code>J_ARM_M/B</code>（<code>XT30PW-M</code>）、清除 <code>Q1/Q3</code> Gate-Drain 舊跨接短路。</li>
+          <li><strong>main_Rev2</strong>：<code>C5</code> 移至 <code>VCC_5V</code> 並控 <code>SGM2212</code> 輸出電容於 <code>1–10 µF</code>、<code>R8</code> 升 <code>1206 10 Ω</code>、<code>C63/C64</code> 補 <code>GPS_VDD_FILT</code>、<code>Q6 AO3400A + R78 1 MΩ</code> 緩衝 <code>LED2</code>、<code>U29–U31 SN74LVC1G125</code> 隔離、<code>U11/U26 USBLC6-2SC6</code>、<code>R79/R80/R84</code>、<code>U5.9/U18.9 → GND</code>。</li>
+          <li><strong>Ground_Terminal_Rev2</strong>：<code>R2</code> 換 <code>10 kΩ</code> 與 <code>R3</code> 一致。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: STATE MACHINE SIMULATOR -->
+  <section class="tab-panel" id="tab-fsm">
+    <div class="card" style="margin-bottom:16px">
+      <h2>互動式飛行狀態機模擬器（<code>FlightStateMachine</code>）</h2>
+      <div class="filter-bar">
+        <span class="muted">模擬角色：</span>
+        <button class="sim-btn active" id="roleMain">Main FC (U1)</button>
+        <button class="sim-btn" id="roleBackup">Backup FC (U15)</button>
+        <span style="margin-left:12px" class="muted">目前狀態：</span>
+        <span class="pill p-info" id="simStateBadge">kSafe</span>
+        <span class="pill p-ok" id="simAuthBadge">kMainPrimary</span>
+        <span class="pill p-warn" id="simChBadge">kInhibited</span>
+      </div>
+      <div class="sim-controls" id="simControls"></div>
+      <div class="svg-stage">
+        <svg viewBox="0 0 880 235" width="880" height="235" id="fsmSvg">
+          <defs>
+            <marker id="fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+            </marker>
+          </defs>
+          <!-- Edges -->
+          <path d="M 105 95 L 155 95" stroke="#64748b" stroke-width="1.8" marker-end="url(#fa)"/>
+          <path d="M 245 95 L 295 95" stroke="#64748b" stroke-width="1.8" marker-end="url(#fa)"/>
+          <path d="M 385 95 L 435 95" stroke="#64748b" stroke-width="1.8" marker-end="url(#fa)"/>
+          <path d="M 525 95 L 575 95" stroke="#64748b" stroke-width="1.8" marker-end="url(#fa)"/>
+          <path d="M 665 95 L 715 95" stroke="#64748b" stroke-width="1.8" marker-end="url(#fa)"/>
+          <path d="M 805 95 L 820 95 L 820 155 L 760 155" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#fa)"/>
+          <path d="M 60 120 L 60 165" stroke="#64748b" stroke-width="1.5" marker-end="url(#fa)" marker-start="url(#fa)"/>
+          <path d="M 480 120 C 480 165, 200 165, 200 120" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3" fill="none" marker-end="url(#fa)"/>
+          <text x="340" y="160" text-anchor="middle" fill="#fcd34d" font-size="10">未達 40m / 12s 誤觸退回</text>
+          <path d="M 200 120 L 200 198 L 320 198" stroke="#f43f5e" stroke-width="1.4" stroke-dasharray="4 3" fill="none" marker-end="url(#fa)"/>
+          <text x="255" y="192" text-anchor="middle" fill="#fda4af" font-size="10">fatal_fault</text>
+
+          <!-- State Nodes -->
+          <g id="st-kSafe" class="node"><rect x="15" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="60" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kSafe</text></g>
+          <g id="st-kTest" class="node"><rect x="15" y="165" width="90" height="44" rx="10" fill="#111c33" stroke="#64748b"/><text x="60" y="191" text-anchor="middle" fill="#cbd5e1" font-size="12">kTest</text></g>
+          <g id="st-kReady" class="node"><rect x="155" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="200" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kReady</text></g>
+          <g id="st-kArmed" class="node"><rect x="295" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="340" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kArmed</text></g>
+          <g id="st-kAscent" class="node"><rect x="435" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="480" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kAscent</text></g>
+          <g id="st-kApogee" class="node"><rect x="575" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="620" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kApogee</text></g>
+          <g id="st-kDescent" class="node"><rect x="715" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="760" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kDescent</text></g>
+          <g id="st-kLanded" class="node"><rect x="665" y="135" width="95" height="44" rx="10" fill="#111c33" stroke="#10b981"/><text x="712" y="161" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">kLanded</text></g>
+          <g id="st-kAbort" class="node"><rect x="320" y="176" width="95" height="44" rx="10" fill="#231218" stroke="#f43f5e"/><text x="367" y="202" text-anchor="middle" fill="#fda4af" font-size="12" font-weight="700">kAbort</text></g>
+        </svg>
+      </div>
+      <h3>轉移紀錄</h3>
+      <div class="sim-log" id="simLog"></div>
+    </div>
+
+    <div class="grid g-2">
+      <div class="card">
+        <h2><code>AuthorityState</code>（<code>PeerEvaluator</code>）</h2>
+        <ul style="font-size:13px;color:#cbd5e1;padding-left:18px;margin:6px 0">
+          <li><strong>Main</strong>：恆為 <code>kMainPrimary</code>。</li>
+          <li><strong>Backup</strong>：本地設定無效 → <code>kNone</code>；正常待機 → <code>kBackupCo2Standby</code>。</li>
+          <li><strong>接管觸發（單向軟體鎖定）</strong>：僅於飛行中（<code>kAscent/kApogee/kDescent</code>）且 <code>peer_stale ≥ 1000 ms</code> 或 Main 回報 <code>kAbort / Brownout</code> 才鎖定 <code>kBackupTakeover</code>。</li>
+          <li><strong>關鍵區別</strong>：單純 <code>config mismatch</code> 會鎖 <code>mismatch_latched_</code>（ADR-0069），但<strong>不會單獨觸發接管</strong>（ADR-0065）。</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2><code>RecoveryManager</code>（CO2 #1 / #2 通道）</h2>
+        <ul style="font-size:13px;color:#cbd5e1;padding-left:18px;margin:6px 0">
+          <li>生命週期：<code>kInhibited → kAvailable → kRequested → kCommandExecuted → kLockedOut</code>。</li>
+          <li><strong>堵轉保護</strong>：<code>servo_stall_cutoff_ms = 1000 ms</code> 強制斷電並鎖死 <code>kLockedOut</code>（防止 <code>DS3218MG</code> 燒毀）。</li>
+          <li><strong>編譯期防護</strong>：<code>rev2_observe_only</code> 在編譯期移除輸出碼，絕無法進入 <code>kCommandExecuted</code>。</li>
+          <li><strong>術語區分</strong>：<code>COMMAND_EXECUTED</code>（已下令驅動）≠ <code>PHYSICAL_DEPLOYMENT_CONFIRMED</code>（已物理分離）。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 6: FIRMWARE & RF -->
+  <section class="tab-panel" id="tab-firmware">
+    <div class="card" style="margin-bottom:16px">
+      <h2>雙飛控 FreeRTOS 雙核任務拓樸</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 880 310" width="880" height="310">
+          <!-- Main FC -->
+          <rect x="16" y="16" width="380" height="278" rx="12" fill="rgba(56,189,248,0.04)" stroke="rgba(56,189,248,0.35)"/>
+          <text x="32" y="38" fill="#7dd3fc" font-weight="700" font-size="13">Main FC (U1 ESP32-S3) · WDT 5s</text>
+          <rect x="30" y="52" width="168" height="226" rx="8" fill="#0d192e" stroke="rgba(16,185,129,0.4)"/>
+          <text x="114" y="72" text-anchor="middle" fill="#6ee7b7" font-size="11" font-family="var(--mono)">Core 1（即時控制）</text>
+          <rect x="44" y="88" width="140" height="44" rx="6" fill="#132c45" stroke="#10b981"/><text x="114" y="108" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">ImuAhrs</text><text x="114" y="123" text-anchor="middle" fill="#94a3b8" font-size="10">Prio 5 · 200 Hz</text>
+          <rect x="44" y="144" width="140" height="44" rx="6" fill="#132c45" stroke="#38bdf8"/><text x="114" y="164" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">FlightCtrl</text><text x="114" y="179" text-anchor="middle" fill="#94a3b8" font-size="10">Prio 4 · 50 Hz</text>
+          <rect x="44" y="200" width="140" height="44" rx="6" fill="#132c45" stroke="#64748b"/><text x="114" y="220" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">AuxSensor</text><text x="114" y="235" text-anchor="middle" fill="#94a3b8" font-size="10">Prio 2 · 50/10 Hz</text>
+
+          <rect x="212" y="52" width="168" height="226" rx="8" fill="#0d192e" stroke="rgba(167,139,250,0.4)"/>
+          <text x="296" y="72" text-anchor="middle" fill="#c4b5fd" font-size="11" font-family="var(--mono)">Core 0（通訊/儲存）</text>
+          <rect x="226" y="84" width="140" height="28" rx="5" fill="#1e2240" stroke="#a78bfa"/><text x="296" y="102" text-anchor="middle" fill="#e2e8f0" font-size="10">PeerUart · P4 · 20Hz</text>
+          <rect x="226" y="117" width="140" height="28" rx="5" fill="#1e2240" stroke="#38bdf8"/><text x="296" y="135" text-anchor="middle" fill="#e2e8f0" font-size="10">LoRaTask · P3 · SX1262</text>
+          <rect x="226" y="150" width="140" height="28" rx="5" fill="#1e2240" stroke="#60a5fa"/><text x="296" y="168" text-anchor="middle" fill="#e2e8f0" font-size="10">GnssTask · P3 · UBX</text>
+          <rect x="226" y="183" width="140" height="28" rx="5" fill="#1e2240" stroke="#64748b"/><text x="296" y="201" text-anchor="middle" fill="#e2e8f0" font-size="10">UsbService · P2</text>
+          <rect x="226" y="216" width="140" height="28" rx="5" fill="#1e2240" stroke="#64748b"/><text x="296" y="234" text-anchor="middle" fill="#e2e8f0" font-size="10">SdLogger · P2 (8KB)</text>
+          <rect x="226" y="249" width="140" height="22" rx="5" fill="#1e2240" stroke="#f59e0b"/><text x="296" y="264" text-anchor="middle" fill="#fde68a" font-size="9">EspNowMaint · P1 (ARM 關)</text>
+
+          <!-- Peer Bridge -->
+          <path d="M 366 98 L 514 98" stroke="#a78bfa" stroke-width="2.2" marker-end="url(#arr)" marker-start="url(#arr)"/>
+          <text x="440" y="88" text-anchor="middle" fill="#c4b5fd" font-size="10" font-family="var(--mono)">SN74LVC1G125</text>
+          <text x="440" y="114" text-anchor="middle" fill="#94a3b8" font-size="9">Peer UART 交叉隔離</text>
+
+          <!-- Backup FC -->
+          <rect x="484" y="16" width="380" height="278" rx="12" fill="rgba(167,139,250,0.04)" stroke="rgba(167,139,250,0.35)"/>
+          <text x="500" y="38" fill="#c4b5fd" font-weight="700" font-size="13">Backup FC (U15 ESP32-S3) · WDT 5s</text>
+          <rect x="498" y="52" width="168" height="226" rx="8" fill="#0d192e" stroke="rgba(167,139,250,0.4)"/>
+          <text x="582" y="72" text-anchor="middle" fill="#c4b5fd" font-size="11" font-family="var(--mono)">Core 0（通訊/儲存）</text>
+          <rect x="512" y="84" width="140" height="28" rx="5" fill="#1e2240" stroke="#a78bfa"/><text x="582" y="102" text-anchor="middle" fill="#e2e8f0" font-size="10">PeerUart · P4 · 20Hz</text>
+          <rect x="512" y="122" width="140" height="28" rx="5" fill="#1e2240" stroke="#60a5fa"/><text x="582" y="140" text-anchor="middle" fill="#e2e8f0" font-size="10">GnssTask · P3 (RX-only)</text>
+          <rect x="512" y="160" width="140" height="28" rx="5" fill="#1e2240" stroke="#64748b"/><text x="582" y="178" text-anchor="middle" fill="#e2e8f0" font-size="10">UsbService · P2</text>
+          <rect x="512" y="198" width="140" height="28" rx="5" fill="#1e2240" stroke="#64748b"/><text x="582" y="216" text-anchor="middle" fill="#e2e8f0" font-size="10">SdLogger · P2 (64Q)</text>
+          <rect x="512" y="236" width="140" height="28" rx="5" fill="#1e2240" stroke="#f59e0b"/><text x="582" y="254" text-anchor="middle" fill="#fde68a" font-size="9">EspNowMaint · P1</text>
+
+          <rect x="680" y="52" width="168" height="226" rx="8" fill="#0d192e" stroke="rgba(16,185,129,0.4)"/>
+          <text x="764" y="72" text-anchor="middle" fill="#6ee7b7" font-size="11" font-family="var(--mono)">Core 1（即時控制）</text>
+          <rect x="694" y="88" width="140" height="44" rx="6" fill="#132c45" stroke="#10b981"/><text x="764" y="108" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">ImuAhrs</text><text x="764" y="123" text-anchor="middle" fill="#94a3b8" font-size="10">Prio 5 · 200 Hz</text>
+          <rect x="694" y="144" width="140" height="44" rx="6" fill="#132c45" stroke="#a78bfa"/><text x="764" y="164" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">FlightCtrl</text><text x="764" y="179" text-anchor="middle" fill="#94a3b8" font-size="10">Prio 4 · 50 Hz</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Telemetry v3 固定長度訊框結構（<strong>104 Bytes</strong> · 5 Hz）<span class="pill p-info">點擊區段看說明</span></h2>
+      <div class="pkt-bar" id="pktBar">
+        <div class="pkt-seg s1" data-pkt="hdr"><strong>Header / Len</strong>4 B</div>
+        <div class="pkt-seg s2" data-pkt="id"><strong>Identity / Boot / Seq</strong>~10 B</div>
+        <div class="pkt-seg s3" data-pkt="sens"><strong>Raw + 衍生感測</strong>IMU / Baro / Mag / GNSS / ADC</div>
+        <div class="pkt-seg s4" data-pkt="stat"><strong>State / Authority / Interlock</strong>Flight + Inhibit + Faults</div>
+        <div class="pkt-seg s3" data-pkt="peer"><strong>Peer Summary</strong>16 B 對稱內嵌</div>
+        <div class="pkt-seg s5" data-pkt="crc"><strong>CRC-16</strong>完整性驗證</div>
+      </div>
+      <div id="pktDesc" style="font-size:13px;color:#cbd5e1;padding:10px 12px;background:var(--bg-elev);border-radius:8px;border:1px solid var(--border);">
+        點擊上方訊框區段以檢視內容。LoRa PHY：<code>921.5 MHz</code> / <code>BW 500 kHz</code> / <code>SF8</code> / <code>CR 4/5</code> / <code>22 dBm</code> / <code>TCXO 1.8 V</code>；<code>ground_receiver</code> 採 <strong>fail-closed 閘控半雙工</strong>（僅最近 <code>2000 ms</code> 內收到合法 <code>TEST/SAFE/READY</code> 幀才放行上行 Command v3）。
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 7: CHECKLIST & ISSUES -->
+  <section class="tab-panel" id="tab-checklist">
+    <div class="grid g-2">
+      <div class="card">
+        <h2 style="justify-content:space-between">
+          <span>Bring-Up 與 PCB 驗證清單</span>
+          <span style="display:flex;gap:8px;align-items:center">
+            <span class="pill p-ok" id="chkStat">0 / 0</span>
+            <button class="subbtn" id="chkReset" type="button" style="padding:4px 10px;font-size:12px">重設勾選</button>
+          </span>
+        </h2>
+        <div class="progress"><div id="chkBar"></div></div>
+        <div id="chkList"></div>
+      </div>
+      <div class="card">
+        <h2>關鍵未決項目與 GitHub Issues 追蹤</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>項目 / Issue</th><th>嚴重度</th><th>說明</th></tr></thead>
+            <tbody>
+              <tr><td><strong>#29</strong>（<code>@Jack6Zheng</code>）</td><td><span class="pill p-warn">待回覆</span></td><td>確認 <code>ADR-0010</code>（雙向互監 vs. 單向硬體 Authority Latch）與 <code>ADR-0025</code> Rev2/Rev3 分板規劃</td></tr>
+              <tr><td><code>rocket_payload</code> 圖頁</td><td><span class="pill p-err">27 err</span></td><td>獨立酬載圖頁有 27 個 <code>OVERLAPPIN</code>，待腳位凍結時處理</td></tr>
+              <tr><td><strong>#1 / #2 / #5 / #6 / #7</strong></td><td><span class="pill p-info">追蹤中</span></td><td>板型一致性、回收通道 HIL、LoRa 細節、ARMED 退回流程、阻力傘與遙測門檻</td></tr>
+              <tr><td>採購防呆</td><td><span class="pill p-err">關鍵</span></td><td>鎖定 <strong>22-pin <code>E22-900M22S</code></strong>（勿買 20-pin <code>MM22S</code>）；天線選 <strong>915 MHz</strong>（v1.3 表誤植）</td></tr>
+              <tr><td>正式飛行金鑰</td><td><span class="pill p-err">必做</span></td><td>飛行前必以 NVS 或 <code>FLIGHT_PSK_HEX</code> 替換 <code>kBenchCommandPsk</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+// Tabs (with ARIA + ArrowLeft/ArrowRight keyboard support)
+const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+function activateTab(btn) {
+  tabBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  btn.setAttribute('aria-selected', 'true');
+  document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+}
+tabBtns.forEach((btn, idx) => {
+  btn.addEventListener('click', () => activateTab(btn));
+  btn.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); const n = tabBtns[(idx + 1) % tabBtns.length]; n.focus(); activateTab(n); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); const p = tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length]; p.focus(); activateTab(p); }
+  });
+});
+
+// Overview Inspector
+const sysDetails = {
+  'sys-power': { title: 'power_Rev2（三電池域電源板）', meta: '102 元件 · 60 網路 · DRC 0 error / 0 fatalError', items: [
+    'M_Power (2S)：CN1 → BQ25887RGER (PSEL=GND, TS→BQ_REGN, R7=33Ω 1W) → TPS62133 → 5V_MAIN → SGM2212 → 3V3。',
+    'B_Power (1S)：U10 → MCP73831 (R10=4.7k, ~213 mA) + BQ29700 → TPS63020 (L1=1.5µH, VINA=C42) → 5V_BACKUP。',
+    'CAM_Power (1S)：U1 → MCP73831 (R24=4.7k) + BQ29700 → TPS63020 (L2=1.5µH, VINA=C43) → 5V_CAM。',
+    'J_VBAT_SENSE：BAT_2S+ 經 R26=1 kΩ 輸出至 main:CN4；J_BQI2C 定調為純台架除錯座。'
+  ]},
+  'sys-main': { title: 'main_Rev2 — Main Flight Computer (U1)', meta: '211 元件 · 144 網路 · DRC 0 error / 0 fatalError', items: [
+    'ESP32-S3-WROOM-1-N16R2；Core 1 鎖 200 Hz IMU 與 50 Hz FlightCtrl；Core 0 處理 LoRa/GNSS/SD/Peer。',
+    'I2C_A：ICM-42688-P (0x69)、BMP580 (0x46)、DS3231MZ (0x68, CR2032)、LIS3MDLTR (0x1C)。',
+    'ADC_IN (GPIO1)：來自 power:J_VBAT_SENSE → R13=33k / R18=15k，kBatteryDividerScale = 3.2667f。',
+    '已補齊 U11/U26 USBLC6-2SC6 USB ESD、U29–U31 SN74LVC1G125 隔離、C5→VCC_5V、R84 下拉 PWM_M。'
+  ]},
+  'sys-backup': { title: 'main_Rev2 — Backup Flight Computer (U15)', meta: '共用 PCB（ADR-0025 差異列 Issue #29 追蹤）', items: [
+    '獨立 VCC_5V_B / VCC_3V3_B / SEN_3V3_B 電源域，搭載 ICM-42688-P (0x68) 與 BMP580 (0x46)。',
+    'Peer UART 經 U29/U30 SN74LVC1G125 隔離（單邊斷電目標 ≈ 0 mA 倒灌）。',
+    'GNSS 透過 U31 緩衝 + R75 1 kΩ 唯讀共享（RX=48, TX=-1），具備 GNSS-Optional 能力。',
+    '僅在飛行中 Main confirmed failure / sustained stale ≥ 1000 ms 時單向接管開減速傘。'
+  ]},
+  'sys-cammos': { title: 'Cam&Mos_Rev2（High-Side 回收＋雙相機）', meta: '36 元件 · 24 網路 · DRC 0 error / 0 fatalError', items: [
+    '已改 High-Side 切換：Q1/Q3 AOD4185 P-MOS + Q5/Q6 L8050 NPN 驅動；J3/J1.2 與 CN1/CN3.1 永久接地。',
+    '已新增雙獨立實體 Arming Key 斷開座 J_ARM_M / J_ARM_B（XT30PW-M C431092），SAFE 時實體斷能。',
+    '已補 D1/D2 B340A-13-F 續流、R8/R10 330 Ω PWM 串阻、R11/R12 1 kΩ CAM 同步、D3 SMBJ5.0A TVS。',
+    '雙路 Gate/Drain 舊跨接短路已於 12/31 清除並驗證分離。'
+  ]},
+  'sys-grx': { title: 'Ground_Terminal_Rev2（地面收發端）', meta: '10 元件 · 12 網路 · DRC 0 error / 0 fatalError', items: [
+    'ESP32-S3 SuperMini + 22-pin E22-900M22S (SX1262, 921.5 MHz / 500 kHz / SF8)。',
+    'fail-closed 閘控半雙工：預設純 RX，僅最近 2000 ms 收到合法 TEST/SAFE/READY 幀才放行上行。',
+    '待實測：SuperMini 板載 LDO 在 22 dBm TX 下之壓降與溫升、p1..p9 絲印核對。'
+  ]},
+  'sys-gs': { title: 'PyQt5 雙機地面站', meta: 'apps/ground_station · Python + Protocol v3', items: [
+    '支援 Telemetry v3 (104 B, 5 Hz) 與歷史 v2 (64 B) 解碼及 raw .bin / CSV 錄製。',
+    'Command v3：Challenge-Response / HMAC-SHA256 MAC64 / Dual Acceptance（雙飛控確認）。',
+    '預設處於 downlink-only 模式，避免誤發指令。'
+  ]},
+  'sys-payload': { title: 'Additional Mission Payload（尾翼振動酬載）', meta: 'ADR-0030 · 完全隔離零 RF', items: [
+    '錐形 POF 光纖消逝波強度調變（非 FBG）量測尾翼振動（50 Hz / 4 kHz + 32 KB 預觸發 + CRC-32）。',
+    '獨立 1S2P 18650 電池與 microSD，開機呼叫 btStop()，與航電零電源線／零資料線連接。',
+    '注意：rocket_payload 獨立圖頁目前尚有 27 個 OVERLAPPIN 待凍結處理。'
+  ]},
+  'sys-tracker': { title: 'Official GPS Tracker（公版定位器）', meta: '附件 18 · LRR-F02 強制設備', items: [
+    'Meshtastic / LoRa 923.75–924 MHz（中心 923.875 MHz），每 5 秒回報位置。',
+    '獨立電源、不與航電控制耦合、不進入 Telemetry v3；發射前須完成 Tracker Ground Verification Record。'
+  ]},
+  'sys-fuse': { title: '主傘獨立熔斷板（回收組負責）', meta: '不在飛控 PCB 控制鏈內', items: [
+    '主傘於 300 m AGL（規範 150–450 m AGL）由獨立熔斷板開啟。',
+    '飛控對主傘條件僅做遙測觀測（main_observation_satisfied），不直接點火或控制主傘。'
+  ]}
+};
+document.querySelectorAll('#tab-overview .node').forEach(n => {
+  n.setAttribute('tabindex', '0');
+  n.setAttribute('role', 'button');
+  const selectNode = () => {
+    document.querySelectorAll('#tab-overview .node').forEach(x => x.classList.remove('selected'));
+    n.classList.add('selected');
+    const d = sysDetails[n.dataset.detail];
+    if (!d) return;
+    document.getElementById('sysInspector').innerHTML =
+      `<h3>${d.title}</h3><div class="meta">${d.meta}</div><ul>${d.items.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+  };
+  n.addEventListener('click', selectNode);
+  n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectNode(); } });
+});
+
+// Timeline
+const milestones = [
+  { date: '2026-12-14', title: '初審入圍公布', w: 'MDR 5%', desc: '已完成 MDR 送審並通過初審；TASA 官方更新後續審查與決賽時程。' },
+  { date: '2027-01-21 ~ 01-31', title: 'PDR 報告收件', w: '權重 10%', desc: '可搜尋 PDF ≤ 40 頁（內部補件 01-07／定稿 01-14）。' },
+  { date: '2027-03-01', title: '複審入圍與成員凍結', w: '至多 10 組', desc: '同日起至 03-08 繳交報名費；成員名單凍結。' },
+  { date: '2027-04-17 ~ 05-05', title: 'CDR 報告收件', w: '權重 15%', desc: '可搜尋 PDF ≤ 60 頁，須涵蓋最終構型分析與驗證規劃。' },
+  { date: '2027-05-09 (暫定)', title: '實體審查與安全集訓', w: '初級執照', desc: '實體火箭檢視、安全作業訓練與初級火箭發射執照測驗（40 題／30 分鐘／≥35 題）。' },
+  { date: '2027-06-14 ~ 06-30', title: 'FRR 報告收件', w: '權重 10%', desc: '本文 ≤ 20 頁差異報告 + ≤ 5 分鐘驗證影片。' },
+  { date: '2027-07-23 ~ 07-25', title: '決賽飛行', w: '60% (飛行45%)', desc: '備援日一暫定 2027-07-30 – 08-01；含海報 10%、成熟度 5%、飛行 45%。' }
+];
+const tlEl = document.getElementById('timeline');
+const tlDet = document.getElementById('tlDetail');
+milestones.forEach((m, i) => {
+  const el = document.createElement('div');
+  el.className = 'tl-item' + (i === 1 ? ' active' : '');
+  el.innerHTML = `<div class="tl-date">${m.date}</div><div class="tl-title">${m.title}</div><div class="tl-w">${m.w}</div>`;
+  el.addEventListener('click', () => {
+    tlEl.querySelectorAll('.tl-item').forEach(x => x.classList.remove('active'));
+    el.classList.add('active');
+    tlDet.innerHTML = `<strong>${m.date} · ${m.title}（${m.w}）</strong>：${m.desc}`;
+  });
+  tlEl.appendChild(el);
+});
+tlDet.innerHTML = `<strong>${milestones[1].date} · ${milestones[1].title}（${milestones[1].w}）</strong>：${milestones[1].desc}`;
+
+// Power Topology SVGs
+const pwrSvgs = {
+  all: {
+    note: '三組電池域於 power_Rev2 各自充電與保護；回收 2S 電池直進 Cam&Mos_Rev2 經 J_ARM_M/B 實體斷開座再進 High-Side AOD4185。',
+    svg: `<svg viewBox="0 0 860 300" width="860" height="300">
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/></marker></defs>
+      <rect x="20" y="30" width="150" height="44" rx="8" fill="#172544" stroke="#f59e0b"/><text x="95" y="56" text-anchor="middle" fill="#fde68a" font-size="12">2S Li-ion (6-8.4V)</text>
+      <rect x="20" y="96" width="150" height="44" rx="8" fill="#172544" stroke="#a78bfa"/><text x="95" y="122" text-anchor="middle" fill="#ddd6fe" font-size="12">1S 備援 (3-4.2V)</text>
+      <rect x="20" y="162" width="150" height="44" rx="8" fill="#172544" stroke="#10b981"/><text x="95" y="188" text-anchor="middle" fill="#a7f3d0" font-size="12">1S 相機 (3-4.2V)</text>
+      <rect x="20" y="228" width="150" height="44" rx="8" fill="#172544" stroke="#f43f5e"/><text x="95" y="254" text-anchor="middle" fill="#fecdd3" font-size="12">回收 2S ×2 (獨立)</text>
+
+      <rect x="240" y="25" width="210" height="54" rx="8" fill="#0f233f" stroke="#38bdf8"/><text x="345" y="49" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">M_Power: BQ25887 + TPS62133</text><text x="345" y="67" text-anchor="middle" fill="#94a3b8" font-size="10">5V_MAIN (U6) · R26 1k → J_VBAT_SENSE</text>
+      <rect x="240" y="91" width="210" height="54" rx="8" fill="#1a1f3c" stroke="#a78bfa"/><text x="345" y="115" text-anchor="middle" fill="#ede9fe" font-size="12" font-weight="700">B_Power: MCP73831 + TPS63020</text><text x="345" y="133" text-anchor="middle" fill="#94a3b8" font-size="10">BQ29700 保護 · 5V_BACKUP (U12)</text>
+      <rect x="240" y="157" width="210" height="54" rx="8" fill="#10272a" stroke="#10b981"/><text x="345" y="181" text-anchor="middle" fill="#a7f3d0" font-size="12" font-weight="700">CAM_Power: MCP73831 + TPS63020</text><text x="345" y="199" text-anchor="middle" fill="#94a3b8" font-size="10">BQ29700 保護 · 5V_CAM (U15)</text>
+      <rect x="240" y="223" width="210" height="54" rx="8" fill="#2a1622" stroke="#f43f5e"/><text x="345" y="247" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">J_ARM_M / J_ARM_B (XT30)</text><text x="345" y="265" text-anchor="middle" fill="#fda4af" font-size="10">SAFE 實體切斷回收能量</text>
+
+      <rect x="540" y="25" width="290" height="54" rx="8" fill="#0d1b32" stroke="#38bdf8"/><text x="685" y="49" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">main_Rev2 Main 域 (M_PWR1 + USB1)</text><text x="685" y="67" text-anchor="middle" fill="#94a3b8" font-size="10">VCC_5V → 3V3 / SEN_3V3 / TPS7A2033 GPS</text>
+      <rect x="540" y="91" width="290" height="54" rx="8" fill="#141a32" stroke="#a78bfa"/><text x="685" y="115" text-anchor="middle" fill="#ede9fe" font-size="12" font-weight="700">main_Rev2 Backup 域 (B_PWR1 + USB2)</text><text x="685" y="133" text-anchor="middle" fill="#94a3b8" font-size="10">VCC_5V_B → VCC_3V3_B → SEN_3V3_B</text>
+      <rect x="540" y="157" width="290" height="54" rx="8" fill="#0e2226" stroke="#10b981"/><text x="685" y="181" text-anchor="middle" fill="#a7f3d0" font-size="12" font-weight="700">Cam&amp;Mos: ESP32-CAM ×2 + SMBJ5.0A</text><text x="685" y="199" text-anchor="middle" fill="#94a3b8" font-size="10">OV5640 分段錄影 + CAM_1/2 同步</text>
+      <rect x="540" y="223" width="290" height="54" rx="8" fill="#23121b" stroke="#f43f5e"/><text x="685" y="247" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">AOD4185 High-Side → MR30 伺服</text><text x="685" y="265" text-anchor="middle" fill="#fda4af" font-size="10">B340A-13-F 續流 · 330Ω PWM 保護</text>
+
+      <line x1="170" y1="52" x2="240" y2="52" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="170" y1="118" x2="240" y2="118" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="170" y1="184" x2="240" y2="184" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="170" y1="250" x2="240" y2="250" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="450" y1="52" x2="540" y2="52" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="450" y1="118" x2="540" y2="118" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="450" y1="184" x2="540" y2="184" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="450" y1="250" x2="540" y2="250" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
+    </svg>`
+  },
+  power: {
+    note: 'power_Rev2：USB1 經 F1 (1812L260 2.6 A) 與 U2 (SMBJ5.0A) 進入 USB_5V；MCP73831 無 Power-Path，須離線充電避免系統負載造成永不截止。',
+    svg: `<svg viewBox="0 0 860 270" width="860" height="270">
+      <defs><marker id="pb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker></defs>
+      <rect x="20" y="100" width="120" height="58" rx="8" fill="#172544" stroke="#38bdf8"/><text x="80" y="126" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">USB1 (USB-C)</text><text x="80" y="144" text-anchor="middle" fill="#94a3b8" font-size="10">F1 2.6A + U2 TVS</text>
+      <rect x="190" y="18" width="640" height="72" rx="10" fill="rgba(56,189,248,0.05)" stroke="#38bdf8"/><text x="206" y="38" fill="#7dd3fc" font-size="11" font-family="var(--mono)">M_Power: U5 BQ25887RGER (PSEL=GND, TS→BQ_REGN, R7=33Ω 1W, PG#/INT# TP)</text>
+      <text x="206" y="60" fill="#e2e8f0" font-size="12">BAT_2S+ (CN1) → U3 TPS62133 (U4 2.2µH) → 5V_MAIN (U6) → U8 SGM2212-3.3 → 3V3</text>
+      <text x="206" y="78" fill="#fde68a" font-size="11">BAT_2S+ → R26 (1 kΩ) → J_VBAT_SENSE（至 main:CN4）</text>
+
+      <rect x="190" y="102" width="640" height="68" rx="10" fill="rgba(167,139,250,0.05)" stroke="#a78bfa"/><text x="206" y="122" fill="#c4b5fd" font-size="11" font-family="var(--mono)">B_Power: U9 MCP73831 (R10=4.7k, ~213mA) + U13 BQ29700 + Q1/Q2 CSD16406Q3</text>
+      <text x="206" y="146" fill="#e2e8f0" font-size="12">BAT_1S+ (U10) → U11 TPS63020 (L1=1.5µH, VINA=C42 100nF) → 5V_BACKUP (U12)</text>
+
+      <rect x="190" y="182" width="640" height="68" rx="10" fill="rgba(16,185,129,0.05)" stroke="#10b981"/><text x="206" y="202" fill="#6ee7b7" font-size="11" font-family="var(--mono)">CAM_Power: U17 MCP73831 (R24=4.7k, ~213mA) + U16 BQ29700 + Q3/Q4 CSD16406Q3</text>
+      <text x="206" y="226" fill="#e2e8f0" font-size="12">BAT_1S+_CAM (U1) → U14 TPS63020 (L2=1.5µH, VINA=C43 100nF) → 5V_CAM (U15)</text>
+
+      <path d="M 140 120 L 165 120 L 165 54 L 190 54" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#pb)"/>
+      <line x1="140" y1="132" x2="190" y2="132" stroke="#a78bfa" stroke-width="2" marker-end="url(#pb)"/>
+      <path d="M 140 144 L 165 144 L 165 216 L 190 216" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#pb)"/>
+    </svg>`
+  },
+  main: {
+    note: 'main_Rev2：Main 與 Backup 完全獨立 5 V / 3.3 V / 感測器磁珠域；U3/U16 SGM2212-3.3 輸出電容均壓在 1–10 µF 穩定區間（8.41 µF / 7.90 µF）。',
+    svg: `<svg viewBox="0 0 860 270" width="860" height="270">
+      <rect x="20" y="18" width="820" height="145" rx="10" fill="rgba(56,189,248,0.04)" stroke="#38bdf8"/>
+      <text x="36" y="38" fill="#7dd3fc" font-weight="700" font-size="12">Main 域：M_PWR1 (D8) + USB1 (D2) → VCC_5V (+ C5 100 µF)</text>
+      <rect x="36" y="54" width="180" height="44" rx="7" fill="#132c45" stroke="#38bdf8"/><text x="126" y="74" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="700">U3 SGM2212-3.3</text><text x="126" y="89" text-anchor="middle" fill="#94a3b8" font-size="10">VCC_3V3 (U1/U25/U23/U8/U30)</text>
+      <rect x="234" y="54" width="180" height="44" rx="7" fill="#132c45" stroke="#10b981"/><text x="324" y="74" text-anchor="middle" fill="#a7f3d0" font-size="11" font-weight="700">L3 BLM18KG → SEN_3V3</text><text x="324" y="89" text-anchor="middle" fill="#94a3b8" font-size="10">U5 ICM42688 / U7 / U9</text>
+      <rect x="432" y="54" width="210" height="44" rx="7" fill="#132c45" stroke="#f59e0b"/><text x="537" y="74" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="700">L5 → U24 TPS7A2033 → L6 → L2</text><text x="537" y="89" text-anchor="middle" fill="#94a3b8" font-size="10">GPS_VDD_FILT (C63+C64) → U4</text>
+      <rect x="660" y="54" width="164" height="44" rx="7" fill="#132c45" stroke="#64748b"/><text x="742" y="74" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">U10 CR2032 座</text><text x="742" y="89" text-anchor="middle" fill="#94a3b8" font-size="10">DS3231MZ VBAT</text>
+      <text x="36" y="132" fill="#cbd5e1" font-size="11">ADC 分壓：CN4 → R13 (33 kΩ) / R18 (15 kΩ) → U1.39 ADC_IN（含 power:R26 總倍率 3.2667×） · USB1 經 U11 USBLC6-2SC6</text>
+
+      <rect x="20" y="178" width="820" height="76" rx="10" fill="rgba(167,139,250,0.04)" stroke="#a78bfa"/>
+      <text x="36" y="200" fill="#c4b5fd" font-weight="700" font-size="12">Backup 域：B_PWR1 (D7) + USB2 (D6) → VCC_5V_B</text>
+      <text x="36" y="226" fill="#e2e8f0" font-size="12">U16 SGM2212-3.3 → VCC_3V3_B（U15 ESP32-S3, U14 CP2102N, U29 &amp; U31 SN74LVC1G125） → L4 → SEN_3V3_B（U18, U22） · USB2 經 U26 USBLC6-2SC6</text>
+    </svg>`
+  },
+  cammos: {
+    note: 'Cam&Mos_Rev2：Main 與 Backup 各自獨立 2S 電池、獨立實體 Arming Key (J_ARM_M/B) 與獨立 High-Side AOD4185 P-MOSFET。',
+    svg: `<svg viewBox="0 0 860 220" width="860" height="220">
+      <rect x="20" y="20" width="820" height="58" rx="8" fill="rgba(56,189,248,0.05)" stroke="#38bdf8"/><text x="38" y="54" fill="#e0f2fe" font-size="13"><strong>Main 回收：</strong>CN1 (XT30) → VIN_RAW_M → <strong>J_ARM_M</strong> → VIN+_M → Q1 AOD4185 (Q5 驅動) → VOUT+_M → J3.1 MR30 (+ D1 B340A 續流)</text>
+      <rect x="20" y="90" width="820" height="58" rx="8" fill="rgba(167,139,250,0.05)" stroke="#a78bfa"/><text x="38" y="124" fill="#ede9fe" font-size="13"><strong>Backup 回收：</strong>CN3 (XT30) → VIN_RAW_B → <strong>J_ARM_B</strong> → VIN+_B → Q3 AOD4185 (Q6 驅動) → VOUT+_B → J1.1 MR30 (+ D2 B340A 續流)</text>
+      <rect x="20" y="160" width="820" height="44" rx="8" fill="rgba(16,185,129,0.05)" stroke="#10b981"/><text x="38" y="187" fill="#a7f3d0" font-size="13"><strong>相機域：</strong>U15 (5V_CAM) → D3 SMBJ5.0A TVS → U1 &amp; U2 ESP32-CAM ×2（CAM_1/2 各串 1 kΩ）</text>
+    </svg>`
+  },
+  ground: {
+    note: 'Ground_Terminal_Rev2：USB 供電至 SuperMini 板載 LDO，再供應 E22-900M22S；22 dBm 連續 TX 建議實測 3V3 壓降與溫度。',
+    svg: `<svg viewBox="0 0 860 120" width="860" height="120">
+      <rect x="80" y="28" width="240" height="62" rx="10" fill="#132c45" stroke="#38bdf8"/><text x="200" y="56" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="700">U1 ESP32-S3 SuperMini</text><text x="200" y="75" text-anchor="middle" fill="#94a3b8" font-size="11">USB 5 V → 3V3</text>
+      <rect x="440" y="28" width="320" height="62" rx="10" fill="#172544" stroke="#10b981"/><text x="600" y="56" text-anchor="middle" fill="#a7f3d0" font-size="13" font-weight="700">U2 E22-900M22S (22 dBm)</text><text x="600" y="75" text-anchor="middle" fill="#94a3b8" font-size="11">VCC_3V3 + C1(10u) C2(1u) C3(100n) C4(10n) C5(100u)</text>
+      <line x1="320" y1="59" x2="440" y2="59" stroke="#38bdf8" stroke-width="2.5"/>
+    </svg>`
+  }
+};
+function renderPwr(key) {
+  document.getElementById('powerSvgWrap').innerHTML = pwrSvgs[key].svg;
+  document.getElementById('powerNote').textContent = pwrSvgs[key].note;
+}
+renderPwr('all');
+document.querySelectorAll('#powerTabs .subbtn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#powerTabs .subbtn').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    renderPwr(b.dataset.pwr);
+  });
+});
+
+// IC Table Data
+const icData = [
+  ['ESP32-S3-WROOM-1-N16R2','C2913205','main:U1, U15','16 MB Flash / 2 MB QSPI PSRAM；3.3 V ≥ 0.5 A；EN=10k+1µF','ok'],
+  ['E22-900M22S (SX1262)','C411293','main:U2 / Ground_Terminal:U2','22-pin (20×14 mm)；VCC max 3.7 V；TX 119 mA (建議 ≥155 mA)','ok'],
+  ['CP2102N-A02-GQFN28R','C964632','main:U14, U25','USB-UART；VBUS 分壓 22.1k/47.5k；100 nF 偵測電容','ok'],
+  ['MCP23017-E/SS','C506653','main:U23','I2C_EXT 0x20；GPIO 擴充（CAM/INT/GPS_RST）','ok'],
+  ['MAX-M10S-00B','C4153167','main:U4','u-blox M10；GPS_VDD_FILT (C63+C64)；R8 1206 10 Ω','ok'],
+  ['ICM-42688-P','C1850418','main:U5 (0x69), U18 (0x68)','6 軸 IMU；U5.9/U18.9 已接地','ok'],
+  ['BMP580','C22391138','main:U7, U22','氣壓計 0x46；低雜訊高度估測','ok'],
+  ['DS3231MZ+TRL','C107410','main:U8','RTC 0x68；U10 CR2032 座；SQW R79 10k 上拉','ok'],
+  ['LIS3MDLTR','C478483','main:U9','3 軸磁力計 0x1C','ok'],
+  ['SN74LVC1G125DBVR','C23654','main:U29, U30, U31','Ioff 隔離緩衝器（TX/RX/GPS_TX_B）','ok'],
+  ['USBLC6-2SC6','C7519','main:U11, U26','USB ESD ≤3.5 pF；1↔6 D+、3↔4 D-、2=GND、5=VBUS','ok'],
+  ['AO3400A','C5379092','main:Q6','GPS_PPS 緩衝驅動 LED2（R78 1 MΩ 下拉）','ok'],
+  ['BQ25887RGER','C2761614','power:U5','2S 平衡充電；PSEL=GND, TS→BQ_REGN, R7=33Ω 1W, PG#/INT# TP','warn'],
+  ['BQ29700DSER','C183096','power:U13, U16','1S 電池保護（配 CSD16406Q3，3.0V OCD 待測）','warn'],
+  ['MCP73831T-2ACI/OT','C424093','power:U9, U17','1S 線性充電（R10/R24=4.7k → ~213 mA；無 Power-Path）','warn'],
+  ['TPS62133RGTR','C73973','power:U3','2S → 5V_MAIN 降壓（U4 2.2 µH）','ok'],
+  ['TPS63020DSJR','C15483','power:U11, U14','1S 升降壓 5 V（L1/L2=1.5 µH, VINA=C42/C43 100 nF）','ok'],
+  ['SGM2212-3.3XKC3G/TR','C3294699','main:U3, U16 / power:U8','3.3 V LDO；COUT 須介於 1–10 µF（已控 8.41/7.90 µF）','ok'],
+  ['TPS7A2033PDBVR','C2862740','main:U24','低雜訊 3.3 V LDO 專供 GNSS','ok'],
+  ['AOD4185','C400894','Cam&Mos:Q1, Q3','High-Side P-MOSFET（由 L8050 驅動）','ok'],
+  ['L8050QLT1G','C49581','Cam&Mos:Q5, Q6 / main:Q1,2,4,5','SOT-23 NPN 前級／自動下載','ok'],
+  ['B340A-13-F','C85098','Cam&Mos:D1, D2','SMA 蕭特基續流二極體','ok'],
+  ['SMBJ5.0A R5G','C484018','power:U2 / Cam&Mos:D3','SMB TVS 保護','ok'],
+  ['1812L260/16MR','C207075','power:F1','16 V / 2.6 A PPTC 自復保險絲','ok'],
+  ['XT30PW-M','C431092','Cam&Mos:CN1, CN3, J_ARM_M/B','高電流電池與實體 Arming Key 座','ok'],
+  ['ESP32-CAM / SuperMini','—','Cam&Mos:U1,2 / Ground:U1','無原廠 PDF，須留存批次照片與 LDO 型號','warn'],
+];
+let curBoard = 'all';
+function renderIc() {
+  const q = document.getElementById('globalSearch').value.trim().toLowerCase();
+  const rows = icData.filter(r => (curBoard === 'all' || r[2].includes(curBoard)) && (!q || r.join(' ').toLowerCase().includes(q)));
+  document.getElementById('icBody').innerHTML = rows.length
+    ? rows.map(r => `<tr><td><strong><code>${r[0]}</code></strong></td><td><code>${r[1]}</code></td><td>${r[2]}</td><td>${r[3]}</td><td><span class="pill ${r[4]==='ok'?'p-ok':'p-warn'}">${r[4]==='ok'?'原理圖就緒':'待實測/缺PDF'}</span></td></tr>`).join('')
+    : `<tr><td colspan="5" class="empty-state">找不到符合篩選條件的元件，請清除搜尋關鍵字或切換「全部板別」。</td></tr>`;
+  document.getElementById('icCount').textContent = `顯示 ${rows.length} / ${icData.length} 筆`;
+}
+renderIc();
+document.querySelectorAll('[data-board]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-board]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    curBoard = b.dataset.board;
+    renderIc();
+  });
+});
+
+// Global search filters IC + competition table
+document.getElementById('globalSearch').addEventListener('input', () => {
+  renderIc();
+  const q = document.getElementById('globalSearch').value.trim().toLowerCase();
+  document.querySelectorAll('.searchable-table tbody tr').forEach(tr => {
+    tr.style.display = (!q || tr.innerText.toLowerCase().includes(q)) ? '' : 'none';
+  });
+});
+
+// State Machine Simulator
+let sim = { role: 'Main', state: 'kSafe', auth: 'kMainPrimary', ch: 'kInhibited', confirmed: false, critLatched: false, takeover: false };
+const logEl = document.getElementById('simLog');
+function addLog(msg) {
+  const line = document.createElement('div');
+  line.textContent = `[${sim.role}] ${msg}`;
+  logEl.prepend(line);
+}
+function renderSim() {
+  document.getElementById('simStateBadge').textContent = sim.state;
+  document.getElementById('simAuthBadge').textContent = sim.auth;
+  document.getElementById('simChBadge').textContent = sim.ch;
+  document.querySelectorAll('#fsmSvg g[id^="st-"]').forEach(g => g.classList.remove('selected'));
+  const act = document.getElementById('st-' + sim.state);
+  if (act) act.classList.add('selected');
+
+  const ctrl = document.getElementById('simControls');
+  const btns = [];
+  if (sim.state === 'kSafe') {
+    btns.push(['拔除 SAFE 插銷 (HIGH) → kReady', 'primary', () => { sim.state = 'kReady'; addLog('kSafe → kReady (追蹤地面氣壓)'); }]);
+    btns.push(['啟動 Ground Test → kTest', '', () => { sim.state = 'kTest'; addLog('kSafe → kTest'); }]);
+    btns.push(['fatal_fault → kAbort', 'danger', () => { sim.state = 'kAbort'; addLog('kSafe → kAbort'); }]);
+  } else if (sim.state === 'kTest') {
+    btns.push(['結束測試 → kSafe', '', () => { sim.state = 'kSafe'; addLog('kTest → kSafe'); }]);
+  } else if (sim.state === 'kReady') {
+    btns.push(['授權 ARM (Dual Accept) → kArmed', 'primary', () => { sim.state = 'kArmed'; sim.ch = 'kAvailable'; addLog('kReady → kArmed (Interlock 解除候命)'); }]);
+    btns.push(['插回 SAFE 插銷 → kSafe', '', () => { sim.state = 'kSafe'; sim.ch = 'kInhibited'; addLog('kReady → kSafe'); }]);
+    btns.push(['fatal_fault → kAbort', 'danger', () => { sim.state = 'kAbort'; sim.ch = 'kInhibited'; addLog('kReady → kAbort'); }]);
+  } else if (sim.state === 'kArmed') {
+    btns.push(['偵測起飛 (>3g/100ms) → kAscent', 'primary', () => { sim.state = 'kAscent'; sim.confirmed = false; addLog('kArmed → kAscent (尚未確認 40m)'); }]);
+    btns.push(['Disarm → kReady', '', () => { sim.state = 'kReady'; sim.ch = 'kInhibited'; addLog('kArmed → kReady'); }]);
+    btns.push(['fatal_fault → kAbort', 'danger', () => { sim.state = 'kAbort'; sim.ch = 'kInhibited'; addLog('kArmed → kAbort'); }]);
+  } else if (sim.state === 'kAscent') {
+    if (!sim.confirmed) {
+      btns.push(['確認起飛 (≥40m 累計 5s)', 'primary', () => { sim.confirmed = true; addLog('liftoff_confirmed_ = true'); }]);
+      btns.push(['未達 40m/12s → 誤觸退回 kReady', '', () => { sim.state = 'kReady'; sim.ch = 'kInhibited'; addLog('防誤觸：kAscent → kReady'); }]);
+    } else {
+      btns.push(['通過頂點 (vz < -0.5 m/s) → kApogee', 'primary', () => { sim.state = 'kApogee'; sim.critLatched = true; addLog('kAscent → kApogee (drogue_criteria_latched)'); }]);
+    }
+    if (sim.role === 'Backup' && !sim.takeover) {
+      btns.push(['模擬 Main 失效/stale ≥1s → BackupTakeover', 'danger', () => { sim.takeover = true; sim.auth = 'kBackupTakeover'; addLog('takeover_latched_ = true (單向鎖死)'); }]);
+    }
+  } else if (sim.state === 'kApogee') {
+    if (sim.role === 'Main' || sim.takeover) {
+      btns.push(['發出 drogue_request → kDescent (開減速傘)', 'primary', () => { sim.state = 'kDescent'; sim.ch = 'kCommandExecuted (1s cutoff→kLockedOut)'; addLog('drogue_request 觸發 CO2 通道 → kDescent'); }]);
+    } else {
+      btns.push(['模擬 Main 失效/stale ≥1s → BackupTakeover', 'danger', () => { sim.takeover = true; sim.auth = 'kBackupTakeover'; addLog('Backup 取得 kBackupTakeover，下一 tick 可立即開傘！'); }]);
+    }
+  } else if (sim.state === 'kDescent') {
+    btns.push(['著陸 / 落海 → kLanded', 'primary', () => { sim.state = 'kLanded'; sim.ch = 'kLockedOut'; addLog('kDescent → kLanded (終態)'); }]);
+  }
+  btns.push(['重置模擬', '', () => {
+    sim.state = 'kSafe'; sim.confirmed = false; sim.critLatched = false; sim.takeover = false;
+    sim.auth = sim.role === 'Main' ? 'kMainPrimary' : 'kBackupCo2Standby';
+    sim.ch = 'kInhibited'; addLog('模擬已重置');
+  }]);
+  ctrl.innerHTML = '';
+  btns.forEach(([label, cls, fn]) => {
+    const b = document.createElement('button');
+    b.className = 'sim-btn ' + cls;
+    b.textContent = label;
+    b.onclick = () => { fn(); renderSim(); };
+    ctrl.appendChild(b);
+  });
+}
+document.getElementById('roleMain').onclick = () => {
+  sim.role = 'Main'; sim.takeover = false; sim.auth = 'kMainPrimary';
+  document.getElementById('roleMain').classList.add('active');
+  document.getElementById('roleBackup').classList.remove('active');
+  addLog('切換為 Main FC (U1)'); renderSim();
+};
+document.getElementById('roleBackup').onclick = () => {
+  sim.role = 'Backup'; sim.auth = sim.takeover ? 'kBackupTakeover' : 'kBackupCo2Standby';
+  document.getElementById('roleBackup').classList.add('active');
+  document.getElementById('roleMain').classList.remove('active');
+  addLog('切換為 Backup FC (U15)'); renderSim();
+};
+addLog('模擬器就緒（目前為 Main FC / kSafe）');
+renderSim();
+
+// Packet inspector
+const pktInfo = {
+  hdr: 'Header / Length（4 B）：同步字元與固定 total_length = 104 Bytes。',
+  id: 'Identity / Boot / Sequence：識別 Main / Backup 身分、Boot Session ID 與遞增序號，防重放與斷線判斷。',
+  sens: 'Raw + 衍生感測：最新一筆 IMU、氣壓高度/垂直速度、磁力計、GNSS、電池電壓 (battery_mv) 與時間戳/有效性旗標。',
+  stat: 'State / Authority / Interlock：FlightState、AuthorityState、ChannelState、Inhibit 位元與 Fault Flags、Config/GNSS Attestation。',
+  peer: 'Peer Summary（16 B）：對稱內嵌另一顆飛控的狀態摘要（boot_id、seq、cfg_match、stale、faults），單靠任一機下行即可判斷雙機一致性。',
+  crc: 'CRC-16：校驗整包 104 B 完整性；損毀訊框一律丟棄。'
+};
+document.querySelectorAll('.pkt-seg').forEach(seg => {
+  seg.addEventListener('click', () => {
+    document.getElementById('pktDesc').textContent = pktInfo[seg.dataset.pkt];
+  });
+});
+
+// Interactive Checklist (persisted in localStorage)
+const chkItems = [
+  '4 塊 Rev2 板在 EasyEDA 執行「從原理圖更新 PCB」並手動擺放/重拉異動元件與網路',
+  'Cam&Mos：核對 J_ARM_M/B 高電流銅寬（參考 CN1/CN3）與標籤間距，確認 D1/D2 靠 J3/J1',
+  'power：整理 R28 位置至 M_Power 框內，未上電檢查各電源軌對地短路與二極體極性',
+  'main：目視複核 R84 (PWM_M 下拉) 與 U11/U26 (USBLC6-2SC6) PCB 差分走線',
+  '確認 ESP32-S3 U1 IO3 的 eFuse EFUSE_STRAP_JTAG_SEL = 0',
+  'power 台架：量測 BQ_REGN (~4.8 V)、TS 節點 (45–68% V_REGN)、R7 平衡溫升與 BQ25887 I²C 位址 (0x6A/0x6B)',
+  'power 台架：確認 MCP73831 離線充電溫升 (Tj < 125°C) 與 3.0 V 脈衝負載下 BQ29700 不誤跳',
+  'main 台架：萬用表校正 J_VBAT_SENSE → CN4 分壓精度（理論 3.2667×）且確認 CN4 < 10 V',
+  'main 台架：單邊斷電量測 TX / RX / GPS_TX_B 倒灌電流（目標 ≈ 0 mA）',
+  'main 台架：LoRa 22 dBm 連續 TX 下量測 MAX-M10S C/N0 退化（評估是否需外加 SAW filter）',
+  'main 台架：實測 USB-C (USB1/USB2) 正反插枚舉穩定度與 D2/D8 溫升',
+  'Ground_Terminal：核對 SuperMini p1..p9 絲印與 22 dBm TX 下 3V3 壓降/LDO 溫度',
+  '採購確認：鎖定 22-pin E22-900M22S (C411293) 與 915 MHz 天線，留存 ESP32-CAM/SuperMini 實板照片',
+  '追蹤 Issue #29：取得 @Jack6Zheng 對 ADR-0010 / ADR-0025 與 Rev3 規劃的拍板',
+  '正式飛行前：替換 kBenchCommandPsk 為正式金鑰，完成雙飛控故障注入與 HIL 雙簽'
+];
+const storeKey = 'rocket2027_bringup_chk_v1';
+let doneSet = {};
+try { doneSet = JSON.parse(localStorage.getItem(storeKey) || '{}'); } catch {}
+function renderChk() {
+  const wrap = document.getElementById('chkList');
+  wrap.innerHTML = '';
+  let done = 0;
+  chkItems.forEach((t, i) => {
+    const isDone = !!doneSet[i];
+    if (isDone) done++;
+    const row = document.createElement('label');
+    row.className = 'chk-row' + (isDone ? ' done' : '');
+    row.innerHTML = `<input type="checkbox" ${isDone ? 'checked' : ''} /><span class="chk-text" style="font-size:13px">${t}</span>`;
+    row.querySelector('input').addEventListener('change', e => {
+      doneSet[i] = e.target.checked;
+      try { localStorage.setItem(storeKey, JSON.stringify(doneSet)); } catch {}
+      renderChk();
+    });
+    wrap.appendChild(row);
+  });
+  document.getElementById('chkStat').textContent = `${done} / ${chkItems.length}`;
+  document.getElementById('chkBar').style.width = `${Math.round(done / chkItems.length * 100)}%`;
+}
+renderChk();
+document.getElementById('chkReset').addEventListener('click', () => {
+  doneSet = {};
+  try { localStorage.removeItem(storeKey); } catch {}
+  renderChk();
+});
+</script>
+</body>
+</html>

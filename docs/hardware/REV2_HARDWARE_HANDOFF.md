@@ -21,7 +21,7 @@
 | --- | ---: | ---: | --- | ---: |
 | `power_Rev2` | 102 | 60 | 0 error / 0 fatalError / 0 short / 4 warn (`ATTRMATCHCODE`) | 0 |
 | `Cam&Mos_Rev2` | 36 | 24 | 0 error / 0 fatalError / 0 short（warn 皆為既有 `OBJECTOUTSIDESHEET` / `CHECKFLOATPIN` / 10× `ATTRMATCHCODE`） | 0 |
-| `main_Rev2` | 211 | 140 | 0 error / 0 fatalError / 0 short / 20 warn（既有 `ONENETNAME` `SEN_3V3`、`ATTRMATCHCODE`、`CHECKFLOATPIN`） | 0 |
+| `main_Rev2` | 211 | 144 | 0 error / 0 fatalError / 0 dangling / 0 float / 0 overlap（已補齊 `U11`/`U26`、`U29–U31`、`C5`/`C63`/`C64`、`R6.1`） | 0 |
 | `Ground_Terminal_Rev2` | 10 | 12 | 0 error / 0 short / 2 warn | 0 |
 
 ---
@@ -181,3 +181,140 @@
 3. **`main_Rev2` 獨立上電（燒錄 `rev2_observe_only`）**：確認 `VCC_3V3` / `VCC_3V3_B` 紋波與瞬態、單邊斷電倒灌量測（`U29–U31`）、`I2C_A` (`0x69`/`0x46`/`0x68`/`0x1C`)、`I2C_EXT` (`0x20`)、`I2C_B` (`0x68`/`0x46`)、`ADC_IN` 校正、USB-C 正反插、`MAX-M10S` 10 Hz UBX 與 `LoRa` 共存。
 4. **`Cam&Mos_Rev2` 帶載測試**：先接限流電源確認待機漏電與 `TRIG` 關閉時 `J3.1/J1.1 = 0 V`、`J3.2/J1.2 = GND`，再接伺服量測 `PWM` 無倒灌與峰值壓降。
 5. **雙飛控 Final-Configuration Fault-Injection & HIL**：完成後始得評估 `rev2_ground_test` / `rev2_flight_live` 與飛行放行；**正式飛行前必以 NVS 或 `FLIGHT_PSK_HEX` 替換 `kBenchCommandPsk`**。
+
+---
+
+## 6. 電源拓樸圖（Power Topology — 依 2026-12-31 驗證網表）
+
+### 6.1 全系統跨板電源總覽
+
+```mermaid
+flowchart LR
+    BAT2S["2S Li-ion 電池組 (6.0-8.4 V)"] -->|"power:CN1"| PWR_2S["power_Rev2: M_Power (BAT_2S+)"]
+    BAT1SB["1S 備援電池 (3.0-4.2 V)"] -->|"power:U10"| PWR_1SB["power_Rev2: B_Power (BAT_1S+)"]
+    BAT1SC["1S 相機電池 (3.0-4.2 V)"] -->|"power:U1"| PWR_1SC["power_Rev2: CAM_Power (BAT_1S+_CAM)"]
+    USBP["USB-C (power:USB1)"] -->|"F1 + U2 TVS"| PWR_USB["USB_5V"]
+
+    PWR_USB --> PWR_2S
+    PWR_USB --> PWR_1SB
+    PWR_USB --> PWR_1SC
+
+    PWR_2S -->|"power:U6 -> main:M_PWR1"| MAIN_M["main_Rev2: Main 電源域 (5V_MAIN)"]
+    PWR_2S -->|"power:J_VBAT_SENSE (R26 1k) -> main:CN4"| MAIN_ADC["main_Rev2: ADC_IN (3.2667x)"]
+    PWR_1SB -->|"power:U12 -> main:B_PWR1"| MAIN_B["main_Rev2: Backup 電源域 (5V_BACKUP)"]
+    PWR_1SC -->|"power:U15 -> Cam_Mos:U15"| CAM_5V["Cam&Mos_Rev2: 5V_CAM"]
+
+    REC_M["Main 回收 2S 電池"] -->|"Cam_Mos:CN1"| ARM_M["J_ARM_M (實體 Arming Key)"]
+    ARM_M --> HS_M["VIN+_M -> Q1 AOD4185 -> VOUT+_M"]
+    REC_B["Backup 回收 2S 電池"] -->|"Cam_Mos:CN3"| ARM_B["J_ARM_B (實體 Arming Key)"]
+    ARM_B --> HS_B["VIN+_B -> Q3 AOD4185 -> VOUT+_B"]
+```
+
+### 6.2 `power_Rev2` 電源拓樸
+
+```mermaid
+flowchart LR
+    USB1["USB1 (USB-C)"] --> F1["F1 1812L260/16MR (2.6 A)"]
+    F1 --> U2["U2 SMBJ5.0A TVS -> GND"]
+    F1 --> USB5V["USB_5V"]
+
+    subgraph M_PWR["M_Power (2S 主電源域)"]
+        direction LR
+        CN1["CN1 (BAT_2S+ / 2S_MID / GND)"] --- BAT2S["BAT_2S+"]
+        USB5V --> U5["U5 BQ25887RGER (PSEL=GND, TS->BQ_REGN)"]
+        U5 -->|"U7 1uH + R7 33R 平衡"| BAT2S
+        U5 -->|"U5.11"| REGN["BQ_REGN (~4.8 V)"]
+        REGN --> R9["R9 10k / R8 10k -> TS"]
+        BAT2S --> U3["U3 TPS62133RGTR + U4 2.2uH"]
+        U3 --> M5V["5V_MAIN (U6 輸出)"]
+        M5V --> U8["U8 SGM2212-3.3"]
+        U8 --> P3V3["3V3 (供 R17/18, R27/28 上拉)"]
+        BAT2S --> R26["R26 1 kOhm"] --> JVS["J_VBAT_SENSE (至 main:CN4)"]
+    end
+
+    subgraph B_PWR["B_Power (1S 備援電源域)"]
+        direction LR
+        USB5V --> U9["U9 MCP73831 (R10=4.7k, ~213 mA)"]
+        U9 --> BAT1S["BAT_1S+ (U10)"]
+        U13["U13 BQ29700 + Q1/Q2 CSD16406Q3"] --- BAT1S
+        BAT1S --> U11["U11 TPS63020 + L1 1.5uH (VINA=C42 100nF)"]
+        U11 --> B5V["5V_BACKUP (U12 輸出)"]
+    end
+
+    subgraph C_PWR["CAM_Power (1S 相機電源域)"]
+        direction LR
+        USB5V --> U17["U17 MCP73831 (R24=4.7k, ~213 mA)"]
+        U17 --> BAT1SC["BAT_1S+_CAM (U1)"]
+        U16["U16 BQ29700 + Q3/Q4 CSD16406Q3"] --- BAT1SC
+        BAT1SC --> U14["U14 TPS63020 + L2 1.5uH (VINA=C43 100nF)"]
+        U14 --> C5V["5V_CAM (U15 輸出)"]
+    end
+```
+
+### 6.3 `main_Rev2` 電源拓樸
+
+```mermaid
+flowchart LR
+    subgraph MAIN_DOM["Main 飛控電源域 (VCC_5V / VCC_3V3)"]
+        direction LR
+        MPWR["M_PWR1 (M_PWR_IN)"] --> D8["D8 1N5819HW"] --> V5M["VCC_5V (+ C5 100uF)"]
+        USBM["USB1 (VBUS)"] --> D2["D2 1N5819HW"] --> V5M
+        V5M --> U3["U3 SGM2212-3.3"] --> V3M["VCC_3V3"]
+        V3M --> MCU_M["U1 ESP32-S3, U25 CP2102N, U23 MCP23017, U8 DS3231, U30 SN74LVC1G125"]
+        V3M --> L3["L3 BLM18KG121"] --> SEN_M["SEN_3V3"]
+        SEN_M --> SENS_M["U5 ICM-42688-P, U7 BMP580, U9 LIS3MDL"]
+        V5M --> L5["L5 BLM18AG121"] --> U24["U24 TPS7A2033"]
+        U24 --> L6["L6 BLM18AG121"] --> GVCC["GPS_VCC"]
+        GVCC --> L2["L2 BLM18KG121"] --> GFILT["GPS_VDD_FILT (C63 1uF + C64 100nF)"]
+        GFILT --> U4["U4 MAX-M10S-00B"]
+        U10["U10 CR2032 座 (BS-0601-SK-4W)"] --> U8_BAT["U8.6 VBAT"]
+        CN4["CN4 (來自 power:J_VBAT_SENSE)"] --> DIV["R13 33k / R18 15k"] --> ADC["U1.39 ADC_IN"]
+    end
+
+    subgraph BKUP_DOM["Backup 飛控電源域 (VCC_5V_B / VCC_3V3_B)"]
+        direction LR
+        BPWR["B_PWR1 (B_PWR_IN)"] --> D7["D7 1N5819HW"] --> V5B["VCC_5V_B"]
+        USBB["USB2 (VBUS_B)"] --> D6["D6 1N5819HW"] --> V5B
+        V5B --> U16["U16 SGM2212-3.3"] --> V3B["VCC_3V3_B"]
+        V3B --> MCU_B["U15 ESP32-S3, U14 CP2102N, U29 & U31 SN74LVC1G125"]
+        V3B --> L4["L4 BLM18KG121"] --> SEN_B["SEN_3V3_B"]
+        SEN_B --> SENS_B["U18 ICM-42688-P, U22 BMP580"]
+    end
+```
+
+### 6.4 `Cam&Mos_Rev2` 電源拓樸
+
+```mermaid
+flowchart LR
+    subgraph CAM_M["Main 回收支路 (High-Side)"]
+        direction LR
+        CN1["CN1 (XT30)"] -->|"VIN_RAW_M"| JARMM["J_ARM_M (XT30 實體斷開)"]
+        JARMM -->|"VIN+_M"| Q1["Q1 AOD4185 (P-MOS, Q5 L8050 驅動)"]
+        Q1 -->|"VOUT+_M"| J3["J3.1 MR30 (負載+)"]
+        J3 --- D1["D1 B340A-13-F 續流 -> GND"]
+        Q1 --> LED1["R1 1.8k + LED1 -> GND"]
+    end
+
+    subgraph CAM_B["Backup 回收支路 (High-Side)"]
+        direction LR
+        CN3["CN3 (XT30)"] -->|"VIN_RAW_B"| JARMB["J_ARM_B (XT30 實體斷開)"]
+        JARMB -->|"VIN+_B"| Q3["Q3 AOD4185 (P-MOS, Q6 L8050 驅動)"]
+        Q3 -->|"VOUT+_B"| J1["J1.1 MR30 (負載+)"]
+        J1 --- D2["D2 B340A-13-F 續流 -> GND"]
+        Q3 --> LED2["R4 1.8k + LED2 -> GND"]
+    end
+
+    subgraph CAM_V["相機 5 V 域"]
+        direction LR
+        U15["U15 (5V_CAM 輸入)"] --> D3["D3 SMBJ5.0A TVS -> GND"]
+        U15 --> ESPCAM["U1 & U2 (ESP32-CAM x2)"]
+    end
+```
+
+### 6.5 `Ground_Terminal_Rev2` 電源拓樸
+
+```mermaid
+flowchart LR
+    SM["U1 ESP32-S3 SuperMini (USB 供電)"] -->|"3V3 腳"| V3G["VCC_3V3 (+ C1 10uF, C2 1uF, C3 100nF, C4 10nF, C5 100uF)"]
+    V3G --> U2G["U2 E22-900M22S (LoRa 22 dBm)"]
+```
