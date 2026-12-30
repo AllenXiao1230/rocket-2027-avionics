@@ -1,6 +1,6 @@
 # Rocket 2027 Rev2 航電硬體交接文件（`rocket_main_smd_Rev2`）
 
-> **交接結論（BLUF）**：4 塊 Rev2 板（`power_Rev2`、`Cam&Mos_Rev2`、`main_Rev2`、`Ground_Terminal_Rev2`）的 **4 項 P0 必改缺陷與所有可落地 P1 / P2 項目已於原理圖全數修正完成**，EasyEDA DRC 與 `.enet` 網表驗證皆為 **0 error / 0 fatalError / 0 short / 0 dangling / 0 single-pin named net**；`main_rev2_pins.h` 分壓常數已對齊實板為 `kBatteryDividerScale = 3.2f`。**目前僅完成原理圖修正與韌體編譯，不等於 PCB Layout 完成、台架驗證通過、HIL Pass 或飛行資格。**
+> **交接結論（BLUF）**：4 塊 Rev2 板（`power_Rev2`、`Cam&Mos_Rev2`、`main_Rev2`、`Ground_Terminal_Rev2`）的 **4 項 P0 必改缺陷與所有可落地 P1 / P2 項目已於原理圖全數修正完成**，EasyEDA DRC 與 `.enet` 網表驗證皆為 **0 error / 0 fatalError / 0 short / 0 dangling / 0 single-pin named net**；`main_rev2_pins.h` 分壓常數已對齊實板為 `kBatteryDividerScale = 3.2667f`（含 `power:J_VBAT_SENSE` 串聯 `R26 = 1 kΩ`）。**2026-12-30 第二輪（`/grill-me` Category A 決議）已再補：`Cam&Mos` 雙獨立 Arming Key 斷開座 `J_ARM_M/B`、`main` `PWM_M` 下拉 `R84`、`power` `J_VBAT_SENSE` 與 `PG#/INT#` 上拉＋測試點（見 §2.6）。****目前僅完成原理圖修正與韌體編譯，不等於 PCB Layout 完成、台架驗證通過、HIL Pass 或飛行資格。**
 
 ---
 
@@ -13,15 +13,15 @@
 | **官方原廠 Datasheet** | [PCB/datasheet/](../../PCB/datasheet/)（**33 份 PDF**） | 含已歸檔 `E22-900M22S.pdf` v1.3 與 6 份新導入元件 PDF |
 | **IC 設計規則總典** | [IC_DESIGN_REFERENCE.md](IC_DESIGN_REFERENCE.md) | 原廠接線規則、公式、位址真值表與陷阱 |
 | **完整審查紀錄** | [REV2_SCHEMATIC_REVIEW.md](REV2_SCHEMATIC_REVIEW.md) | 分板 P0–P3、Power Tree、I²C 表與修正狀態 |
-| **韌體分壓常數對齊** | [main_rev2_pins.h](../../code/firmware/main_flight_computer/src/board/main_rev2_pins.h) | `kBatteryDividerScale` 已由 `3.0f` 改為 **`3.2f`**（`R13=33 kΩ / R18=15 kΩ`） |
+| **韌體分壓常數對齊** | [main_rev2_pins.h](../../code/firmware/main_flight_computer/src/board/main_rev2_pins.h) | `kBatteryDividerScale` 已由 `3.0f` 改為 **`3.2667f`**（`power:R26=1 kΩ` + `main:R13=33 kΩ / R18=15 kΩ` ⇒ `49/15`） |
 
 ### 1.1 四塊板原理圖修正後狀態
 
 | 板別 | 元件數 | 網路數 | EasyEDA DRC 結果 | 單腳懸空命名網路 |
 | --- | ---: | ---: | --- | ---: |
-| `power_Rev2` | 96 | 77 | 0 error / 0 short / 1 warn (`ATTRMATCHCODE`) | 0 |
-| `Cam&Mos_Rev2` | 34 | 24 | 0 error / 0 short / 192 warn（190 個既有 `OBJECTOUTSIDESHEET`） | 0 |
-| `main_Rev2` | 210 | 139 | 0 error / 0 short / 4 warn | 0 |
+| `power_Rev2` | 102 | —（第二輪未重計）| 0 error / 0 fatalError / 0 short / 4 warn (`ATTRMATCHCODE`)（第二輪後） | 0 |
+| `Cam&Mos_Rev2` | 36 | 24 | 0 error / 0 fatalError / 0 short（warn 皆為既有 `OBJECTOUTSIDESHEET` / `CHECKFLOATPIN` / 10× `ATTRMATCHCODE`） | 0 |
+| `main_Rev2` | 211 | 139 | 0 error / 0 fatalError / 0 short / 20 warn（既有 `ONENETNAME` `SEN_3V3`、`ATTRMATCHCODE`、`CHECKFLOATPIN`） | 0 |
 | `Ground_Terminal_Rev2` | 10 | 12 | 0 error / 0 short / 2 warn | 0 |
 
 ---
@@ -57,7 +57,21 @@
   - `R11`、`R12`：新增 0603 `1 kΩ`（靠近 `CAM_1` / `CAM_2` 插座）。
   - `D3`：新增 **`SMBJ5.0A R5G`**（SMB TVS，靠近 `U15` `5V_CAM` 輸入）。
 - **異動網路**：兩路切換全面改為 **High-Side**（`VIN+_M/B → Q1/Q3.S`、`Q1/Q3.D → VOUT+_M/B → J3/J1.1`、`J3/J1.2` 與 `CN1/CN3.1` 改永久直連 `GND`）；`PWM_M/B` 經 `R8/R10` 輸出至 `PWM_M/B_OUT → J3/J1.3`。
-- **外觀清理（非電氣）**：原理圖底部仍留有舊的 `D4184 N Channel Mosfet driver board` 參考圖，建議在 EasyEDA GUI 順手刪除以免隊友誤會。
+- **外觀清理（非電氣）**：舊 `D4184 N Channel Mosfet driver board` 內嵌參考圖已於第二輪（`sch_PrimitiveObject.delete`）刪除。
+
+### 2.6 第二輪（Category A）異動 — 2026-12-30
+
+| 板別 | 位號 | 操作 | 料號（LCSC） | 說明 |
+| --- | --- | --- | --- | --- |
+| `Cam&Mos` | `J_ARM_M`, `J_ARM_B` | 新增 (×2) | `XT30PW-M` (`C431092`) | 串於 `CN1.2→VIN+_M`、`CN3.2→VIN+_B`；網路 `VIN_RAW_M/B`（輸入側）→ `VIN+_M/B`（負載側） |
+| `Cam&Mos` | 內嵌圖 | 刪除 | — | `D4184` 舊參考圖 |
+| `main` | `R84` | 新增 | `0603WAF1003T5E` (`C25803`) | `PWM_M`(`U1.15 IO3`) → `GND` 100 kΩ 下拉 |
+| `power` | `J_VBAT_SENSE` | 新增 | `BM02B-GHS-TBT(LF)(SN)` (`C161690`) | `1:GND, 2:VBAT_SENSE`，與 `main:CN4` 1-to-1 對接 |
+| `power` | `R26` | 新增 | `0603WAF1001T5E` (`C21190`) | `BAT_2S+`→`J_VBAT_SENSE.2` 串聯 1 kΩ（線束短路限流 8.4 mA／70.6 mW） |
+| `power` | `R27`, `R28` | 新增 | `RC0402FR-0710KL` (`C60490`) | `PG#`/`INT#` 10 kΩ 上拉至 `3V3` |
+| `power` | `TP_PG`, `TP_INT` | 新增 | `Test-Point` (0.5 mm) | 測試點 |
+
+> **PCB 端須「從原理圖更新 PCB」**，並手動拉線／擺放新增元件。`J_ARM_M/B` 為高電流路徑（XT30，參考 `CN1/CN3` 銅寬）。第二輪 DRC：4 張圖 0 error / 0 fatalError；`.enet` 斷言通過（`CN1.2=J_ARM_M.1`、`J_ARM_M.2=VIN+_M`、`PWM_M={U1.15,CN2.3,R84.2}` 等）。
 
 ### 2.3 `main_Rev2`
 
@@ -127,11 +141,11 @@
 
 | ID | 嚴重度 | 板別／領域 | 問題描述與後續決議方向 |
 | --- | --- | --- | --- |
-| `power↔main` | **P1** | `J_BQI2C` | `power_Rev2` 引出 `J_BQI2C`，但 **`main_Rev2` 無對應插槽**；且 TI `SLUSD89B` 內部位址衝突（p.27 `0x6A` vs p.29/31 **`0x6B`**）。須決定是否飛線/改版接至 `I2C_EXT`，並以實板 I²C Scan 確認 `kAddrBq25887`。 |
-| `M-P2-06` | **P2** | `main:CN5` / `IO3` | (a) `CN5` 為單一 XT30 Shorting Key 控雙飛控（需對照 TASA §4.6 與 ADR-0019 雙接點 Keyed Safe/Arm 要求補文件或改版）；(b) `IO3` 為 strapping 腳，須確認 eFuse `EFUSE_STRAP_JTAG_SEL=0`。 |
-| `ADR-0025` | **P1** | 系統架構 | 現行 `main_Rev2` 為單板雙 MCU，與 ADR-0025 分板與獨立硬體 Authority Latch（ADR-0010）仍有差異（詳見 [FIRMWARE_V3_ARCHITECTURE_PLAN.md](../FIRMWARE_V3_ARCHITECTURE_PLAN.md) §10）。 |
-| `P-P2-03` | **P2** | `power:U5` | `PG# (1)` / `INT# (6)` 未留測試點（下版建議預留 TP / 上拉）。 |
-| `M-P3-03` | **P3** | `main:U10` | 確認實裝鈕扣電池型號（如 `CR1220`/`CR2032`）內阻可承擔 `DS3231MZ` 每 10 s `575–650 µA (10 ms)` 脈衝。 |
+| `power↔main` | **已決議** | `J_BQI2C` / `BQ25887` | **Rev2 不做跨板 I²C**：`power:J_BQI2C`（含 `R17/R18`）定調為純台架除錯座；電池電壓改由 `power:J_VBAT_SENSE` → `main:CN4` → `ADC_IN`（`3.2667×`）。`0x6A`/`0x6B` 衝突僅影響台架使用，實板 I²C Scan 後再定。 |
+| `M-P2-06` | **硬體已補／待 PCB** | `Cam&Mos:J_ARM_M/B` / `main:R84` | 已加雙獨立 XT30 Arming Key 斷開座 `J_ARM_M`（`CN1→VIN+_M`）、`J_ARM_B`（`CN3→VIN+_B`），SAFE 時實體切斷回收能量（對齊 ADR-0019 / ADR-0018）；`PWM_M`(`IO3`) 補 `R84=100 kΩ` 下拉。**尚待**：eFuse `EFUSE_STRAP_JTAG_SEL=0` 確認、`main:CN5` 僅保留狀態回讀之文件化。 |
+| `ADR-0025` / `ADR-0010` | **P1（已決議延後）** | 系統架構 | Rev2 維持單板雙 MCU、**不加硬體 Authority Latch**（決議：落差明列為 Rev3／ADR 修訂追蹤項，見 [FIRMWARE_V3_ARCHITECTURE_PLAN.md](../FIRMWARE_V3_ARCHITECTURE_PLAN.md) §10）。 |
+| `P-P2-03` | **已修（原理圖）** | `power:U5` | `PG#`→`R27 10 kΩ`↑`3V3`＋`TP_PG`；`INT#`→`R28 10 kΩ`↑`3V3`＋`TP_INT`（已清除 `U5.1/U5.6` 的 No-Connect 標記）。 |
+| `M-P3-03` | **已結案（文件）** | `main:U10` | 網表確認為 `BS-0601-SK-4W` **CR2032** 座（ESR ~10–20 Ω，`650 µA` 脈衝壓降 ~`13 mV`）符合需求；僅留 BOM 實裝核對。 |
 | `BOM/外部` | **P3** | 第三方模組 | `ESP32-CAM` 與 `ESP32-S3 SuperMini` 無原廠 PDF，須留存採購批次實板照片與 LDO 型號紀錄。 |
 
 ### 4.2 上電台架必測項目（`TBD-MEASURE`）
@@ -143,7 +157,7 @@
 | `P-P3-01` | **P3** | `power` | `BQ25887` I²C Scan（確認 `0x6A` vs `0x6B`）、`TS` 節點電壓（目標 **`45%–68%` of `V_REGN`**）、`R7` 平衡動作時溫升。 |
 | `C-P1-02` | **P1** | `Cam&Mos` | 雙 `ESP32-CAM` 同時開機/錄影峰值電流與 `5V_CAM` 壓降（勿觸發 `TPS63020` `2 A` 限流）；實板確認 `ESP32-CAM` `GPIO13` 與 SD 卡配線無衝突；量測伺服動作時 `AOD4185` `V_GS`/`V_DS` 壓降。 |
 | `M-P1-03` | **P1** | `main` | `LoRa 921.5 MHz @ 22 dBm` 連續發射時量測 `MAX-M10S` `C/N0` 退化量，決定是否須外加 GNSS SAW filter；另確認 `U4.7/U4.8` 上電斜率介於 **`25–35,000 µs/V`**。 |
-| `M-P1-04` | **P1** | `main` | 萬用表實測 `ADC_IN` 分壓精度（韌體已改 `3.2f`）；確認外部 `CN4` 輸入電壓 **`< 10 V`**。 |
+| `M-P1-04` | **P1** | `main` | 萬用表實測 `ADC_IN` 分壓精度（韌體已改 `3.2667f`，含 `power:R26=1 kΩ`）；`J_VBAT_SENSE → CN4` 線束 Pin 對 Pin（`1:GND, 2:VBAT_SENSE`）；確認外部 `CN4` 輸入電壓 **`< 10 V`**。 |
 | `M-P2-01` | **P2** | `main` | 實測 12-pin `USB1`/`USB2` **正反插**皆可穩定枚舉與通訊；驗證 `SGM2212-3.3` 負載階躍瞬態無振盪。 |
 | `M-P1-02` | **P1** | `main` | 單邊斷電測試：`TX`/`RX`/`GPS_TX_B` 跨電源域倒灌電流（目標 **`≈ 0 mA`**）。 |
 | `M-P3-02` | **P3** | `main` | `D2`/`D8`（`1N5819HW`）滿載 1 A 溫升與壓降（過熱則改 `SS14`/`SS24`）。 |

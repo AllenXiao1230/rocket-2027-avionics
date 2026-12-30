@@ -12,7 +12,7 @@
 - **I2C_A (`Wire`)**：`SCL=11, SDA=12` — `U5 ICM-42688-P`（**`0x69`**，需確認已補拉 `U5.1 → SEN_3V3` 飛線）、`U7 BMP580` (`0x46`)、`U8 DS3231MZ` (`0x68`)、`U9 LIS3MDLTR` (`0x1C`)。
 - **I2C_EXT (`Wire1`)**：`SCL=14, SDA=13` — `U23 MCP23017` (`0x20`)、選配 `BQ25887` (`0x6A`；注意 TI `SLUSD89B` p.27 `0x6A` vs p.29/31 `0x6B` 衝突，待實板 I²C Scan 確認)。
 - **LoRa (`E22-900M22S`)**：`NSS=35, SCK=36, MOSI=37, MISO=38, NRST=39, BUSY=40, DIO1=41, TXEN=42, RXEN=45`（`921.5 MHz / 500 kHz / SF8 / CR 4/5 / 22 dBm / TCXO 1.8 V`、`setDio2AsRfSwitch(false)`）。
-- **電池分壓 (`ADC_IN`)**：`GPIO1`，`main_Rev2` 實裝 `R13=33 kΩ / R18=15 kΩ`，`kBatteryDividerScale = 3.2f`（`(33+15)/15 = 3.20×`，須再以萬用表實測校正）。
+- **電池分壓 (`ADC_IN`)**：`GPIO1`，`main_Rev2` 實裝 `R13=33 kΩ / R18=15 kΩ`，`kBatteryDividerScale = 3.2667f`（`power:J_VBAT_SENSE` 串 `R26=1 kΩ` ⇒ `(1+33+15)/15 = 3.2667×`，須再以萬用表實測校正；Rev2 不做跨板 `BQ25887` I²C）。
 - **microSD (`CARD1`)**：`SCK=8, MISO=18, MOSI=19, CS=20`（50 Hz 寫入 `/v3_main_XXXX.bin`）。
 - **安全與致動**：`MAIN_SAFE=GPIO2`（Active-LOW = SAFE）、`Release_main=GPIO7`、`PWM_M=GPIO3`（1000 ms 堵轉逾時斷電）。
 

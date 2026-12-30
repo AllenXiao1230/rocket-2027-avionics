@@ -48,7 +48,7 @@ flowchart LR
         MAIN -->|"SPI (GPIO35-42,45)"| LORA
     end
 
-    PWR["power_Rev2\nBQ25887 (選配 0x6A)"] -.->|"J_BQI2C / I2C_EXT"| MAIN
+    PWR["power_Rev2\nBQ25887（Rev2 不跨板 I2C）"] -.->|"J_VBAT_SENSE → CN4 → ADC_IN"| MAIN
     CAM["Cam&Mos_Rev2\nDual ESP32-CAM + Servos"]
     MCP -->|"CAM_1 / CAM_2 脈衝\n(GPIO13)"| CAM
     MAIN -->|"Release_main / PWM_M"| CAM
@@ -200,7 +200,7 @@ flowchart TD
 | `I2C_A` (Main) | `U7` (`BMP580`) | `p5 (SDO) = GND` | `0x46` | `0x46` | ✅ 正常 |
 | `I2C_A` (Main) | `U9` (`LIS3MDLTR`) | `p9 (SA1) = GND` | `0x1C` | `0x1C` | ✅ 正常（`WHO_AM_I = 0x3D`） |
 | `I2C_EXT` (Main) | `U23` (`MCP23017-E/SS`) | `A0 = A1 = A2 = GND` | `0x20` | `0x20` | ✅ 正常 |
-| `I2C_EXT` (Main) | `BQ25887` (`power_Rev2`) | 固定硬體位址（`J_BQI2C` 選配；`main_Rev2` 尚無對接座） | `0x6A`（待測） | `0x6A` / `0x6B` | ⚠ TI `SLUSD89B` p.27 `0x6A` vs p.29/31 `0x6B` 衝突，待實板 I²C Scan 確認（見 [REV2_HARDWARE_HANDOFF.md](hardware/REV2_HARDWARE_HANDOFF.md)） |
+| `I2C_EXT` (Main) | `BQ25887` (`power_Rev2`) | 固定硬體位址（Rev2 決議不跨板；`J_BQI2C` 僅台架除錯） | `0x6A`（待測） | `0x6A` / `0x6B` | ⚠ TI `SLUSD89B` p.27 `0x6A` vs p.29/31 `0x6B` 衝突，待實板 I²C Scan 確認（見 [REV2_HARDWARE_HANDOFF.md](hardware/REV2_HARDWARE_HANDOFF.md)） |
 | `I2C_B` (Backup) | `U18` (`ICM-42688-P`) | `p1 (AP_AD0) = GND` | `0x68` | `0x68` | ✅ 無衝突（`I2C_B` 無 DS3231） |
 | `I2C_B` (Backup) | `U22` (`BMP580`) | `p5 (SDO) = GND` | `0x46` | `0x46` | ✅ 正常 |
 

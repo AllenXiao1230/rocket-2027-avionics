@@ -28,7 +28,8 @@ constexpr uint8_t kAddrBmp580 = 0x46;
 constexpr uint8_t kAddrDs3231 = 0x68;
 constexpr uint8_t kAddrLis3mdl = 0x1C;
 
-// I2C_EXT (Wire1): Expansion & optional power_Rev2 BQ25887 bus.
+// I2C_EXT (Wire1): Expansion bus. Rev2 has no cross-board BQ25887 I2C link (power:J_BQI2C is bench-debug only);
+// battery voltage comes from ADC_IN (CN4). BQ25887 probe stays optional and silent when absent.
 constexpr int kPinI2cExtScl = 14;
 constexpr int kPinI2cExtSda = 13;
 constexpr uint32_t kI2cExtClockHz = 100000;
@@ -88,7 +89,9 @@ constexpr int kPinPwmMain = 3;        // 50 Hz servo PWM for CO2 #1.
 
 // Auxiliary peripherals.
 constexpr int kPinBatteryAdc = 1;     // ADC_IN voltage divider.
-constexpr float kBatteryDividerScale = 3.2f;  // main_Rev2 R13=33k / R18=15k => (33+15)/15 = 3.20x.
+// power_Rev2 J_VBAT_SENSE (R26=1k series) -> main_Rev2 CN4 -> R13=33k / R18=15k:
+// (1+33+15)/15 = 49/15 = 3.2667x (8.4 V pack -> 2.571 V at ADC_IN).
+constexpr float kBatteryDividerScale = 3.2667f;
 constexpr int kPinBuzzer = 17;        // Electromagnetic buzzer (2.7 kHz).
 constexpr int kPinWaterSense = 15;    // Pulsed water detection input.
 constexpr int kPinWaterPower = 16;    // Pulsed water detection drive.

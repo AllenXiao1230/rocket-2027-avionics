@@ -258,6 +258,12 @@ git diff --check
 ### 2026-12-30 — Rev2 原理圖 P0–P2 全系統修正、`ADC_IN` 分壓對齊與硬體交接文件
 
 - **硬體原理圖修正（`PCB/rocket_main_smd_Rev2.eprj2`，不動 PCB 走線）**：依 33 份原廠官方 PDF（已歸檔至 `PCB/datasheet/`，含 `E22-900M22S.pdf` v1.3 與 6 份新導入料號）完成 4 塊板 4 項 P0 缺陷與所有可落地 P1/P2 修正（`power_Rev2`: `R7=33 Ω 1 W`、`TS→BQ_REGN`、`PSEL→GND`、`R3=750 Ω`、`VINA` 獨立 `100 nF`、10× `0805 25 V 22 µF`、`R10/R24=4.7 kΩ`、`F1=1812L260/16MR`、`L1/L2=FXL0420-1R5-M`；`Cam&Mos_Rev2`: 改 High-Side `AOD4185` + `L8050`、`J3.2/J1.2→GND`、`B340A-13-F` 續流、`330 Ω` PWM 串阻、`1 kΩ` `CAM_1/2`、`SMBJ5.0A` TVS；`main_Rev2`: `C5→VCC_5V`、降容使 `VCC_3V3=8.41 µF` / `VCC_3V3_B=7.90 µF`、3× `SN74LVC1G125DBVR` 跨電源域隔離、`R8` 升 `1206 0.25 W` + `GPS_VDD_FILT` 去耦、`AO3400A` 緩衝 `LED2`、2× `USBLC6-2SC6`、`DS3231_SQW` `10 kΩ` 上拉、`WAT_SEN` `330 Ω`、`U5.9/U18.9→GND`；`Ground_Terminal_Rev2`: `R2=10 kΩ`）。4 份最終 `.enet` 網表與 EasyEDA DRC 皆為 0 error / 0 fatalError / 0 short / 0 dangling / 0 single-pin named net，並已目視檢查 4 張 PNG 渲染圖。
-- **韌體對齊**：`firmware/main_flight_computer/src/board/main_rev2_pins.h` 將 `kBatteryDividerScale` 由 `3.0f` 修正為 `3.2f`（對齊實板 `R13=33 kΩ / R18=15 kΩ`），並補註 `BQ25887` `0x6A` vs `0x6B` TI 手冊衝突（待實板 I²C Scan）。
+- **韌體對齊**：`firmware/main_flight_computer/src/board/main_rev2_pins.h` 將 `kBatteryDividerScale` 由 `3.0f` 修正為 `3.2f`（對齊實板 `R13=33 kΩ / R18=15 kΩ`；同日第二輪再改 `3.2667f`，含 `power:R26=1 kΩ`），並補註 `BQ25887` `0x6A` vs `0x6B` TI 手冊衝突（待實板 I²C Scan）。
 - **同步文件與驗證**：新增 `docs/hardware/REV2_HARDWARE_HANDOFF.md`、`docs/hardware/REV2_SCHEMATIC_REVIEW.md`、`docs/hardware/IC_DESIGN_REFERENCE.md`，同步更新根目錄 `README.md`、`main_flight_computer/README.md`、`docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md`。驗證：`main_flight_computer` 3 envs（`rev2_observe_only`, `rev2_ground_test`, `rev2_flight_live`）編譯 SUCCESS、Markdown 連結檢查與 `git diff --check` 通過。
 - **安全聲明**：上述原理圖修正、DRC 與編譯結果不等於 PCB Layout 完成、台架量測通過、HIL Pass 或飛行資格。
+
+### 2026-12-30（第二輪）— Rev2 Category A 架構項目決議與原理圖補強
+
+- **原理圖（僅原理圖，不動 PCB 走線）**：`Cam&Mos_Rev2` 新增 `J_ARM_M`/`J_ARM_B`（`XT30PW-M` `C431092`）串入 `CN1→VIN+_M`、`CN3→VIN+_B` 作實體 Arming Key 斷開（ADR-0019/0018），並刪除舊 `D4184` 參考圖；`main_Rev2` 新增 `R84=100 kΩ` 下拉 `PWM_M`(`IO3` strapping)；`power_Rev2` 新增 `J_VBAT_SENSE`＋`R26=1 kΩ`（供 `main:CN4`）、`R27/R28=10 kΩ` 上拉與 `TP_PG/TP_INT`（清除 `U5.1/U5.6` No-Connect）。決議：Rev2 不做跨板 I²C（`J_BQI2C` 僅台架除錯）、不加硬體 Authority Latch（`ADR-0010/0025` 列 Rev3 追蹤）。
+- **韌體**：`main_rev2_pins.h` `kBatteryDividerScale = 3.2667f`（`(1+33+15)/15`）；`BQ25887` 探測維持選配且缺席時靜默。
+- **驗證**：4 張原理圖 EasyEDA DRC 0 error / 0 fatalError，`.enet` 斷言通過；不等於 PCB Layout 完成、台架量測、HIL Pass 或飛行資格。

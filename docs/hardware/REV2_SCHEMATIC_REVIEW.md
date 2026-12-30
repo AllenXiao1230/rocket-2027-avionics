@@ -15,7 +15,7 @@
 
 > **判定結果：`SCHEMATIC_FIXED_PENDING_PCB_AND_BENCH`（原理圖已修正並通過 DRC/網表驗證；待更新 PCB 重新拉線與完成台架量測後解除飛行放行限制）**
 >
-> 四塊 Rev2 板的 **4 項 P0 必改缺陷及所有可落地 P1/P2 原理圖項目已於 2026-12-30 修正完成**（見 §6.2 狀態欄與 [REV2_HARDWARE_HANDOFF.md](REV2_HARDWARE_HANDOFF.md)）；最終匯出之 4 份 `.enet` 網表皆為 **0 error、0 fatalError、0 短路、0 單腳懸空命名網路**，且 `main_Rev2` 兩路 `SGM2212-3.3` 輸出電容已壓回規範內（`VCC_3V3 = 8.41 µF`、`VCC_3V3_B = 7.90 µF`）。韌體 `main_rev2_pins.h` 已對齊 `kBatteryDividerScale = 3.2f` 並通過 3 環境編譯。PCB 端須執行「從原理圖更新 PCB」並重拉異動網路，再完成 §5 上電量測。
+> 四塊 Rev2 板的 **4 項 P0 必改缺陷及所有可落地 P1/P2 原理圖項目已於 2026-12-30 修正完成**（見 §6.2 狀態欄與 [REV2_HARDWARE_HANDOFF.md](REV2_HARDWARE_HANDOFF.md)）；最終匯出之 4 份 `.enet` 網表皆為 **0 error、0 fatalError、0 短路、0 單腳懸空命名網路**，且 `main_Rev2` 兩路 `SGM2212-3.3` 輸出電容已壓回規範內（`VCC_3V3 = 8.41 µF`、`VCC_3V3_B = 7.90 µF`）。韌體 `main_rev2_pins.h` 已對齊 `kBatteryDividerScale = 3.2667f`（含 `power:J_VBAT_SENSE` 串聯 `R26 = 1 kΩ`）並通過 3 環境編譯。**第二輪（2026-12-30，Category A 決議）另補 `Cam&Mos:J_ARM_M/B`、`main:R84`、`power:J_VBAT_SENSE/R26/R27/R28/TP_PG/TP_INT`，4 張圖 DRC 0 error / 0 fatalError。**PCB 端須執行「從原理圖更新 PCB」並重拉異動網路，再完成 §5 上電量測。
 
 ### 1.1 四塊板發現項目嚴重度統計
 
@@ -64,7 +64,7 @@
 | `I2C_EXT` (`U1` IO14/IO13) | `VCC_3V3` / `R69,R70=4.7 kΩ` | `U23` (`MCP23017`, `A0-A2=GND`) | **`0x20`** | `0x20` | ✅ |
 | `I2C_B` (`U15` IO11/IO12) | `VCC_3V3_B` / `R71,R72=4.7 kΩ` | `U18` (`ICM-42688-P`, `AD0=GND`) | **`0x68`** | `0x68` | ✅ 無 `U8` |
 | `I2C_B` | 同上 | `U22` (`BMP580`, `SDO=GND`) | **`0x46`** | `0x46` | ✅ |
-| `BQ_I2C` (`power:J_BQI2C`) | `3V3` / `R17,R18=10 kΩ` | `U5` (`BQ25887RGER`) | **`0x6B`** (PDF p.29/31) | `0x6A` (衝突!) | **❌ 衝突＋無對接座** |
+| `BQ_I2C` (`power:J_BQI2C`) | `3V3` / `R17,R18=10 kΩ` | `U5` (`BQ25887RGER`) | **`0x6B`** (PDF p.29/31) | `0x6A` (衝突!) | **⚠ 衝突（僅台架除錯，Rev2 不跨板）** |
 
 ### 2.3 跨板連接器對照表
 
@@ -77,12 +77,13 @@
 | 備援回收驅動 | `main:CN1` | `Cam_Mos:CN4` | `1:GND, 2:Release_backup/TRIG_B, 3:PWM_B` | ✅（同上） |
 | 主相機同步 | `main:CAM_1` | `Cam_Mos:CAM_1` | `1:GND, 2:CAM_1` | ✅ |
 | 備援相機同步 | `main:CAM_2` | `Cam_Mos:CAM_2` | `1:GND, 2:CAM_2` | ✅ |
-| 電池監控 I²C | `power:J_BQI2C` | **`main` 無對應座** | `1:BQ_SDA, 2:BQ_SCL, 3:GND` | **⚠ 未接出（P1）** |
+| 電池監控 I²C | `power:J_BQI2C` | **（刻意不接）** | `1:BQ_SDA, 2:BQ_SCL, 3:GND` | ✅ 決議：僅台架除錯座 |
+| 電池電壓 | `power:J_VBAT_SENSE`（新） | `main:CN4` | `1:GND, 2:VBAT_SENSE(經 R26 1 kΩ)` | ✅ 新增 |
 
 ### 2.4 韌體腳位交叉比對摘要
 
 - **`main_Rev2` (`U1`)**：全部 **36 組**腳位（`I2C_A`, `I2C_EXT`, `LoRa SPI`, `SD SPI`, `GNSS UART1`, `Peer UART2`, `MAIN_SAFE`, `Release_main`, `PWM_M`, `ADC_IN`, `BUZZER`, `Water_*`, `mag_sen`, `DS3231_*`, `UART0`, `GPIO0`, `IO46=NC`）**逐腳 100% 吻合 `main_rev2_pins.h`**。
-  - **例外**：`ADC_IN` 實際分壓比為 **`3.20×`**（`R13=33 kΩ, R18=15 kΩ`），但韌體 `kBatteryDividerScale = 3.0f`（誤差 **6.67%**，見 `M-P1-04`）。
+  - **例外**：`ADC_IN` 實際分壓比為 **`3.20×`**（`R13=33 kΩ, R18=15 kΩ`；加 `power:R26=1 kΩ` 後為 **`3.2667×`**），原韌體 `3.0f` 誤差 **6.67%**（見 `M-P1-04`，現已對齊 `3.2667f`）。
 - **`main_Rev2` (`U15`)**：全部 **17 組**腳位（含關鍵交叉 `Peer RX=IO13 ← TX`、`Peer TX=IO14 → RX` 與唯讀 `GNSS RX=IO48 ← GPS_TX_B`）**逐腳 100% 吻合 `backup_rev2_pins.h`**。
 - **`Ground_Terminal_Rev2` (`U1`)**：腳位 `1..9` 對應 `DIO1, BUSY, NRST, MISO, MOSI, SCK, NSS, TXEN, RXEN` **100% 吻合 `ground_receiver_pins.h`**（`GROUND_TERMINAL_REV2`）。
 
@@ -246,27 +247,27 @@
 | **P1 重大** | `M-P1-01` | `main` | `U3/U16` (`SGM2212-3.3`) | 原 `COUT` 掛 `162.61 µF` / `41.30 µF`，超穩定上限 `1–10 µF` | ✅ 已於原理圖修正：`C5 (100 µF)` 移至 `VCC_5V`；重配後 `VCC_3V3=8.41 µF`、`VCC_3V3_B=7.90 µF` |
 | **P1 重大** | `M-P1-02` | `main` | `TX`, `RX`, `GPS_TX_B` | 跨電源域倒灌風險（Peer UART 零歐直連、`GPS_TX_B` `1 kΩ`） | ✅ 已於原理圖修正：加入 `U29–U31` `SN74LVC1G125DBVR` (`C23654`)＋`C65–67`＋`R81–83` 隔離 |
 | **P1 重大** | `M-P1-03` | `main` | `U4` (`R8`, `L2`, `RF_IN`) | `R8` 0402 功率不足；`L2` 後缺去耦；缺 SAW | ⚠ 部分修正：`R8` 已換 `1206W4F100JT5E` (`0.25 W`)，`L2` 後已補 `C63 (1 µF)+C64 (100 nF)`；**SAW 待實測評估** |
-| **P1 重大** | `M-P1-04` | `main` | `U1.39` (`ADC_IN`), `CN4` | 實板分壓 **`3.20×`** vs 原韌體 `3.0f`（誤差 `6.67%`）；`CN4` 無保護 | ⚠ 部分修正：`main_rev2_pins.h` 已改 **`3.2f`** 並通過 3 env 編譯；**`CN4 < 10 V` 與實測精度待確認** |
+| **P1 重大** | `M-P1-04` | `main` | `U1.39` (`ADC_IN`), `CN4` | 實板分壓 **`3.20×`** vs 原韌體 `3.0f`（誤差 `6.67%`）；`CN4` 無保護 | ⚠ 部分修正：`main_rev2_pins.h` 已改 **`3.2667f`**（含 `power:R26`）並通過 3 env 編譯；`power:J_VBAT_SENSE` 已補供線；**實測精度待確認** |
 | **P1 重大** | `M-P1-05` | `main` | `U4.4` (`TIMEPULSE`), `LED2` | 直掛 LED 具開機誤觸發 `SAFEBOOT_N` 邊界風險 | ✅ 已於原理圖修正：加 `Q6` (`AO3400A`)＋`R78` (`1 MΩ` 下拉) 緩衝驅動 `LED2` |
 | **P1 重大** | `G-P1-01` | `Ground_Terminal` | `U1`, `U2` (`E22`) | SuperMini 板載 LDO 負擔 `U2` TX (`155 mA` 含裕度)＋S3 熱裕度未知 | **OPEN (`TBD-MEASURE`)**：實測 `3V3` 壓降與溫度，必要時外加獨立 3.3 V |
-| **P1 重大** | 跨板 | `power↔main` | `J_BQI2C` / `BQ25887` 位址 | `main` 無 `J_BQI2C` 對接座；PDF 位址衝突（`0x6A` vs `0x6B`） | **OPEN (`TBD-MEASURE`)**：決定是否拉出至 `EXT_I2C`，實板 Scan 更新韌體 |
+| **P1 重大** | 跨板 | `power↔main` | `J_BQI2C` / `BQ25887` 位址 | `main` 無 `J_BQI2C` 對接座；PDF 位址衝突（`0x6A` vs `0x6B`） | ✅ 決議（Q3）：Rev2 不跨板 I²C，`J_BQI2C` 保留為台架除錯座；電池電壓走 `J_VBAT_SENSE→CN4→ADC_IN` |
 | **P1 重大** | 跨板 | BOM / 採購 | `E22-900M22S` vs `MM22S` | `E22-900MM22S` 為 20-pin 腳位完全不相容，易誤購貼錯 | ✅ `E22-900M22S.pdf` (v1.3) 已歸檔；採購鎖定 **22-pin (20×14 mm)** |
 | **P2 次要** | `P-P2-01` | `power` | `U11/U14`, `L1/L2` | `1 µH (4.7 A)` 低壓滿載裕度緊、`5V_CAM` 超 `1 µH` 推薦表 | ✅ 已於原理圖修正：`L1/L2` 換 `FXL0420-1R5-M` (`C167205`, `1.5 µH, 5 A / Isat 6 A`) |
 | **P2 次要** | `P-P2-02` | `power` | `U13/U16`, `Q1–Q4` | 低壓 `3.3 V` 時 `CSD16406Q3` 內阻升致 `OCD` 降至 ~`5.9 A` | **OPEN (`TBD-MEASURE`)**：實測 `3.0 V` 脈衝電流確認不誤跳 |
-| **P2 次要** | `P-P2-03` | `power` | `U5.1 (PG#)`, `U5.6 (INT#)` | Open-drain 未用腳無測試點 | **OPEN（下版建議）**：預留 TP / 上拉 |
+| **P2 次要** | `P-P2-03` | `power` | `U5.1 (PG#)`, `U5.6 (INT#)` | Open-drain 未用腳無測試點 | ✅ 已於原理圖修正：`R27/R28`=10 kΩ 上拉 `3V3`＋`TP_PG/TP_INT`（清除 NC） |
 | **P2 次要** | `C-P2-01` | `Cam_Mos` | `U15` (`5V_CAM`) | 熱插拔長線無 TVS 保護 | ✅ 已於原理圖修正：補 `D3` `SMBJ5.0A R5G` (`C484018`) |
 | **P2 次要** | `M-P2-01` | `main` | `U14/U25`, `C32/C53`, `USB1/2` | `C32/C53=1 µF` 偵測偏慢；12p USB-C 恐單面通訊 | ⚠ 部分修正：`C32/C53` 已換 `100 nF` (`FCC0603B104K500CT`)；**USB-C 正反插待實測** |
 | **P2 次要** | `M-P2-02` | `main` | `U11`, `U26` | 原 `LESD5D5.0CT1G` `C_J max=20 pF`、`V_RWM=5 V` 緊 | ✅ 已於原理圖修正：改為 2× `USBLC6-2SC6` (`C7519`, `≤3.5 pF`, `5.25 V`) |
 | **P2 次要** | `M-P2-03` | `main` | `U8.3` (`INT#/SQW`) | Open-drain 缺外部上拉電阻 | ✅ 已於原理圖修正：補 `R79` (`10 kΩ`, `0603WAF1002T5E`) 上拉至 `VCC_3V3` |
 | **P2 次要** | `M-P2-04` | `main` | `WAT_SEN` (`U1.9 IO16`) | 外部接線無串聯限流保護 | ✅ 已於原理圖修正：串 `R80` (`330 Ω`, `0603WAF3300T5E`) |
 | **P2 次要** | `M-P2-05` | `main` | `U5/U18.9` (`INT2/FSYNC`) | 不用 `FSYNC` 依 Table 9 應接地 | ✅ 已於原理圖修正：`U5.9`、`U18.9` 皆接 `GND` |
-| **P2 次要** | `M-P2-06` | `main` | `U1.15 (IO3)`, `CN5` | Strapping 腳長線出板；單一 Key 共模控雙飛控 | **OPEN（審查/文件）**：文件化 `CN5` 依據與 eFuse 狀態確認 |
+| **P2 次要** | `M-P2-06` | `main` | `U1.15 (IO3)`, `CN5` | Strapping 腳長線出板；單一 Key 共模控雙飛控 | ✅ 硬體已補：`Cam&Mos` `J_ARM_M/B` 雙獨立 Arming Key 斷開座；`main` `R84=100 kΩ` 下拉 `PWM_M`；**eFuse `EFUSE_STRAP_JTAG_SEL=0` 待確認** |
 | **P2 次要** | `G-P2-01` | `Ground_Terminal` | `R2`, `R3` | `TXEN`/`RXEN` 下拉阻值不一致 | ✅ 已於原理圖修正：`R2` 換 `0603WAF1002T5E`（統一 `10 kΩ`） |
 | **P2 次要** | 跨板 | `Cam_Mos` / `main` | `E22-900M22S` 手冊 | `v1.3` p.11 天線表誤植 433/490 MHz | **OPEN（採購）**：選用 915 MHz 天線（例 `TX915-*`） |
 | **P3 資訊** | `P-P3-01` | `power` | `U5` (`BQ25887`) | TI 文件內部 `0x6A` / `0x6B` 衝突 | **OPEN (`TBD-MEASURE`)**：實板 I²C Scan 確認 |
 | **P3 資訊** | `C-P3-01` | `Cam_Mos` | `U1/U2` `3V3` | 輸出腳留空屬正常 | 原理圖保留說明即可 |
 | **P3 資訊** | `M-P3-01` | `main` | `U2` (`E22`), `RF2` | 確認僅走郵票孔不雙接 IPEX | ✅ PDF 已歸檔；待 PCB 佈線複核 |
 | **P3 資訊** | `M-P3-02` | `main` | `D2`, `D8` (`1N5819HW`) | `SOD-123` 1 A 溫升 ~`101 °C`、高溫漏電較高 | **OPEN (`TBD-MEASURE`)**：實測溫度，必要時換 `SS14`/`SS24` |
-| **P3 資訊** | `M-P3-03` | `main` | `U10` (`CR2032` 座) | `DS3231` 每 10 s 脈衝 `575–650 µA` | **OPEN（BOM）**：確認鈕扣電池內阻規格 |
+| **P3 資訊** | `M-P3-03` | `main` | `U10` (`CR2032` 座) | `DS3231` 每 10 s 脈衝 `575–650 µA` | ✅ 結案：網表確認 `BS-0601-SK-4W` CR2032 座，ESR 10–20 Ω、`650 µA` 脈衝壓降 ~13 mV；僅留 BOM 實裝核對 |
 | **P3 資訊** | `G-P3-01` | `Ground_Terminal` | `U1.5V`, `U2.8 (DIO2)` | 留空屬正常設計 | 原理圖保留說明即可 |
 | **P3 資訊** | 跨板 | 第三方模組 | `ESP32-CAM` / `SuperMini` | 無本機原廠 PDF | **OPEN（實板）**：留存照片與腳位/LDO 紀錄 |

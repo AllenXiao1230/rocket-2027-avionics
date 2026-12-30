@@ -133,7 +133,7 @@ pio run -d firmware/payload -e payload_ads7253 -e payload_bench_internal_adc
 | [#7](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/7) | 主傘 `300 m`／`125 s`（僅高度無效時）／起飛 `100 ms` 與文件 D 段已同步；仍待阻力傘高度門檻、fallback 順序、遙測速率（≥ 3 Hz）與感測器定案 |
 
 其他主要工程缺口（軟體 Phase 1–4 已完成，待硬體上板與 HIL）：
-- **硬體／Bring-Up**（完整清單見 [`docs/hardware/REV2_HARDWARE_HANDOFF.md`](docs/hardware/REV2_HARDWARE_HANDOFF.md)）：執行 4 塊 Rev2 板「從原理圖更新 PCB」並重拉異動網路（含 `U5.1 → SEN_3V3`、`BQ_REGN`、High-Side `Cam&Mos`、`C5→VCC_5V`、`SN74LVC1G125` 隔離與 `USBLC6-2SC6`）；首次上電確認 `BQ25887` 位址（TI 手冊 `0x6A` vs `0x6B` 衝突）與 `I2C_A` 掃描（`0x69` vs `0x68`）、跨電源域單邊斷電倒灌電流（`≈0 mA`）、`U4` UBX 10 Hz 雙機同步接收、`Ground_Terminal_Rev2` `p1..p9` silkscreen 與板載 LDO 散熱、`rocket_payload` 最終腳位凍結與飛行用正式 PSK 金鑰替換。
+- **硬體／Bring-Up**（完整清單見 [`docs/hardware/REV2_HARDWARE_HANDOFF.md`](docs/hardware/REV2_HARDWARE_HANDOFF.md)）：執行 4 塊 Rev2 板「從原理圖更新 PCB」並重拉異動網路（含 `U5.1 → SEN_3V3`、`BQ_REGN`、High-Side `Cam&Mos`、`C5→VCC_5V`、`SN74LVC1G125` 隔離與 `USBLC6-2SC6`）；第二輪已補 `Cam&Mos:J_ARM_M/B` 實體 Arming Key、`main:R84` 下拉、`power:J_VBAT_SENSE/R26/R27/R28/TP_PG/TP_INT`（Rev2 不跨板 `BQ25887` I²C）；首次上電確認 `J_VBAT_SENSE→CN4` 分壓（`3.2667×`）與 `I2C_A` 掃描（`0x69` vs `0x68`）、跨電源域單邊斷電倒灌電流（`≈0 mA`）、`U4` UBX 10 Hz 雙機同步接收、`Ground_Terminal_Rev2` `p1..p9` silkscreen 與板載 LDO 散熱、`rocket_payload` 最終腳位凍結與飛行用正式 PSK 金鑰替換。
 - **實測驗證**：PCB 功耗與續航（官方 ≥ 1.5 h／隊內目標 ≥ 5 h）實測、雙飛控故障注入（Final-Configuration Fault-Injection Evidence）、RF 實距（≥ 4 km）與公版 GPS 追蹤器（923.75–924 MHz）共存測試。
 - **後續架構演進**：現行 `main_Rev2` 單板雙 MCU 構型與 ADR-0025 分板／硬體 Authority Latch 差異追蹤，以及舊版 `firmware/flight_computer/` 封存時機確認。
 
