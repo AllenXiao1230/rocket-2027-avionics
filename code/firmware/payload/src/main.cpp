@@ -26,7 +26,7 @@ constexpr uint32_t kWdtTimeoutSec = 5;
 constexpr uint32_t kSamplePeriodUs = 250;  // 4 kHz dual-channel synchronous
 constexpr uint16_t kBlockSamples = 200;    // 50 ms per 4 kHz block (824 B)
 constexpr size_t kBlockBufCap = kRecordHeaderLen + (kBlockSamples * kSamplePairBytes) + kRecordCrcLen;
-constexpr size_t kBlockQueueDepth = 16;
+constexpr size_t kBlockQueueDepth = 48;  // >= 40 pre-trigger blocks (8,000 / 200)
 
 struct EncodedBlock {
   uint16_t len = 0;
@@ -54,6 +54,8 @@ File g_log_file;
 bool g_sd_ready = false;
 uint32_t g_record_seq = 0;
 uint32_t g_last_flush_ms = 0;
+uint32_t g_sd_write_errors = 0;
+uint32_t g_queue_drop_count = 0;
 
 PofSamplePair g_batch_pairs[kBlockSamples];
 uint16_t g_batch_count = 0;
@@ -103,7 +105,9 @@ void enqueueBlock(PayloadMode mode, const PofSamplePair *samples, uint16_t count
                                        samples, count, blk.bytes, sizeof(blk.bytes));
   if (n > 0) {
     blk.len = static_cast<uint16_t>(n);
-    (void)xQueueSend(g_block_queue, &blk, 0);
+    if (xQueueSend(g_block_queue, &blk, 0) != pdTRUE) {
+      g_queue_drop_count++;
+    }
   }
 }
 
@@ -161,7 +165,12 @@ void sampleTask(void *arg) {
     portEXIT_CRITICAL(&g_rec_mux);
 
     if (st == RecorderState::kDumpingPreTrigger) {
-      // Flush complete 2 s pre-trigger buffer chronologically first.
+      // Flush complete 2 s pre-trigger buffer chronologically with reconstructed timestamps.
+      const size_t total_pre = g_pretrigger.count();
+      uint64_t block_ts_us =
+          (now_us > static_cast<uint64_t>(total_pre) * kSamplePeriodUs)
+              ? (now_us - static_cast<uint64_t>(total_pre) * kSamplePeriodUs)
+              : 0;
       PofSamplePair dump_buf[kBlockSamples];
       while (!g_pretrigger.empty()) {
         uint16_t n = 0;
@@ -169,7 +178,8 @@ void sampleTask(void *arg) {
           n++;
         }
         if (n > 0) {
-          enqueueBlock(PayloadMode::kPreTrigger4kHz, dump_buf, n, now_us);
+          enqueueBlock(PayloadMode::kPreTrigger4kHz, dump_buf, n, block_ts_us);
+          block_ts_us += static_cast<uint64_t>(n) * kSamplePeriodUs;
         }
       }
       portENTER_CRITICAL(&g_rec_mux);
@@ -206,7 +216,9 @@ void sdWriterTask(void *arg) {
   for (;;) {
     if (xQueueReceive(g_block_queue, &blk, pdMS_TO_TICKS(100)) == pdTRUE) {
       if (g_sd_ready && g_log_file) {
-        (void)g_log_file.write(blk.bytes, blk.len);
+        if (g_log_file.write(blk.bytes, blk.len) != blk.len) {
+          g_sd_write_errors++;
+        }
         if (static_cast<uint32_t>(millis() - g_last_flush_ms) >= 250) {
           g_log_file.flush();
           g_last_flush_ms = millis();

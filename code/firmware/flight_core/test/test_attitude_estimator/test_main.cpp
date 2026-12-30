@@ -115,9 +115,14 @@ void testAscentDisablesAccelAndMagCorrection() {
   mag.valid = true;
   mag.calibration_valid = true;
   est.update(makeImu(0, 0, 0, -9.80665f, 0, 0, 0), &mag, FlightState::kSafe);
-  const auto out = est.update(makeImu(5000, 0, 0, -9.80665f, 0, 0, 0), &mag, FlightState::kAscent);
+  const auto pad_out = est.update(makeImu(5000, 0, 0, -9.80665f, 0, 0, 0), &mag, FlightState::kSafe);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(HeadingSource::kMagnetic),
+                          static_cast<uint8_t>(pad_out.heading_source));
+  const auto out = est.update(makeImu(10000, 0, 0, -9.80665f, 0, 0, 0), &mag, FlightState::kAscent);
   TEST_ASSERT_FALSE(out.accel_correction_used);
   TEST_ASSERT_FALSE(out.mag_correction_used);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(HeadingSource::kRelativeYaw),
+                          static_cast<uint8_t>(out.heading_source));
 }
 
 void testMountRotationApplied() {

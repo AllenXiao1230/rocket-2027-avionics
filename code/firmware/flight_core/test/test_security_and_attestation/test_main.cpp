@@ -179,6 +179,40 @@ void testInhibitFaultRequiresFreshAuthorization() {
   TEST_ASSERT_TRUE(am.evaluatePreArm(nominalPreArm()).permitted);
 }
 
+void testShortOrNullPskFailsClosed() {
+  const uint8_t short_key[] = "too-short";
+  ChallengeManager cm_short(short_key, sizeof(short_key) - 1);
+  ChallengeRespV3 resp;
+  TEST_ASSERT_FALSE(cm_short.issueChallenge(
+      1000, 1, 1, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest),
+      kMainNonce, kBkpNonce, 10000, &resp));
+  SignedCmdV3 cmd;
+  TEST_ASSERT_EQUAL_UINT16(kCmdV3RejectBadMac, cm_short.verifyAndConsume(1500, cmd));
+
+  ChallengeManager cm_null(nullptr, 0);
+  TEST_ASSERT_FALSE(cm_null.issueChallenge(
+      1000, 1, 1, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest),
+      kMainNonce, kBkpNonce, 10000, &resp));
+  TEST_ASSERT_EQUAL_UINT16(kCmdV3RejectBadMac, cm_null.verifyAndConsume(1500, cmd));
+}
+
+void testRtcSyncRejectsOutOfRangeEpoch() {
+  SignedCmdV3 cmd;
+  cmd.transport = static_cast<uint8_t>(CmdV3Transport::kUsbUart);
+  cmd.cmd_code = static_cast<uint8_t>(CmdV3CmdCode::kRtcSync);
+  CommandRouteContext ctx;
+  ctx.flight_state = FlightState::kSafe;
+
+  cmd.param0 = 1700000000u;  // before 2024-01-01
+  TEST_ASSERT_TRUE((CommandRouter::checkPermission(cmd, ctx).reject_bits & kCmdV3RejectInvalidParam) != 0);
+
+  cmd.param0 = 4200000000u;  // after 2100-01-01
+  TEST_ASSERT_TRUE((CommandRouter::checkPermission(cmd, ctx).reject_bits & kCmdV3RejectInvalidParam) != 0);
+
+  cmd.param0 = 1767225600u;  // 2026-01-01
+  TEST_ASSERT_TRUE(CommandRouter::checkPermission(cmd, ctx).accepted);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(testChallengeResponseHappyPathAndReplayBlocked);
@@ -192,5 +226,7 @@ int main() {
   RUN_TEST(testPreArmGateBlocksEspNowActive);
   RUN_TEST(testPreArmGateBlocksConfigMismatchAndGnssMismatch);
   RUN_TEST(testInhibitFaultRequiresFreshAuthorization);
+  RUN_TEST(testShortOrNullPskFailsClosed);
+  RUN_TEST(testRtcSyncRejectsOutOfRangeEpoch);
   return UNITY_END();
 }

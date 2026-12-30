@@ -290,7 +290,8 @@ AttitudeEstimate AttitudeEstimator::update(const ImuSample &imu,
   estimate_.valid = true;
   estimate_.timestamp_us = imu.timestamp_us;
   estimate_.heading_source =
-      mag_ever_fused_ ? HeadingSource::kMagnetic : HeadingSource::kRelativeYaw;
+      (allow_corrections && mag_ever_fused_) ? HeadingSource::kMagnetic
+                                             : HeadingSource::kRelativeYaw;
   quatToEulerDeg(estimate_.q_nb, &estimate_.roll_deg, &estimate_.pitch_deg, &estimate_.yaw_deg);
   return estimate_;
 }

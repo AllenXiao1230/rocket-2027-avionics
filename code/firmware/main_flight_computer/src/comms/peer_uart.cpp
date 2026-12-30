@@ -11,6 +11,7 @@ namespace {
 
 constexpr uint8_t kSubChallengeRelay = 0x01;
 constexpr uint8_t kSubSignedCmdRelay = 0x02;
+constexpr uint8_t kSubCmdCommit = 0x03;
 constexpr uint8_t kAckChallengeNonce = 0x01;
 constexpr uint8_t kAckCommandDecision = 0x02;
 
@@ -110,6 +111,16 @@ bool PeerUartLink::sendSignedCmdRelay(const uint8_t *raw_cmd, size_t cmd_len) {
   const size_t body_len = 2 + cmd_len;
   writeLeU16(pkt + body_len, crc16CcittFalse(pkt, body_len));
   return sendFramed(pkt, body_len + 2);
+}
+
+bool PeerUartLink::sendCommandCommit(uint32_t session_id, uint8_t cmd_code) {
+  uint8_t pkt[9];
+  pkt[0] = core::kPeerMsgCmdRelay;
+  pkt[1] = kSubCmdCommit;
+  writeLeU32(pkt + 2, session_id);
+  pkt[6] = cmd_code;
+  writeLeU16(pkt + 7, crc16CcittFalse(pkt, 7));
+  return sendFramed(pkt, sizeof(pkt));
 }
 
 bool PeerUartLink::decodeFrame(const uint8_t *raw,

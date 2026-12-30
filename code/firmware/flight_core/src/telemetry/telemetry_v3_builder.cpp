@@ -136,7 +136,7 @@ bool TelemetryV3Builder::build(const TelemetryV3Sample &s,
     f.peer_flight_state = static_cast<uint8_t>(s.peer.flight_state);
     f.peer_drogue_ch_state = static_cast<uint8_t>(s.peer.drogue_ch_state);
     f.peer_gnss_qual_flags = static_cast<uint8_t>(s.peer.gnss_qual_flags & 0x0Fu);
-    f.peer_age_20ms = protocol::encodePeerAge20ms(s.peer.age_ms, s.peer.fresh);
+    f.peer_age_20ms = protocol::encodePeerAge20ms(s.peer.age_ms, s.peer.present);
     f.peer_boot_id = s.peer.boot_id;
     f.peer_seq_low12 = s.peer.seq_low12;
     f.peer_inhibit_bits = s.peer.inhibit_bits;
@@ -175,6 +175,7 @@ LoRaSlotAction LoRaScheduler::poll(uint32_t now_ms, FlightState flight_state) {
   const bool pad_phase =
       flight_state == FlightState::kSafe ||
       flight_state == FlightState::kReady ||
+      flight_state == FlightState::kArmed ||
       flight_state == FlightState::kTest;
 
   if (!started_) {

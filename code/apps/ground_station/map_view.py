@@ -1,9 +1,17 @@
 # map_view.py
-from PyQt5.QtWidgets import QWidget, QVBoxLayout
-from PyQt5.QtWebEngineWidgets import QWebEngineView
-from PyQt5.QtCore import QUrl
-import tempfile
+"""Offline 2D GPS track view (Matplotlib default) with optional WebEngine Leaflet backend.
+
+PyQtWebEngine-Qt5 5.15.19 crashes on macOS arm64 + Python 3.14 when instantiating
+QWebEngineView. Defaulting to an offline Matplotlib 2D track keeps MainWindow
+stable and removes external CDN dependencies during launch operations.
+Set ROCKET_FORCE_WEBENGINE=1 to opt into QWebEngineView when supported.
+"""
+
 import os
+import tempfile
+
+from PyQt5.QtCore import QUrl
+from PyQt5.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 
 HTML_TEMPLATE = """
@@ -49,47 +57,120 @@ HTML_TEMPLATE = """
 """
 
 
+def _try_load_webengine():
+    if os.environ.get("ROCKET_FORCE_WEBENGINE") != "1":
+        return None
+    try:
+        from PyQt5.QtWebEngineWidgets import QWebEngineView
+    except ImportError:
+        return None
+    return QWebEngineView
+
+
 class MapView(QWidget):
-    """
-    GPS Map View using OpenStreetMap (Leaflet).
-    """
+    """GPS track viewer defaulting to offline Matplotlib 2D plot."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
-
         layout = QVBoxLayout(self)
-        self.web = QWebEngineView()
-        layout.addWidget(self.web)
+        layout.setContentsMargins(0, 0, 0, 0)
+
+        self._use_webengine = False
         self._page_ready = False
         self._pending_updates = []
+        self._lats: list[float] = []
+        self._lons: list[float] = []
+        self.web = None
+        self._canvas = None
+        self._ax = None
+        self._line = None
+        self._marker = None
+        self._coord_label = None
 
-        # Write temp HTML
-        self._html_path = os.path.join(
-            tempfile.gettempdir(), "rocket_map.html"
-        )
-        with open(self._html_path, "w", encoding="utf-8") as f:
-            f.write(HTML_TEMPLATE)
+        webengine_cls = _try_load_webengine()
+        if webengine_cls is not None:
+            self._use_webengine = True
+            self.web = webengine_cls()
+            layout.addWidget(self.web)
+            self._html_path = os.path.join(tempfile.gettempdir(), "rocket_map.html")
+            with open(self._html_path, "w", encoding="utf-8") as f:
+                f.write(HTML_TEMPLATE)
+            self.web.load(QUrl.fromLocalFile(self._html_path))
+            self.web.loadFinished.connect(self._on_load_finished)
+            return
 
-        self.web.load(QUrl.fromLocalFile(self._html_path))
-        self.web.loadFinished.connect(self._on_load_finished)
+        from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
+        from matplotlib.figure import Figure
+
+        self._fig = Figure(figsize=(4, 3), dpi=100)
+        self._fig.patch.set_facecolor("#1e2228")
+        self._ax = self._fig.add_subplot(111)
+        self._style_axes()
+        (self._line,) = self._ax.plot([], [], color="#00bfff", linewidth=2.0, label="Track")
+        (self._marker,) = self._ax.plot([], [], marker="o", color="#ff5252", markersize=7, linestyle="None", label="Current")
+        self._canvas = FigureCanvas(self._fig)
+        self._coord_label = QLabel("Offline GPS Track: waiting for fix...")
+        self._coord_label.setStyleSheet("color: #cfd8dc; padding: 2px 6px; font-size: 11px;")
+        layout.addWidget(self._canvas, 1)
+        layout.addWidget(self._coord_label, 0)
+
+    def _style_axes(self) -> None:
+        self._ax.set_facecolor("#14171c")
+        self._ax.set_title("Offline GPS Track", color="#e0e0e0", fontsize=10)
+        self._ax.set_xlabel("Longitude (°)", color="#b0bec5", fontsize=8)
+        self._ax.set_ylabel("Latitude (°)", color="#b0bec5", fontsize=8)
+        self._ax.tick_params(colors="#90a4ae", labelsize=7)
+        self._ax.grid(True, color="#2e3540", linestyle="--", linewidth=0.6)
+        for spine in self._ax.spines.values():
+            spine.set_color("#3e4756")
 
     # ---------- Public API ----------
 
     def update_gps(self, lat: float, lon: float, alt: float, zoom: int = 16):
-        """
-        Update marker position. If the page isn't ready yet, queue the update.
-        """
-        if not self._page_ready:
-            self._pending_updates.append((lat, lon, zoom))
+        """Update marker position on either the offline 2D track or Leaflet map."""
+
+        if self._use_webengine:
+            if not self._page_ready:
+                self._pending_updates.append((lat, lon, zoom))
+                return
+            js = f"updateGPS({lat}, {lon}, {int(zoom)});"
+            self.web.page().runJavaScript(js)
             return
-        js = f"updateGPS({lat}, {lon}, {int(zoom)});"
-        self.web.page().runJavaScript(js)
+
+        self._lats.append(float(lat))
+        self._lons.append(float(lon))
+        self._line.set_data(self._lons, self._lats)
+        self._marker.set_data([float(lon)], [float(lat)])
+
+        min_lon, max_lon = min(self._lons), max(self._lons)
+        min_lat, max_lat = min(self._lats), max(self._lats)
+        pad_lon = max((max_lon - min_lon) * 0.2, 0.0005)
+        pad_lat = max((max_lat - min_lat) * 0.2, 0.0005)
+        self._ax.set_xlim(min_lon - pad_lon, max_lon + pad_lon)
+        self._ax.set_ylim(min_lat - pad_lat, max_lat + pad_lat)
+
+        alt_txt = "---" if alt is None else f"{float(alt):.1f} m"
+        self._coord_label.setText(
+            f"Offline GPS Track: lat={float(lat):.6f}, lon={float(lon):.6f}, alt={alt_txt} ({len(self._lats)} pts)"
+        )
+        self._canvas.draw_idle()
 
     def reset_path(self):
         self._pending_updates.clear()
-        if not self._page_ready:
+        if self._use_webengine:
+            if not self._page_ready:
+                return
+            self.web.page().runJavaScript("resetGPS();")
             return
-        self.web.page().runJavaScript("resetGPS();")
+
+        self._lats.clear()
+        self._lons.clear()
+        self._line.set_data([], [])
+        self._marker.set_data([], [])
+        self._ax.set_xlim(-1, 1)
+        self._ax.set_ylim(-1, 1)
+        self._coord_label.setText("Offline GPS Track: waiting for fix...")
+        self._canvas.draw_idle()
 
     # ---------- Internal ----------
 
@@ -97,7 +178,6 @@ class MapView(QWidget):
         self._page_ready = ok
         if not ok:
             return
-        # Flush queued updates
         for lat, lon, zoom in self._pending_updates:
             js = f"updateGPS({lat}, {lon}, {int(zoom)});"
             self.web.page().runJavaScript(js)

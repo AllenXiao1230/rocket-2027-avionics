@@ -1,6 +1,10 @@
 #pragma once
 
+#include <atomic>
 #include <stdint.h>
+
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 
 namespace rocket {
 namespace comms {
@@ -23,10 +27,14 @@ class EspNowMaint {
   void hardDisable();
   void updateSnapshot(const MaintSnapshot &snap);
   void poll();
-  bool isActive() const { return active_; }
+  bool isActive() const { return active_.load(std::memory_order_acquire); }
 
  private:
-  bool active_ = false;
+  void ensureMutex();
+
+  SemaphoreHandle_t mutex_ = nullptr;
+  portMUX_TYPE init_mux_ = portMUX_INITIALIZER_UNLOCKED;
+  std::atomic<bool> active_{false};
 };
 
 }  // namespace comms

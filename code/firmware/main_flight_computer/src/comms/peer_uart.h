@@ -47,6 +47,7 @@ class PeerUartLink {
                           const uint8_t *raw_req,
                           size_t req_len);
   bool sendSignedCmdRelay(const uint8_t *raw_cmd, size_t cmd_len);
+  bool sendCommandCommit(uint32_t session_id, uint8_t cmd_code);
   PeerRxEvent poll(uint32_t now_ms);
 
  private:

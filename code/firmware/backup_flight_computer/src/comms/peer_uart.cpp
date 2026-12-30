@@ -10,6 +10,7 @@ namespace comms {
 namespace {
 constexpr uint8_t kSubChallengeRelay = 0x01;
 constexpr uint8_t kSubSignedCmdRelay = 0x02;
+constexpr uint8_t kSubCmdCommit = 0x03;
 constexpr uint8_t kAckChallengeNonce = 0x01;
 constexpr uint8_t kAckCommandDecision = 0x02;
 
@@ -135,9 +136,15 @@ bool BackupPeerUartLink::decodeFrame(const uint8_t *raw,
       if (protocol::decodeSignedCmdV3(raw + 2, protocol::kCmdV3LenSignedCmd,
                                       &out->signed_cmd)) {
         out->session_id = out->signed_cmd.session_id;
+        out->cmd_code = out->signed_cmd.cmd_code;
         out->type = BackupPeerRxType::kSignedCmdRelay;
         return true;
       }
+    } else if (raw[1] == kSubCmdCommit && len == 9) {
+      out->session_id = readLeU32(raw + 2);
+      out->cmd_code = raw[6];
+      out->type = BackupPeerRxType::kCommandCommit;
+      return true;
     }
   }
   return false;

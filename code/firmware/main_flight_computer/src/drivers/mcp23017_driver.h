@@ -18,6 +18,7 @@ class Mcp23017Driver {
   bool pulseGpsReset(core::FlightState state, bool physical_safe_low);
 
   bool isReady() const { return ready_; }
+  bool isPulseActive() const { return pulse_active_; }
 
  private:
   bool writeReg(uint8_t reg, uint8_t value);

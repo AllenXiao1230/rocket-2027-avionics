@@ -162,6 +162,26 @@ void testFreshAuthRequiredBlocksActuation() {
   TEST_ASSERT_TRUE((out.inhibit_bits & rocket::protocol::kV3InhibitFreshAuthRequired) != 0);
 }
 
+void testInFlightBackupTakeoverNotBlockedByPeerStaleOrGnssLoss() {
+  RecoveryManager rm;
+  auto in = allReadyInputs(FlightState::kApogee);
+  in.allow_autonomous_inflight_recovery = true;
+  in.peer_inhibit_consistent = false;
+  in.config_matched = false;
+  in.gnss_qualified = false;
+  const auto out = rm.update(1000, in, true);
+  TEST_ASSERT_EQUAL_UINT16(
+      0,
+      out.inhibit_bits & (rocket::protocol::kV3InhibitPeerInhibitMismatch |
+                          rocket::protocol::kV3InhibitConfigMismatch |
+                          rocket::protocol::kV3InhibitGnssUnqualified));
+#if defined(BUILD_SAFETY_FLIGHT_LIVE)
+  TEST_ASSERT_TRUE(out.mosfet_enable);
+#else
+  TEST_ASSERT_FALSE(out.mosfet_enable);
+#endif
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(testSafetyBuildTierEnforcedAtCompileTime);
@@ -173,5 +193,6 @@ int main() {
   RUN_TEST(testStallCutoffIsMillisWrapSafe);
   RUN_TEST(testAvailableStateOnlyWhenNotObserveOnly);
   RUN_TEST(testFreshAuthRequiredBlocksActuation);
+  RUN_TEST(testInFlightBackupTakeoverNotBlockedByPeerStaleOrGnssLoss);
   return UNITY_END();
 }

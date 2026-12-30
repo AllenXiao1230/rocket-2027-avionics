@@ -82,6 +82,26 @@ uint32_t syncEventsCount = 0;
 const char *lastSyncEvent = "NONE";
 bool syncPulseHigh = false;
 uint32_t syncPulseStartMs = 0;
+portMUX_TYPE g_sync_mux = portMUX_INITIALIZER_UNLOCKED;
+volatile bool g_isr_pulse_high = false;
+volatile uint32_t g_isr_pulse_start_ms = 0;
+volatile uint32_t g_pending_pulse_width_ms = 0;
+volatile bool g_pending_pulse_ready = false;
+
+void IRAM_ATTR onSyncPulseEdge() {
+  const uint32_t now_ms = millis();
+  const bool high = (digitalRead(kSyncPulsePin) == HIGH);
+  portENTER_CRITICAL_ISR(&g_sync_mux);
+  if (high && !g_isr_pulse_high) {
+    g_isr_pulse_high = true;
+    g_isr_pulse_start_ms = now_ms;
+  } else if (!high && g_isr_pulse_high) {
+    g_isr_pulse_high = false;
+    g_pending_pulse_width_ms = static_cast<uint32_t>(now_ms - g_isr_pulse_start_ms);
+    g_pending_pulse_ready = true;
+  }
+  portEXIT_CRITICAL_ISR(&g_sync_mux);
+}
 char sessionDir[32] = {0};
 File segmentFile;
 File indexCsvFile;
@@ -515,41 +535,41 @@ void pollSerialCommands() {
 }
 
 void pollSyncPulse(uint32_t nowMs) {
-  const bool high = (digitalRead(kSyncPulsePin) == HIGH);
-  if (high && !syncPulseHigh) {
-    syncPulseHigh = true;
-    syncPulseStartMs = nowMs;
+  bool ready = false;
+  uint32_t widthMs = 0;
+  portENTER_CRITICAL(&g_sync_mux);
+  if (g_pending_pulse_ready) {
+    ready = true;
+    widthMs = g_pending_pulse_width_ms;
+    g_pending_pulse_ready = false;
+  }
+  portEXIT_CRITICAL(&g_sync_mux);
+
+  if (!ready || widthMs < kSyncGlitchMinMs) {
     return;
   }
-  if (!high && syncPulseHigh) {
-    syncPulseHigh = false;
-    const uint32_t widthMs = nowMs - syncPulseStartMs;
-    if (widthMs < kSyncGlitchMinMs) {
-      return;
-    }
-    const char *eventName = nullptr;
-    if (widthMs >= kSyncArmMinMs && widthMs <= kSyncArmMaxMs) {
-      eventName = "EVENT_ARM";
-    } else if (widthMs > kSyncArmMaxMs && widthMs <= kSyncLiftoffMaxMs) {
-      eventName = "EVENT_LIFTOFF";
-    } else if (widthMs > kSyncLiftoffMaxMs && widthMs <= kSyncDrogueMaxMs) {
-      eventName = "EVENT_APOGEE_DROGUE";
-    }
-    if (eventName != nullptr) {
-      syncEventsCount++;
-      lastSyncEvent = eventName;
-      if (sdReady && autoRecordEnabled) {
-        openNextSegment(nowMs);
-        if (indexCsvFile) {
-          indexCsvFile.printf("%u,0,%u,0,%s\n",
-                              static_cast<unsigned>(segmentNumber),
-                              static_cast<unsigned>(nowMs),
-                              eventName);
-          indexCsvFile.flush();
-        }
+  const char *eventName = nullptr;
+  if (widthMs >= kSyncArmMinMs && widthMs <= kSyncArmMaxMs) {
+    eventName = "EVENT_ARM";
+  } else if (widthMs > kSyncArmMaxMs && widthMs <= kSyncLiftoffMaxMs) {
+    eventName = "EVENT_LIFTOFF";
+  } else if (widthMs > kSyncLiftoffMaxMs && widthMs <= kSyncDrogueMaxMs) {
+    eventName = "EVENT_APOGEE_DROGUE";
+  }
+  if (eventName != nullptr) {
+    syncEventsCount++;
+    lastSyncEvent = eventName;
+    if (sdReady && autoRecordEnabled) {
+      openNextSegment(nowMs);
+      if (indexCsvFile) {
+        indexCsvFile.printf("%u,0,%u,0,%s\n",
+                            static_cast<unsigned>(segmentNumber),
+                            static_cast<unsigned>(nowMs),
+                            eventName);
+        indexCsvFile.flush();
       }
-      sendStatus();
     }
+    sendStatus();
   }
 }
 
@@ -618,6 +638,7 @@ void setup() {
   esp_task_wdt_add(nullptr);
 
   pinMode(kSyncPulsePin, INPUT_PULLDOWN);
+  attachInterrupt(digitalPinToInterrupt(kSyncPulsePin), onSyncPulseEdge, CHANGE);
 
   commandBuffer.reserve(96);
   Serial.println("CAM_BOOT Rocket ESP32-CAM OV5640 SD+UART Recorder");

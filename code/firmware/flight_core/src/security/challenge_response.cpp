@@ -8,9 +8,11 @@ namespace rocket {
 namespace core {
 
 ChallengeManager::ChallengeManager(const uint8_t *psk, size_t psk_len) {
-  if (psk != nullptr && psk_len > 0) {
+  if (psk != nullptr && psk_len >= 16) {
     psk_len_ = psk_len <= sizeof(psk_) ? psk_len : sizeof(psk_);
     memcpy(psk_, psk, psk_len_);
+  } else {
+    psk_len_ = 0;
   }
   reset();
 }
@@ -32,7 +34,8 @@ bool ChallengeManager::issueChallenge(uint32_t now_ms,
                                       const uint8_t backup_nonce[8],
                                       uint16_t ttl_ms,
                                       protocol::ChallengeRespV3 *out_resp) {
-  if (main_nonce == nullptr || backup_nonce == nullptr || out_resp == nullptr || ttl_ms == 0) {
+  if (psk_len_ < 16 || main_nonce == nullptr || backup_nonce == nullptr ||
+      out_resp == nullptr || ttl_ms == 0) {
     return false;
   }
   session_.active = true;
@@ -57,6 +60,9 @@ bool ChallengeManager::issueChallenge(uint32_t now_ms,
 }
 
 uint16_t ChallengeManager::verifyAndConsume(uint32_t now_ms, const protocol::SignedCmdV3 &cmd) {
+  if (psk_len_ < 16) {
+    return protocol::kCmdV3RejectBadMac;
+  }
   if (!session_.active) {
     return protocol::kCmdV3RejectBadSession;
   }
@@ -177,6 +183,9 @@ CommandDecision CommandRouter::checkPermission(const protocol::SignedCmdV3 &cmd,
       if (ctx.flight_state != FlightState::kSafe &&
           ctx.flight_state != FlightState::kReady) {
         d.reject_bits |= protocol::kCmdV3RejectFlightPhaseForbidden;
+      }
+      if (cmd.param0 < 1704067200u || cmd.param0 > 4102444800u) {
+        d.reject_bits |= protocol::kCmdV3RejectInvalidParam;
       }
       break;
 

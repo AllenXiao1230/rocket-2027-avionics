@@ -11,7 +11,26 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
 
+from rocket_protocol.generated_v3 import (  # noqa: E402
+    V3_VALID_ACCEL,
+    V3_VALID_AUX_SENSE,
+    V3_VALID_BARO,
+    V3_VALID_BATTERY,
+    V3_VALID_CONFIG_ATTEST,
+    V3_VALID_GPS_POSITION,
+    V3_VALID_GPS_SATS,
+    V3_VALID_GPS_VELOCITY,
+    V3_VALID_GYRO,
+    V3_VALID_MAG,
+    V3_VALID_PEER_SUMMARY,
+    V3_VALID_UTC_TIME,
+    V3_VALID_VEL_Z,
+)
 from rocket_protocol.telemetry_v3 import (  # noqa: E402
+    INVALID_I16,
+    INVALID_I32,
+    INVALID_U8,
+    INVALID_U16,
     MixedTelemetryStreamParser,
     TelemetryV3Frame,
 )
@@ -81,16 +100,42 @@ CSV_COLUMNS = [
 
 def frame_to_row(f: TelemetryV3Frame) -> list[object]:
     q = f.quaternion_nb
+    has_utc = f.valid(V3_VALID_UTC_TIME)
+    has_cfg = f.valid(V3_VALID_CONFIG_ATTEST)
+    has_acc = f.valid(V3_VALID_ACCEL)
+    has_gyr = f.valid(V3_VALID_GYRO)
+    has_mag = f.valid(V3_VALID_MAG)
+    has_baro = f.valid(V3_VALID_BARO)
+    has_gpos = f.valid(V3_VALID_GPS_POSITION)
+    has_gvel = f.valid(V3_VALID_GPS_VELOCITY)
+    has_gsat = f.valid(V3_VALID_GPS_SATS)
+    has_aux = f.valid(V3_VALID_AUX_SENSE)
+    has_vz = f.valid(V3_VALID_VEL_Z)
+    has_bat = f.valid(V3_VALID_BATTERY)
+    has_peer = f.valid(V3_VALID_PEER_SUMMARY)
+
+    def _i16(ok: bool, v: int) -> object:
+        return v if (ok and v != INVALID_I16) else ""
+
+    def _i32(ok: bool, v: int) -> object:
+        return v if (ok and v != INVALID_I32) else ""
+
+    def _u16(ok: bool, v: int) -> object:
+        return v if (ok and v != INVALID_U16) else ""
+
+    def _u8(ok: bool, v: int) -> object:
+        return v if (ok and v != INVALID_U8) else ""
+
     return [
         f.fc_id,
         f.boot_session_id,
         f.sequence,
         f.uptime_ms,
-        f.utc_unix_s,
-        f.mission_cfg_rev,
-        f"0x{f.manifest_hash16:04X}",
-        f.gnss_expected_cfg_id,
-        f"0x{f.gnss_qual_flags:02X}",
+        f.utc_unix_s if has_utc else "",
+        f.mission_cfg_rev if has_cfg else "",
+        f"0x{f.manifest_hash16:04X}" if has_cfg else "",
+        f.gnss_expected_cfg_id if has_cfg else "",
+        f"0x{f.gnss_qual_flags:02X}" if has_cfg else "",
         f.authority_state,
         f.flight_state,
         f.drogue_ch_state,
@@ -102,39 +147,39 @@ def frame_to_row(f: TelemetryV3Frame) -> list[object]:
         f"0x{f.valid_flags:04X}",
         f.heading_source,
         f.build_safety_mode,
-        *f.accel_raw_mg,
-        *f.gyro_raw_ddeg_s,
-        *f.mag_raw_0p1uT,
+        *(_i16(has_acc, x) for x in f.accel_raw_mg),
+        *(_i16(has_gyr, x) for x in f.gyro_raw_ddeg_s),
+        *(_i16(has_mag, x) for x in f.mag_raw_0p1uT),
         "" if f.baro_press_pa is None else f"{f.baro_press_pa:.1f}",
-        f.baro_temp_cdeg,
-        f.gps_lat_e7,
-        f.gps_lon_e7,
+        _i16(has_baro, f.baro_temp_cdeg),
+        _i32(has_gpos, f.gps_lat_e7),
+        _i32(has_gpos, f.gps_lon_e7),
         "" if f.gps_alt_m is None else f"{f.gps_alt_m:.1f}",
-        f.gps_vel_d_cms,
-        f.gps_speed_cms,
-        f.gps_sats_fix,
-        f"0x{f.bq_and_aux_sense:02X}",
+        _i16(has_gvel, f.gps_vel_d_cms),
+        _u16(has_gvel, f.gps_speed_cms),
+        _u8(has_gsat, f.gps_sats_fix),
+        f"0x{f.bq_and_aux_sense:02X}" if has_aux else "",
         "" if f.alt_agl_m is None else f"{f.alt_agl_m:.1f}",
-        f.vel_z_cms,
+        _i16(has_vz, f.vel_z_cms),
         "" if q is None else f"{q[0]:.6f}",
         "" if q is None else f"{q[1]:.6f}",
         "" if q is None else f"{q[2]:.6f}",
         "" if q is None else f"{q[3]:.6f}",
-        f.battery_mv,
-        f"0x{f.peer_flags:02X}",
-        f.peer_fc_id,
-        f.peer_authority_state,
-        f.peer_flight_state,
-        f.peer_drogue_ch_state,
-        f"0x{f.peer_gnss_qual_flags:02X}",
+        _u16(has_bat, f.battery_mv),
+        f"0x{f.peer_flags:02X}" if has_peer else "",
+        f.peer_fc_id if has_peer else "",
+        f.peer_authority_state if has_peer else "",
+        f.peer_flight_state if has_peer else "",
+        f.peer_drogue_ch_state if has_peer else "",
+        f"0x{f.peer_gnss_qual_flags:02X}" if has_peer else "",
         "" if f.peer_age_ms is None else f.peer_age_ms,
-        f.peer_boot_id,
-        f.peer_seq_low12,
-        f"0x{f.peer_inhibit_bits:04X}",
-        f.peer_cfg_rev,
-        f"0x{f.peer_fault_flags:04X}",
+        f.peer_boot_id if has_peer else "",
+        f.peer_seq_low12 if has_peer else "",
+        f"0x{f.peer_inhibit_bits:04X}" if has_peer else "",
+        f.peer_cfg_rev if has_peer else "",
+        f"0x{f.peer_fault_flags:04X}" if has_peer else "",
         "" if f.peer_alt_agl_m is None else f"{f.peer_alt_agl_m:.1f}",
-        f.peer_vel_z_cms,
+        _i16(has_peer, f.peer_vel_z_cms),
     ]
 
 

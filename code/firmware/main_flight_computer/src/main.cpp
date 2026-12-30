@@ -2,6 +2,7 @@
 #include <CommandV3.h>
 #include <TelemetryV3.h>
 #include <Wire.h>
+#include <atomic>
 #include <esp_system.h>
 #include <esp_task_wdt.h>
 #include <math.h>
@@ -39,7 +40,7 @@ using namespace rocket;
 constexpr uint32_t kWdtTimeoutSec = 5;
 constexpr uint32_t kImuPeriodMs = 5;          // 200 Hz
 constexpr uint32_t kControlPeriodMs = 20;     // 50 Hz
-constexpr uint32_t kAuxPeriodMs = 100;        // 10 Hz
+constexpr uint32_t kAuxPeriodMs = 20;         // 50 Hz MCP23017 poll; slow aux every 5th tick (100 ms)
 constexpr uint32_t kPeerTxPeriodMs = 50;      // 20 Hz
 constexpr uint32_t kUsbMirrorPeriodMs = 100;  // 10 Hz
 constexpr uint32_t kCheckpointPeriodMs = 1000;
@@ -96,6 +97,7 @@ QueueHandle_t g_sd_queue = nullptr;
 QueueHandle_t g_cmd_queue = nullptr;
 QueueHandle_t g_lora_reply_queue = nullptr;
 QueueHandle_t g_usb_reply_queue = nullptr;
+QueueHandle_t g_cam_pulse_queue = nullptr;
 
 // Hardware drivers.
 drivers::Bmp580Driver g_bmp(Wire, board::kAddrBmp580);
@@ -153,12 +155,16 @@ bool g_cached_espnow_active = false;
 bool g_cached_fault_active = false;
 uint16_t g_cached_inhibit_bits = 0;
 uint16_t g_cached_fault_flags = 0;
+uint8_t g_cached_gnss_qual_flags = 0;
 uint8_t g_last_event_code = 0;
 uint8_t g_last_event_seq = 0;
 
 bool g_software_armed = false;
 bool g_ground_test_active = false;
-bool g_gnss_config_req = false;
+bool g_servo_stall_latched = false;
+std::atomic<bool> g_gnss_config_req{false};
+std::atomic<bool> g_pending_rtc_write{false};
+std::atomic<uint32_t> g_pending_rtc_unix{0};
 uint32_t g_next_session_id = 1;
 uint32_t g_peer_tx_seq = 0;
 uint32_t g_sd_drop_count = 0;
@@ -169,9 +175,6 @@ core::PeerStatusData g_latest_local_peer_status;
 
 PendingChallenge g_pending_chal;
 PendingSignedCmd g_pending_cmd;
-
-bool g_pending_cam_pulse = false;
-uint16_t g_pending_cam_pulse_ms = 0;
 
 bool readPhysicalSafeHigh() {
   // main_Rev2: active-LOW = SAFE (key inserted), HIGH = armable.
@@ -196,6 +199,12 @@ void pushReply(protocol::CmdV3Transport transport, const uint8_t *bytes, size_t 
 void recordEvent(uint8_t code) {
   g_last_event_code = code;
   g_last_event_seq++;
+}
+
+void enqueueCamPulse(uint16_t duration_ms) {
+  if (g_cam_pulse_queue != nullptr) {
+    (void)xQueueSend(g_cam_pulse_queue, &duration_ms, 0);
+  }
 }
 
 void imuAhrsTask(void *arg) {
@@ -347,6 +356,7 @@ void flightControlTask(void *arg) {
       }
       if (imu_copy.fifo_overrun) faults |= protocol::kV3FaultFifoOverrun;
       if (batt_valid && batt_mv < 6600) faults |= protocol::kV3FaultBatteryLow;
+      if (g_servo_stall_latched) faults |= protocol::kV3FaultServoStall;
 
       const bool fatal_fault = g_imu.i2cConflictDetected();
 
@@ -378,20 +388,17 @@ void flightControlTask(void *arg) {
       if (fev.state_changed) {
         if (cur_state == core::FlightState::kArmed && prev_state != core::FlightState::kArmed) {
           g_attest.lockForArmed();
-          g_pending_cam_pulse = true;
-          g_pending_cam_pulse_ms = board::kCamPulseArmMs;
+          enqueueCamPulse(board::kCamPulseArmMs);
           recordEvent(1);
         }
         prev_state = cur_state;
       }
       if (fev.liftoff_detected) {
-        g_pending_cam_pulse = true;
-        g_pending_cam_pulse_ms = board::kCamPulseLiftoffMs;
+        enqueueCamPulse(board::kCamPulseLiftoffMs);
         recordEvent(2);
       }
       if (fev.drogue_request) {
-        g_pending_cam_pulse = true;
-        g_pending_cam_pulse_ms = board::kCamPulseDrogueMs;
+        enqueueCamPulse(board::kCamPulseDrogueMs);
         recordEvent(3);
       }
       if (fev.landed_detected) {
@@ -415,9 +422,11 @@ void flightControlTask(void *arg) {
       ilock.fatal_fault = fatal_fault;
       ilock.channel_locked_out = g_recovery.isLockedOut();
       ilock.battery_ready = !batt_valid || batt_mv >= 6600;
+      ilock.allow_autonomous_inflight_recovery = g_fsm.isInFlight();
 
       rec_out = g_recovery.update(now_ms, ilock, fev.drogue_request);
       if (rec_out.stall_cutoff_triggered) {
+        g_servo_stall_latched = true;
         faults |= protocol::kV3FaultServoStall;
       }
 
@@ -464,6 +473,7 @@ void flightControlTask(void *arg) {
         g_cached_fault_active = (faults != 0);
         g_cached_inhibit_bits = rec_out.inhibit_bits;
         g_cached_fault_flags = faults;
+        g_cached_gnss_qual_flags = snap.gnss_qual_flags;
         portEXIT_CRITICAL(&g_data_mux);
 
         if (xQueueSend(g_sd_queue, &blob, 0) != pdTRUE) {
@@ -530,23 +540,39 @@ void flightControlTask(void *arg) {
 void auxSensorTask(void *arg) {
   (void)arg;
   TickType_t last_wake = xTaskGetTickCount();
+  uint32_t tick_count = 0;
   for (;;) {
     const uint32_t now_ms = millis();
 
-    uint16_t batt_mv = g_aux.readBatteryMv();
-    bool batt_valid = (batt_mv > 1000);
-    const bool wet = g_aux.readWaterDetected();
-    const bool mag_sw = g_aux.readMagSwitchActive();
-
-    uint8_t bq_chg = 0;
-    bool bq_ok = false;
+    // 50 Hz MCP23017 polling keeps camera sync pulse widths accurate (100/250/500 ms).
     if (xSemaphoreTake(g_i2c_ext_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
       g_mcp.poll(now_ms);
-      if (g_pending_cam_pulse) {
-        g_pending_cam_pulse = false;
-        g_mcp.triggerCameraPulse(now_ms, g_pending_cam_pulse_ms);
+      if (!g_mcp.isPulseActive() && g_cam_pulse_queue != nullptr) {
+        uint16_t pulse_ms = 0;
+        if (xQueueReceive(g_cam_pulse_queue, &pulse_ms, 0) == pdTRUE) {
+          g_mcp.triggerCameraPulse(now_ms, pulse_ms);
+        }
       }
-      if (g_bq_present) {
+      xSemaphoreGive(g_i2c_ext_mutex);
+    }
+
+    if (g_pending_rtc_write.exchange(false)) {
+      const uint32_t epoch = g_pending_rtc_unix.load();
+      if (g_rtc.isReady() && xSemaphoreTake(g_i2c_a_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
+        (void)g_rtc.writeUnixSeconds(epoch);
+        xSemaphoreGive(g_i2c_a_mutex);
+      }
+    }
+
+    if ((tick_count++ % 5U) == 0U) {
+      uint16_t batt_mv = g_aux.readBatteryMv();
+      bool batt_valid = (batt_mv > 1000);
+      const bool wet = g_aux.readWaterDetected();
+      const bool mag_sw = g_aux.readMagSwitchActive();
+
+      uint8_t bq_chg = 0;
+      bool bq_ok = false;
+      if (g_bq_present && xSemaphoreTake(g_i2c_ext_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
         drivers::Bq25887Reading r;
         if (g_bq.read(&r) && r.valid) {
           batt_mv = r.vbat_mv;
@@ -554,40 +580,41 @@ void auxSensorTask(void *arg) {
           bq_chg = r.chg_status;
           bq_ok = true;
         }
+        xSemaphoreGive(g_i2c_ext_mutex);
       }
-      xSemaphoreGive(g_i2c_ext_mutex);
+
+      uint32_t rtc_unix = 0;
+      bool rtc_ok = false;
+      if (g_rtc.isReady() && xSemaphoreTake(g_i2c_a_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
+        rtc_ok = g_rtc.readUnixSeconds(&rtc_unix);
+        xSemaphoreGive(g_i2c_a_mutex);
+      }
+
+      uint8_t bq_aux_byte = static_cast<uint8_t>(
+          (bq_ok ? 0x01U : 0x00U) |
+          ((bq_chg & 0x07U) << 1) |
+          (wet ? 0x10U : 0x00U) |
+          (mag_sw ? 0x20U : 0x00U));
+
+      core::FlightState st;
+      bool fault_active;
+      portENTER_CRITICAL(&g_data_mux);
+      g_battery_mv = batt_mv;
+      g_battery_valid = batt_valid;
+      g_water_detected = wet;
+      g_mag_switch_active = mag_sw;
+      g_bq_aux_byte = bq_aux_byte;
+      if (rtc_ok && !g_latest_utc_valid) {
+        g_latest_utc_s = rtc_unix;
+        g_latest_utc_valid = true;
+      }
+      st = g_cached_state;
+      fault_active = g_cached_fault_active;
+      portEXIT_CRITICAL(&g_data_mux);
+
+      g_aux.updateBuzzer(now_ms, st, fault_active);
     }
 
-    uint32_t rtc_unix = 0;
-    bool rtc_ok = false;
-    if (g_rtc.isReady() && xSemaphoreTake(g_i2c_a_mutex, pdMS_TO_TICKS(5)) == pdTRUE) {
-      rtc_ok = g_rtc.readUnixSeconds(&rtc_unix);
-      xSemaphoreGive(g_i2c_a_mutex);
-    }
-
-    uint8_t bq_aux_byte = static_cast<uint8_t>(
-        (bq_ok ? 0x01U : 0x00U) |
-        ((bq_chg & 0x07U) << 1) |
-        (wet ? 0x10U : 0x00U) |
-        (mag_sw ? 0x20U : 0x00U));
-
-    core::FlightState st;
-    bool fault_active;
-    portENTER_CRITICAL(&g_data_mux);
-    g_battery_mv = batt_mv;
-    g_battery_valid = batt_valid;
-    g_water_detected = wet;
-    g_mag_switch_active = mag_sw;
-    g_bq_aux_byte = bq_aux_byte;
-    if (rtc_ok && !g_latest_utc_valid) {
-      g_latest_utc_s = rtc_unix;
-      g_latest_utc_valid = true;
-    }
-    st = g_cached_state;
-    fault_active = g_cached_fault_active;
-    portEXIT_CRITICAL(&g_data_mux);
-
-    g_aux.updateBuzzer(now_ms, st, fault_active);
     vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(kAuxPeriodMs));
   }
 }
@@ -600,8 +627,7 @@ void gnssTask(void *arg) {
     const uint32_t now_ms = millis();
     g_gnss.poll(now_ms);
 
-    if (g_gnss_config_req) {
-      g_gnss_config_req = false;
+    if (g_gnss_config_req.exchange(false)) {
       core::FlightState st = core::FlightState::kSafe;
       bool locked = false;
       if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(20)) == pdTRUE) {
@@ -648,36 +674,47 @@ void finishDualAck(uint8_t bkp_status, uint16_t bkp_reject, uint8_t bkp_state) {
   ack.main_state = g_pending_cmd.main_state;
   ack.backup_state = bkp_state;
 
-  const bool both_ok =
+  bool both_ok =
       (ack.main_status == static_cast<uint8_t>(protocol::CmdV3AckStatus::kAccepted)) &&
       (ack.backup_status == static_cast<uint8_t>(protocol::CmdV3AckStatus::kAccepted));
-  ack.overall_status = static_cast<uint8_t>(
-      both_ok ? protocol::CmdV3AckStatus::kAccepted : protocol::CmdV3AckStatus::kRejected);
-
-  if (both_ok && xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(20)) == pdTRUE) {
-    const auto code = static_cast<protocol::CmdV3CmdCode>(g_pending_cmd.cmd.cmd_code);
-    if (code == protocol::CmdV3CmdCode::kArmRequest) {
-      g_espnow.hardDisable();
-      g_software_armed = true;
-      g_attest.clearFreshAuthAfterNewSession();
-    } else if (code == protocol::CmdV3CmdCode::kDisarmRequest) {
-      g_software_armed = false;
-    } else if (code == protocol::CmdV3CmdCode::kGroundTestEnter) {
+  bool applied = false;
+  if (both_ok) {
+    if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(20)) == pdTRUE) {
+      const auto code = static_cast<protocol::CmdV3CmdCode>(g_pending_cmd.cmd.cmd_code);
+      if (code == protocol::CmdV3CmdCode::kArmRequest) {
+        g_espnow.hardDisable();
+        g_software_armed = true;
+        g_attest.clearFreshAuthAfterNewSession();
+      } else if (code == protocol::CmdV3CmdCode::kDisarmRequest) {
+        g_software_armed = false;
+      } else if (code == protocol::CmdV3CmdCode::kGroundTestEnter) {
 #if defined(BUILD_SAFETY_GROUND_TEST)
-      g_ground_test_active = true;
+        g_ground_test_active = true;
 #endif
-    } else if (code == protocol::CmdV3CmdCode::kGroundTestExit) {
-      g_ground_test_active = false;
-    } else if (code == protocol::CmdV3CmdCode::kRtcSync) {
-      if (g_rtc.isReady() && xSemaphoreTake(g_i2c_a_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
-        (void)g_rtc.writeUnixSeconds(g_pending_cmd.cmd.param0);
-        xSemaphoreGive(g_i2c_a_mutex);
+      } else if (code == protocol::CmdV3CmdCode::kGroundTestExit) {
+        g_ground_test_active = false;
+      } else if (code == protocol::CmdV3CmdCode::kRtcSync) {
+        g_pending_rtc_unix.store(g_pending_cmd.cmd.param0);
+        g_pending_rtc_write.store(true);
+      } else if (code == protocol::CmdV3CmdCode::kGnssConfigWrite) {
+        g_gnss_config_req.store(true);
       }
-    } else if (code == protocol::CmdV3CmdCode::kGnssConfigWrite) {
-      g_gnss_config_req = true;
+      ack.main_state = static_cast<uint8_t>(g_fsm.state());
+      applied = true;
+      xSemaphoreGive(g_state_mutex);
+    } else {
+      // Fail-closed: cannot acquire state lock to commit command.
+      both_ok = false;
+      ack.main_status = static_cast<uint8_t>(protocol::CmdV3AckStatus::kRejected);
+      ack.main_reject_bits |= protocol::kCmdV3RejectPeerTimeout;
     }
-    ack.main_state = static_cast<uint8_t>(g_fsm.state());
-    xSemaphoreGive(g_state_mutex);
+  }
+  ack.overall_status = static_cast<uint8_t>(
+      (both_ok && applied) ? protocol::CmdV3AckStatus::kAccepted
+                           : protocol::CmdV3AckStatus::kRejected);
+
+  if (both_ok && applied) {
+    (void)g_peer_uart.sendCommandCommit(g_pending_cmd.session_id, g_pending_cmd.cmd.cmd_code);
   }
 
   uint8_t frame[protocol::kCmdV3LenDualAck];
@@ -717,9 +754,9 @@ void peerUartTask(void *arg) {
       if (ev.type == comms::PeerRxEventType::kHeartbeat) {
         if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
           g_peer_eval.onPeerFrame(ev.heartbeat);
-          if ((ev.heartbeat.gnss_qual_flags & protocol::kV3GnssQualBackupQualified) != 0) {
-            g_attest.setBackupGnssQualified(true, ev.heartbeat.gnss_expected_cfg_id);
-          }
+          const bool bkp_gnss_ok =
+              (ev.heartbeat.gnss_qual_flags & protocol::kV3GnssQualBackupQualified) != 0;
+          g_attest.setBackupGnssQualified(bkp_gnss_ok, ev.heartbeat.gnss_expected_cfg_id);
           xSemaphoreGive(g_state_mutex);
         }
       } else if (ev.type == comms::PeerRxEventType::kChallengeNonceAck) {
@@ -753,8 +790,11 @@ void peerUartTask(void *arg) {
     CommandQueueItem item;
     if (xQueueReceive(g_cmd_queue, &item, 0) == pdTRUE) {
       if (item.type == comms::UsbCmdEventType::kChallengeReq) {
+        uint32_t sid = esp_random();
+        if (sid == 0) sid = 1;
+        g_next_session_id = sid;
         g_pending_chal.active = true;
-        g_pending_chal.session_id = g_next_session_id++;
+        g_pending_chal.session_id = sid;
         g_pending_chal.started_ms = now_ms;
         g_pending_chal.transport = item.transport;
         g_pending_chal.req = item.challenge_req;
@@ -765,13 +805,22 @@ void peerUartTask(void *arg) {
                                              item.raw_len);
       } else if (item.type == comms::UsbCmdEventType::kSignedCmd) {
         const auto code = static_cast<protocol::CmdV3CmdCode>(item.signed_cmd.cmd_code);
-        if (code == protocol::CmdV3CmdCode::kArmRequest) {
-          // Force ESP-NOW OFF before evaluating ARM gate (ADR-0023).
+
+        // Fail-closed: default reject until mutex is acquired and all checks pass.
+        uint16_t reject = protocol::kCmdV3RejectPeerTimeout;
+        core::FlightState cur_state = core::FlightState::kSafe;
+        bool auth_ok = false;
+        if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(15)) == pdTRUE) {
+          reject = g_challenge.verifyAndConsume(now_ms, item.signed_cmd);
+          auth_ok = (reject == 0);
+          xSemaphoreGive(g_state_mutex);
+        }
+
+        // Only tear down ESP-NOW AFTER HMAC/session/replay verification succeeds (no pre-auth DoS).
+        if (auth_ok && code == protocol::CmdV3CmdCode::kArmRequest) {
           g_espnow.hardDisable();
         }
 
-        uint16_t reject = 0;
-        core::FlightState cur_state = core::FlightState::kSafe;
         if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(15)) == pdTRUE) {
           cur_state = g_fsm.state();
           core::CommandRouteContext rctx;
@@ -780,10 +829,43 @@ void peerUartTask(void *arg) {
           rctx.physical_safe_low = !readPhysicalSafeHigh();
           rctx.espnow_disabled = !g_espnow.isActive();
 
-          const core::CommandDecision route = core::CommandRouter::checkPermission(item.signed_cmd, rctx);
+          const core::CommandDecision route =
+              core::CommandRouter::checkPermission(item.signed_cmd, rctx);
           reject |= route.reject_bits;
-          reject |= g_challenge.verifyAndConsume(now_ms, item.signed_cmd);
+
+          if (code == protocol::CmdV3CmdCode::kArmRequest) {
+            const auto id = board::missionIdentity();
+            core::LocalEvalContext eval_ctx;
+            eval_ctx.now_ms = now_ms;
+            eval_ctx.local_fc_id = core::FcId::kMain;
+            eval_ctx.local_state = cur_state;
+            eval_ctx.local_config_valid = true;
+            eval_ctx.local_recovery_capable = !g_recovery.isLockedOut();
+            eval_ctx.local_cfg_rev = id.mission_cfg_rev;
+            eval_ctx.local_manifest_hash32 = id.manifest_hash32;
+            eval_ctx.local_gnss_expected_cfg_id = id.gnss_expected_cfg_id;
+            const core::EvaluatedPeerSummary peer_sum = g_peer_eval.evaluate(eval_ctx);
+            core::PreArmGateInputs pin;
+            pin.main_physical_safe_high = readPhysicalSafeHigh();
+            pin.backup_physical_safe_high =
+                peer_sum.fresh &&
+                ((peer_sum.inhibit_bits & protocol::kV3InhibitPhysicalSafeAsserted) == 0);
+            pin.main_config_valid = true;
+            pin.backup_config_valid = peer_sum.fresh && peer_sum.cfg_match;
+            pin.peer_fresh = peer_sum.fresh;
+            pin.peer_cfg_match = peer_sum.cfg_match;
+            pin.peer_gnss_match = peer_sum.gnss_match;
+            pin.main_gnss_qualified =
+                (g_attest.gnssQualFlags() & protocol::kV3GnssQualMainQualified) != 0;
+            pin.backup_gnss_qualified =
+                (g_attest.gnssQualFlags() & protocol::kV3GnssQualBackupQualified) != 0;
+            pin.espnow_disabled = !g_espnow.isActive();
+            pin.dual_acceptance_valid = (reject == 0);
+            reject |= g_attest.evaluatePreArm(pin).reject_bits;
+          }
           xSemaphoreGive(g_state_mutex);
+        } else {
+          reject |= protocol::kCmdV3RejectPeerTimeout;
         }
 
         g_pending_cmd.active = true;
@@ -962,6 +1044,7 @@ void espNowMaintTask(void *arg) {
     snap.fault_flags = g_cached_fault_flags;
     snap.inhibit_bits = g_cached_inhibit_bits;
     snap.battery_mv = g_battery_mv;
+    snap.gnss_qual_flags = g_cached_gnss_qual_flags;
     snap.uptime_ms = millis();
     snap.cal_status = g_mag.calibrationValid() ? 1 : 0;
     portEXIT_CRITICAL(&g_data_mux);
@@ -1006,6 +1089,7 @@ void setup() {
   g_cmd_queue = xQueueCreate(8, sizeof(CommandQueueItem));
   g_lora_reply_queue = xQueueCreate(4, sizeof(ReplyPacket));
   g_usb_reply_queue = xQueueCreate(4, sizeof(ReplyPacket));
+  g_cam_pulse_queue = xQueueCreate(8, sizeof(uint16_t));
 
   g_boot_session_id = g_checkpoint.allocateNextBootSession();
 

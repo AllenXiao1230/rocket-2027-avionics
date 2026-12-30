@@ -23,16 +23,23 @@ uint16_t HardwareInterlock::evaluate(const InterlockInputs &in) const {
   mask |= protocol::kV3InhibitObserveOnlyBuild;
 #endif
 
+  const bool in_flight =
+      in.flight_state == FlightState::kAscent ||
+      in.flight_state == FlightState::kApogee ||
+      in.flight_state == FlightState::kDescent;
+  const bool autonomous_inflight =
+      in.allow_autonomous_inflight_recovery && in_flight;
+
   if (!in.physical_safe_high) {
     mask |= protocol::kV3InhibitPhysicalSafeAsserted;
   }
-  if (!in.peer_inhibit_consistent) {
+  if (!autonomous_inflight && !in.peer_inhibit_consistent) {
     mask |= protocol::kV3InhibitPeerInhibitMismatch;
   }
-  if (!in.config_matched) {
+  if (!autonomous_inflight && !in.config_matched) {
     mask |= protocol::kV3InhibitConfigMismatch;
   }
-  if (!in.gnss_qualified) {
+  if (!autonomous_inflight && !in.gnss_qualified) {
     mask |= protocol::kV3InhibitGnssUnqualified;
   }
   if (!in.espnow_disabled) {

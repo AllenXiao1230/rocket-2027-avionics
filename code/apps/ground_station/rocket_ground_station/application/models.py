@@ -125,6 +125,20 @@ class TelemetrySnapshot:
 
 
 @dataclass(frozen=True)
+class EspNowMaintReply:
+    """Read-only 18-byte ESP-NOW maintenance reply (magic A5 5A 03 E0)."""
+
+    fc_id: int
+    flight_state: int
+    fault_flags: int
+    inhibit_bits: int
+    battery_mv: int
+    gnss_qual_flags: int
+    cal_status: int
+    uptime_ms: int
+
+
+@dataclass(frozen=True)
 class PipelineDiagnostics:
     """Immutable view of parser, protocol, and sequence health counters."""
 

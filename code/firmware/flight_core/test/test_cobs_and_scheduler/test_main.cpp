@@ -118,6 +118,27 @@ void testLoRaSchedulerWrapSafe() {
   TEST_ASSERT_TRUE(sch.poll(100u, FlightState::kReady).tx_due);         // 200 ms elapsed
 }
 
+void testLoRaSchedulerAllowsRxWhenArmedForDisarm() {
+  LoRaScheduler sch;
+  sch.poll(1000, FlightState::kArmed);
+  const auto a = sch.poll(1120, FlightState::kArmed);
+  TEST_ASSERT_FALSE(a.tx_due);
+  TEST_ASSERT_TRUE(a.rx_window_allowed);
+  TEST_ASSERT_EQUAL_UINT32(80, a.rx_window_ms);
+}
+
+void testPeerAgeEncodedWhenPresentButNotFresh() {
+  TelemetryV3Builder builder;
+  TelemetryV3Sample s;
+  s.peer.present = true;
+  s.peer.fresh = false;
+  s.peer.peer_stale = true;
+  s.peer.age_ms = 240;
+  rocket::protocol::TelemetryV3Fields f;
+  TEST_ASSERT_TRUE(builder.build(s, &f));
+  TEST_ASSERT_EQUAL_UINT8(12, f.peer_age_20ms);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(testCobsRoundtripWithEmbeddedZeros);
@@ -128,5 +149,7 @@ int main() {
   RUN_TEST(testLoRaScheduler5HzCadence);
   RUN_TEST(testLoRaSchedulerHardDisablesRxPostLaunch);
   RUN_TEST(testLoRaSchedulerWrapSafe);
+  RUN_TEST(testLoRaSchedulerAllowsRxWhenArmedForDisarm);
+  RUN_TEST(testPeerAgeEncodedWhenPresentButNotFresh);
   return UNITY_END();
 }

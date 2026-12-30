@@ -76,7 +76,15 @@ application/main
 
 ## Build and verification
 
-在 repository root 執行：
+在 repository root 執行（一鍵驗證入口）：
+
+```bash
+apps/ground_station/.venv/bin/python tools/run_all_checks.py --fast
+apps/ground_station/.venv/bin/python tools/run_all_checks.py --fast --gui-smoke --coverage --lint
+apps/ground_station/.venv/bin/python tools/run_all_checks.py --full
+```
+
+或分項手動執行：
 
 ```bash
 python3 protocol/tools/generate_protocol.py --check
@@ -86,6 +94,7 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=protocol/python \
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=apps/ground_station:protocol/python \
   python3 -m unittest discover -s apps/ground_station/tests -q
 /Users/xuan/.platformio/penv/bin/pio test -d firmware/flight_core -e native -e native_ground_test -e native_flight_live
+/Users/xuan/.platformio/penv/bin/pio test -d firmware/camera -e native
 /Users/xuan/.platformio/penv/bin/pio run -d firmware/main_flight_computer \
   -e rev2_observe_only -e rev2_ground_test -e rev2_flight_live
 /Users/xuan/.platformio/penv/bin/pio run -d firmware/backup_flight_computer \
@@ -195,3 +204,31 @@ git diff --check
 - **Phase 4A（`firmware/camera/`）**：新增去彈跳 `GPIO13` 脈寬事件同步（`100/250/500 ms` → `EVENT_ARM`/`EVENT_LIFTOFF`/`EVENT_APOGEE_DROGUE`），觸發立即切段並於 `index.csv` 寫入事件標記與 `CAM_STATUS` 計數。
 - **Phase 4B（`firmware/payload/`）**：新增完全隔離、零 RF（`btStop()`、無 Wi-Fi/BLE 標頭）之 POF 尾翼振動酬載韌體（`ADS7253` SPI 12-bit 雙通道同步 + 內部 ADC 台架備援、`ICM-42688-P` >3 g 觸發、靜態 `32,000 B` 2 s 預觸發 + `50 Hz / 4 kHz` 雙速率、Append-Only IEEE CRC-32 區塊、環形 `restart_log.bin` `N=64`），附離線解碼工具 `decode_payload_log.py` 與 Unity / Python 測試。
 - 舊版 `firmware/flight_computer/` 仍維持原樣保留以通過所有 v2 回歸門檻，待使用者確認後再行封存。
+
+### 2026-12-29 — Ground Station UI 強化、`0xE0` 維護回包與 v3 任務模擬器
+
+- 新增 `EspNowMaintReply`（`A5 5A 03 E0`, 18 B）於 `telemetry_pipeline.py` 解複用並串接 `CommandV3Panel` 唯讀維護顯示區；於 `command_v3_client.py` 新增 `load_psk_bytes()` 與 `set_psk()`（至少 16 B，換鑰自動清舊 challenge，絕不 log 金鑰）及遮罩輸入／讀檔 UI。
+- 於無頭 `ui/presentation.py` 新增紅綠燈樣式與 `evaluate_dual_fc_badges()` / `decode_v3_fault_flags()` / `decode_v3_inhibit_bits()` 並套用至 `DualFcPanel`；`PlotPanel` 擴充支援 Main/Backup 雙高度疊加曲線與 `reset()`。
+- 新增 `apps/ground_station/tools/simulate_v3_stream.py`（支援 `--gui`、`--pty`、`--to-file`、`--inject-peer-stale`）與 `tests/test_v3_ui_and_sim.py`（總計 55 項地面站單元測試）。
+
+### 2026-12-30 — 雙軸程式碼審查安全強化、Two-Phase Commit 與離線 `MapView`
+
+- **`firmware/flight_core`**：
+  - `HardwareInterlock` 新增 `allow_autonomous_inflight_recovery`：僅在飛行階段（`kAscent`/`kApogee`/`kDescent`）且開啟該旗標時略過 `peer_inhibit_mismatch`、`config_mismatch` 與 `gnss_unqualified`，避免 Main 失聯或 GNSS 失鎖時封鎖 Backup CO₂ #2 自主救援（地面與 `ObserveOnly` 邊界不變）。
+  - `AttitudeEstimator` 修正 `heading_source`：僅在 `allow_corrections && mag_ever_fused_` 時回報 `kMagnetic`，飛行純陀螺積分階段改報 `kRelativeYaw`。
+  - `TelemetryV3Builder` 修正 `peer_age_20ms` 改傳 `s.peer.present`（非 `s.peer.fresh`），`LoRaScheduler` 開放 `kArmed` 接收窗以便發射架 `DISARM`。
+  - `ChallengeManager` 對 `psk == nullptr || psk_len < 16` fail-closed；`CommandRouter` 檢核 `kRtcSync` epoch 範圍 `[1704067200, 4102444800]`；`BaroAltitudeEstimator` 連續尖峰拒收逾 `stale_timeout_ms` 時清除 `altitude_valid` 並回落 GPS。
+- **雙飛控、相機、接收端與酬載**：
+  - Main／Backup `peer_uart` 新增 `kSubCmdCommit`（`0x03`, 9 B）；Backup 改為 Two-Phase Commit（驗證通過僅暫存 `PendingApprovedCmd`，收到 Main `kCommandCommit` 且在 `500 ms` 內才套用 `ARM`/`DISARM`/`TEST`）。
+  - 雙飛控 `main.cpp` 修正 `g_state_mutex` 逾時 fail-closed、於 `kArmRequest` 強制呼叫 `g_attest.evaluatePreArm()`、**改於 HMAC 驗簽成功後才執行 `g_espnow.hardDisable()`**（消除未授權 DoS）、鎖存 `g_servo_stall_latched`、以精確布林值更新雙端 GNSS 合格狀態，並於 `espNowMaintTask` 填入 `gnss_qual_flags`。Main 另改以 `esp_random()` 初始化 `session_id`、以 `g_cam_pulse_queue` 與 `50 Hz` `auxSensorTask` 準確輸出 `100/250/500 ms` 相機同步脈寬、將 `RTC_SYNC` 寫入延後至 `auxSensorTask`，`g_gnss_config_req` 改為 `std::atomic<bool>`；Backup `UsbService` 堆疊升至 `6144 B`。
+  - 雙飛控 `EspNowMaint` 改以 `SemaphoreHandle_t` 與 `std::atomic<bool>` 保護跨核心存取、限制 peer 上限為 4，並將 `0xE0` 維護回包升級為 **21 B 含 CRC-16/CCITT-FALSE**（`A5 5A 03 15 E0`）。`flight_checkpoint.cpp` 載入時驗證 `flight_state` enum 與 `isfinite(altitude_zero_m)`。
+  - `firmware/camera` 改用 `IRAM_ATTR` `CHANGE` ISR 捕獲 `GPIO13` 脈寬；`firmware/ground_receiver` 允許 `kArmed` 發射架閘門、防止舊/重放 `sequence` 刷新閘門與覆寫待送槽位。
+  - `firmware/payload` 將 `kBlockQueueDepth` 由 `16` 增至 `48`（容納全部 40 個 2 s pre-trigger 區塊）、依 `g_pretrigger.count()` 回推歷史 `timestamp_us`，並記錄 `g_sd_write_errors` / `g_queue_drop_count`。
+- **協定工具與 Ground Station**：
+  - `protocol/tools/v3_log_to_csv.py` 與 `command_v3_client.py::convert_v3_bin_to_csv()` 遮蔽所有無效欄位為空字串（零 sentinel 外洩）；`telemetry_pipeline.py` 與模擬器同步升級 `0xE0` 為 21 B CRC-16 驗證。
+  - `CommandV3Client` 強制 `len(psk) >= 16` 並將 `ARM_REQUEST` 鎖定僅限 `READY`；`ui/presentation.py` 改自 `rocket_protocol` 匯入常數並新增 `format_heading_source()`；`DualFcPanel` 新增 `Heading Source` 徽章；`CommandV3Panel` 補上 `reset_session()`、nonce 前綴／TTL 顯示，並將 `_on_maint()` 納入連線政策檢核；`MainWindow` 於斷線/失敗時重置連線模式與 session，並動態顯示 `v3/v2` 封包數。
+  - `map_view.py` 預設改用離線 Matplotlib 2D GPS 軌跡（避免 macOS `arm64` + Python 3.14 下 `PyQtWebEngine-Qt5 5.15.19` 建構崩潰，亦消除離線環境 CDN 依賴；可設 `ROCKET_FORCE_WEBENGINE=1` 切換）；`main.py` 將 `PyQtWebEngine` 設為選配。另新增 `rocket_ground_station/ui/qt_bootstrap.py`（並接入 `main.py`、`simulate_v3_stream.py`、`ui/__init__.py` 與本機 `.venv` site-packages startup hook）自動處理 macOS iCloud Drive FileProvider 對 `.venv` 反覆標記 `UF_HIDDEN` 導致 Qt5 `cocoa` 外掛載入閃退（`SIGABRT` / exit `134`）的問題，取代單次 `chflags`。
+- **測試環境圓整**：
+  - 將 Ground Station Python 3.14 虛擬環境遷至非 iCloud 目錄 `~/.venvs/rocket_gs`（`apps/ground_station/.venv` 改為 symlink），新增 `apps/ground_station/requirements-dev.txt`（`pytest`、`pytest-cov`、`ruff`、`mypy`）並於 `~/.venvs/rocket_gs` 配置 `rocket_workspace.pth`。
+  - `firmware/camera/platformio.ini` 新增 `[env:native]` 與 `test/test_avi_writer/test_main.cpp`（4 項 Unity 測試驗證 RIFF/AVI header、0 fps fallback、chunk 與 `idx1`）。
+  - 新增統一驗證腳本 `tools/run_all_checks.py`（支援 `--fast`、`--coverage`、`--lint`、`--strict`、`--gui-smoke`、`--full`；所有快取導向 `/tmp` 以保持工作區乾淨）。

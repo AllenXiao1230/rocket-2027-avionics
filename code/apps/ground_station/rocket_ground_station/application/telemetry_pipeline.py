@@ -5,6 +5,7 @@ from __future__ import annotations
 from importlib.util import find_spec
 import math
 from pathlib import Path
+import struct
 import sys
 
 
@@ -84,6 +85,7 @@ from rocket_protocol import (
     FrameDecodeError,
     TelemetryFrame,
     TelemetryV3Frame,
+    crc16_ccitt_false,
     decode_frame,
     decode_v3_frame,
     is_valid_v2_frame,
@@ -93,10 +95,15 @@ from rocket_protocol import (
 from .mission_clock import MissionClock
 from .models import (
     DualFcV3Metadata,
+    EspNowMaintReply,
     PeerEmbeddedSummary,
     PipelineDiagnostics,
     TelemetrySnapshot,
 )
+
+
+_ESPNOW_MAINT_MSG_TYPE = 0xE0
+_ESPNOW_MAINT_FRAME_LEN = 21  # magic(2)+ver(1)+len(1)+type(1)+fc(1)+state(1)+faults(2)+inhibit(2)+batt(2)+gnss(1)+cal(1)+uptime(4)+crc16(2)
 
 
 _SEQUENCE_MODULUS = 1 << 32
@@ -175,11 +182,13 @@ class TelemetryPipeline:
         self._buffer = bytearray()
         self._mission_clock = MissionClock()
         self._command_replies: list[ChallengeRespV3 | DualAckV3] = []
+        self._maint_replies: list[EspNowMaintReply] = []
         self.reset()
 
     def reset(self) -> None:
         self._buffer.clear()
         self._command_replies.clear()
+        self._maint_replies.clear()
         self._mission_clock.reset()
         self._total_frames = 0
         self._v2_frames = 0
@@ -216,6 +225,11 @@ class TelemetryPipeline:
     def drain_command_replies(self) -> list[ChallengeRespV3 | DualAckV3]:
         replies = list(self._command_replies)
         self._command_replies.clear()
+        return replies
+
+    def drain_maint_replies(self) -> list[EspNowMaintReply]:
+        replies = list(self._maint_replies)
+        self._maint_replies.clear()
         return replies
 
     def feed(self, data: bytes) -> list[TelemetrySnapshot]:
@@ -314,6 +328,50 @@ class TelemetryPipeline:
                     continue
                 del self._buffer[:CMD_V3_LEN_CHALLENGE_RESP]
                 self._command_replies.append(reply)
+            elif (
+                version == V3_VERSION
+                and length == _ESPNOW_MAINT_FRAME_LEN
+                and msg_type == _ESPNOW_MAINT_MSG_TYPE
+            ):
+                if len(self._buffer) < _ESPNOW_MAINT_FRAME_LEN:
+                    break
+                candidate = bytes(self._buffer[:_ESPNOW_MAINT_FRAME_LEN])
+                expected_crc = crc16_ccitt_false(candidate[:19])
+                (actual_crc,) = struct.unpack_from("<H", candidate, 19)
+                if actual_crc != expected_crc:
+                    self._parser_crc_failures += 1
+                    self._parser_resync_count += 1
+                    del self._buffer[:1]
+                    continue
+                del self._buffer[:_ESPNOW_MAINT_FRAME_LEN]
+                (
+                    _,
+                    _,
+                    _,
+                    _,
+                    _,
+                    fc_id,
+                    flight_state,
+                    fault_flags,
+                    inhibit_bits,
+                    battery_mv,
+                    gnss_qual_flags,
+                    cal_status,
+                    uptime_ms,
+                    _,
+                ) = struct.unpack("<BBBBBBBHHHBBIH", candidate)
+                self._maint_replies.append(
+                    EspNowMaintReply(
+                        fc_id=fc_id,
+                        flight_state=flight_state,
+                        fault_flags=fault_flags,
+                        inhibit_bits=inhibit_bits,
+                        battery_mv=battery_mv,
+                        gnss_qual_flags=gnss_qual_flags,
+                        cal_status=cal_status,
+                        uptime_ms=uptime_ms,
+                    )
+                )
             elif (
                 version == V3_VERSION
                 and length == CMD_V3_LEN_DUAL_ACK

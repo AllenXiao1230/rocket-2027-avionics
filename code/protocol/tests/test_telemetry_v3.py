@@ -118,6 +118,18 @@ class TestTelemetryV3(unittest.TestCase):
             self.assertEqual(len(lines), 2)
             self.assertIn("2500.0", lines[1])
 
+    def test_csv_converter_masks_invalid_sentinels(self) -> None:
+        f3 = rp.build_v3_frame(fc_id=rp.V3_FC_ID_MAIN, sequence=1, valid_flags=0)
+        with tempfile.TemporaryDirectory() as tmp:
+            bin_p = Path(tmp) / "empty.bin"
+            csv_p = Path(tmp) / "empty.csv"
+            bin_p.write_bytes(f3)
+            valid, _, _ = v3_log_to_csv.convert_file(bin_p, csv_p)
+            self.assertEqual(valid, 1)
+            row = csv_p.read_text(encoding="utf-8").splitlines()[1].split(",")
+            for sentinel in ("-32768", "-2147483648", "65535", "255"):
+                self.assertNotIn(sentinel, row)
+
 
 if __name__ == "__main__":
     unittest.main()

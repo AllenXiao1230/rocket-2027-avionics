@@ -1,6 +1,7 @@
 #include "storage/flight_checkpoint.h"
 
 #include <Preferences.h>
+#include <math.h>
 #include <string.h>
 
 namespace rocket {
@@ -22,8 +23,16 @@ struct RawCheckpoint {
 
 RTC_NOINIT_ATTR RawCheckpoint g_rtc_cp;
 
+bool isValidFlightStateByte(uint8_t s) {
+  return s <= static_cast<uint8_t>(core::FlightState::kLanded) ||
+         s == static_cast<uint8_t>(core::FlightState::kAbort);
+}
+
 bool isValidRaw(const RawCheckpoint &raw, uint32_t (*fn)(const uint8_t *, size_t)) {
   if (raw.magic != kCheckpointMagic || raw.active == 0) {
+    return false;
+  }
+  if (!isValidFlightStateByte(raw.flight_state) || !isfinite(raw.altitude_zero_m)) {
     return false;
   }
   return raw.checksum == fn(reinterpret_cast<const uint8_t *>(&raw),

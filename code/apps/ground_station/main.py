@@ -7,7 +7,6 @@ import sys
 def _missing_runtime_deps() -> list[tuple[str, str]]:
     required = [
         ("PyQt5", "PyQt5"),
-        ("PyQt5.QtWebEngineWidgets", "PyQtWebEngine"),
         ("PyQt5.Qt3DCore", "PyQt3D"),
         ("matplotlib", "matplotlib"),
         ("serial", "pyserial"),
@@ -31,6 +30,10 @@ def main() -> int:
         install_cmd = f"{sys.executable} -m pip install -r {requirements}"
         print(f"Missing dependencies: {names}. Run: {install_cmd}")
         return 1
+
+    from rocket_ground_station.ui.qt_bootstrap import ensure_qt_plugin_path
+
+    ensure_qt_plugin_path()
 
     from PyQt5.QtWidgets import QApplication
     from gui_main import MainWindow

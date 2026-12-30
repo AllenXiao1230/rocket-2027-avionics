@@ -242,6 +242,7 @@ class MainWindow(QMainWindow):
         self._reset_frame_state()
         self.serial_panel.set_status("Status: DISCONNECTED", color="red")
         self._connection_mode = ConnectionMode.LORA_GROUND_RECEIVER
+        self.command_v3_panel.reset_session()
         self.command_v3_panel.set_connection_mode(self._connection_mode)
 
     def _on_serial_data(self, raw: bytes):
@@ -334,6 +335,10 @@ class MainWindow(QMainWindow):
                 failed_worker.stop()
                 if self.serial_worker is failed_worker:
                     self.serial_worker = None
+            self._connection_mode = ConnectionMode.LORA_GROUND_RECEIVER
+            if hasattr(self, "command_v3_panel"):
+                self.command_v3_panel.reset_session()
+                self.command_v3_panel.set_connection_mode(self._connection_mode)
             self.serial_panel.set_connected(False)
             self.serial_panel.set_status(message, color="red")
         elif "connected" in msg_lower:
@@ -379,6 +384,8 @@ class MainWindow(QMainWindow):
         self._last_error_code = None
         self._last_boot_session = None
         self._clear_current_state()
+        if hasattr(self, "plot_panel"):
+            self.plot_panel.reset()
         if hasattr(self, "serial_panel"):
             self.serial_panel.reset_diagnostics()
 
@@ -426,6 +433,8 @@ class MainWindow(QMainWindow):
             self._apply_snapshot(snapshot)
         for reply in self._pipeline.drain_command_replies():
             self.command_v3_panel.handle_reply(reply)
+        for maint_reply in self._pipeline.drain_maint_replies():
+            self.command_v3_panel.handle_maint_reply(maint_reply)
 
     def _update_stream_diagnostics(self):
         now = time.monotonic()
@@ -452,9 +461,9 @@ class MainWindow(QMainWindow):
             and (now - self._first_rx_monotonic) >= 2.0
         ):
             if self._saw_hb_text:
-                msg = "收到 HB/BOOT 回應，但尚未收到 v2 telemetry（尚未進入 loop 或 port/baud 不符）"
+                msg = "收到 HB/BOOT 回應，但尚未收到 v3/v2 telemetry（尚未進入 loop 或 port/baud 不符）"
             else:
-                msg = "收到資料但非有效 64-byte v2 telemetry（port/baud 不符）"
+                msg = "收到資料但非有效 v3/v2 telemetry（port/baud 不符）"
             self.serial_panel.set_diagnostic_notice(msg, color="#a35f00")
             if not self._non_telemetry_warning_logged:
                 self.event_panel.add_event(msg)
@@ -462,7 +471,10 @@ class MainWindow(QMainWindow):
             return
 
         if diagnostics.total_frames > 0:
-            self.serial_panel.set_diagnostic_notice("v2 telemetry 正常接收中。", color="green")
+            self.serial_panel.set_diagnostic_notice(
+                f"Telemetry 接收中（v3={diagnostics.v3_frames}, v2={diagnostics.v2_frames}）。",
+                color="green",
+            )
         elif self._rx_bytes > 0:
             self.serial_panel.set_diagnostic_notice("已收到資料，正在等待有效 telemetry frame...", color="#666")
         else:
@@ -507,8 +519,17 @@ class MainWindow(QMainWindow):
             self._last_error_code = snapshot.error_code
 
         self.time_panel.update_time(snapshot.mission_time_s)
-        if snapshot.primary_altitude_m is not None:
-            self.plot_panel.update_altitude(snapshot.primary_altitude_m)
+        backup_alt = (
+            snapshot.v3.peer.alt_agl_m
+            if (
+                snapshot.v3 is not None
+                and snapshot.v3.peer is not None
+                and snapshot.v3.peer.fresh
+            )
+            else None
+        )
+        if snapshot.primary_altitude_m is not None or backup_alt is not None:
+            self.plot_panel.update_altitude(snapshot.primary_altitude_m, backup_alt)
         if snapshot.gps_position is not None:
             latitude, longitude = snapshot.gps_position
             self.map_view.update_gps(

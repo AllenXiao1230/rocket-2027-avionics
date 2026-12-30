@@ -15,12 +15,14 @@ enum class BackupPeerRxType : uint8_t {
   kHeartbeat = 1,
   kChallengeRelay = 2,
   kSignedCmdRelay = 3,
+  kCommandCommit = 4,
 };
 
 struct BackupPeerRxEvent {
   BackupPeerRxType type = BackupPeerRxType::kNone;
   core::PeerStatusData heartbeat;
   uint32_t session_id = 0;
+  uint8_t cmd_code = 0;
   uint8_t main_nonce[8] = {0};
   protocol::ChallengeReqV3 challenge_req;
   protocol::SignedCmdV3 signed_cmd;

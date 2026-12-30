@@ -58,6 +58,7 @@ AltitudeEstimate BaroAltitudeEstimator::update(const AltitudeFilterInputs &input
   float selected_alt = 0.0f;
   uint8_t selected_source = 0;
 
+  bool baro_spike_rejected = false;
   if (inputs.baro_valid && isfinite(inputs.baro_altitude_m)) {
     // Reject single-sample transonic pressure spikes before updating history.
     if (have_prev_alt_ && prev_source_ == 1 && config_.max_plausible_rate_mps > 0.0f) {
@@ -67,31 +68,37 @@ AltitudeEstimate BaroAltitudeEstimator::update(const AltitudeFilterInputs &input
         const float rate = fabsf(inputs.baro_altitude_m - prev_alt_m_) / dt_s;
         if (rate > config_.max_plausible_rate_mps) {
           estimate_.rejected_spikes++;
-          // Fall through: keep prior valid estimate unless stale.
           if (dt_ms > config_.stale_timeout_ms) {
+            estimate_.altitude_valid = false;
             estimate_.vertical_speed_valid = false;
+            estimate_.source = 0;
+            baro_spike_rejected = true;
+          } else {
+            return estimate_;
           }
-          return estimate_;
         }
       }
     }
 
-    float filtered = inputs.baro_altitude_m;
-    if (config_.enable_median3) {
-      baro_hist_[0] = baro_hist_[1];
-      baro_hist_[1] = baro_hist_[2];
-      baro_hist_[2] = inputs.baro_altitude_m;
-      if (baro_hist_count_ < 3) {
-        baro_hist_count_++;
+    if (!baro_spike_rejected) {
+      float filtered = inputs.baro_altitude_m;
+      if (config_.enable_median3) {
+        baro_hist_[0] = baro_hist_[1];
+        baro_hist_[1] = baro_hist_[2];
+        baro_hist_[2] = inputs.baro_altitude_m;
+        if (baro_hist_count_ < 3) {
+          baro_hist_count_++;
+        }
+        if (baro_hist_count_ == 3) {
+          filtered = median3(baro_hist_[0], baro_hist_[1], baro_hist_[2]);
+        }
       }
-      if (baro_hist_count_ == 3) {
-        filtered = median3(baro_hist_[0], baro_hist_[1], baro_hist_[2]);
-      }
+      selected_valid = true;
+      selected_alt = filtered;
+      selected_source = 1;
     }
-    selected_valid = true;
-    selected_alt = filtered;
-    selected_source = 1;
-  } else if (inputs.gps_valid && isfinite(inputs.gps_altitude_m)) {
+  }
+  if (!selected_valid && inputs.gps_valid && isfinite(inputs.gps_altitude_m)) {
     selected_valid = true;
     selected_alt = inputs.gps_altitude_m;
     selected_source = 2;

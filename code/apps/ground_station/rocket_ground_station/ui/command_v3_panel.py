@@ -1,14 +1,24 @@
-"""PyQt5 two-step Challenge-Response Command v3 console and offline v3 log tool."""
+"""PyQt5 two-step Challenge-Response Command v3 console, PSK loader, and ESP-NOW maint viewer."""
 
 from __future__ import annotations
 
+from importlib.util import find_spec
 from pathlib import Path
+import sys
 import time
+
+if find_spec("rocket_protocol") is None:
+    for _parent in Path(__file__).resolve().parents:
+        _candidate = _parent / "protocol" / "python"
+        if (_candidate / "rocket_protocol").is_dir():
+            sys.path.insert(0, str(_candidate))
+            break
 
 from PyQt5.QtCore import pyqtSignal
 from PyQt5.QtWidgets import (
     QComboBox,
     QFileDialog,
+    QFormLayout,
     QGroupBox,
     QHBoxLayout,
     QLabel,
@@ -37,9 +47,16 @@ from rocket_protocol import (
 from rocket_ground_station.application.command_v3_client import (
     CommandV3Client,
     convert_v3_bin_to_csv,
+    load_psk_bytes,
 )
 from rocket_ground_station.application.commands import CommandRejected, ConnectionMode
-from rocket_ground_station.application.models import TelemetrySnapshot
+from rocket_ground_station.application.models import EspNowMaintReply, TelemetrySnapshot
+from rocket_ground_station.ui.presentation import (
+    UNAVAILABLE_TEXT,
+    badge_stylesheet,
+    decode_v3_fault_flags,
+    decode_v3_inhibit_bits,
+)
 
 _BENCH_PSK_DEFAULT = bytes(
     [
@@ -48,9 +65,15 @@ _BENCH_PSK_DEFAULT = bytes(
     ]
 )
 
+_FC_NAMES = {1: "MAIN (U1)", 2: "BACKUP (U15)"}
+_STATE_NAMES = {
+    0: "TEST", 1: "SAFE", 2: "READY", 3: "ARMED",
+    4: "ASCENT", 5: "APOGEE", 6: "DESCENT", 7: "LANDED", 15: "ABORT",
+}
+
 
 class CommandV3Panel(QWidget):
-    """Two-step authorized Command v3 console with Wired-Only SAFE GNSS gate."""
+    """Two-step authorized Command v3 console with PSK loader and 0xE0 maint viewer."""
 
     tx_requested = pyqtSignal(bytes)
 
@@ -62,6 +85,22 @@ class CommandV3Panel(QWidget):
         self._physical_safe_asserted = False
 
         outer = QVBoxLayout(self)
+
+        # ---- PSK Key Management ----
+        psk_box = QGroupBox("Command v3 PSK Key (never logged or echoed)")
+        psk_row = QHBoxLayout(psk_box)
+        self.psk_badge = QLabel("BENCH DEFAULT PSK (NON-FLIGHT)")
+        self.psk_badge.setStyleSheet(badge_stylesheet("warn"))
+        self.psk_hex_edit = QLineEdit()
+        self.psk_hex_edit.setEchoMode(QLineEdit.Password)
+        self.psk_hex_edit.setPlaceholderText("Enter hex PSK (>= 16 bytes)...")
+        self.psk_apply_btn = QPushButton("Apply Hex PSK")
+        self.psk_file_btn = QPushButton("Load PSK File...")
+        psk_row.addWidget(self.psk_badge)
+        psk_row.addWidget(self.psk_hex_edit, 1)
+        psk_row.addWidget(self.psk_apply_btn)
+        psk_row.addWidget(self.psk_file_btn)
+        outer.addWidget(psk_box)
 
         # ---- Command v3 Console ----
         cmd_box = QGroupBox("Command v3 Challenge-Response Console")
@@ -106,11 +145,30 @@ class CommandV3Panel(QWidget):
 
         self.log_view = QTextEdit()
         self.log_view.setReadOnly(True)
-        self.log_view.setMaximumHeight(180)
+        self.log_view.setMaximumHeight(160)
         cmd_layout.addWidget(self.log_view)
-
         outer.addWidget(cmd_box)
 
+        # ---- ESP-NOW Read-Only Maintenance Reply (0xE0) ----
+        maint_box = QGroupBox("ESP-NOW Read-Only Maintenance Reply (0xE0)")
+        maint_form = QFormLayout(maint_box)
+        self.maint_fc = QLabel(UNAVAILABLE_TEXT)
+        self.maint_state = QLabel(UNAVAILABLE_TEXT)
+        self.maint_faults = QLabel(UNAVAILABLE_TEXT)
+        self.maint_inhibits = QLabel(UNAVAILABLE_TEXT)
+        self.maint_batt = QLabel(UNAVAILABLE_TEXT)
+        self.maint_gnss = QLabel(UNAVAILABLE_TEXT)
+        self.maint_cal = QLabel(UNAVAILABLE_TEXT)
+        self.maint_uptime = QLabel(UNAVAILABLE_TEXT)
+        maint_form.addRow("FC / State:", self._pair(self.maint_fc, self.maint_state))
+        maint_form.addRow("Faults:", self.maint_faults)
+        maint_form.addRow("Inhibits:", self.maint_inhibits)
+        maint_form.addRow("Battery / GNSS / Cal:", self._triple(self.maint_batt, self.maint_gnss, self.maint_cal))
+        maint_form.addRow("Uptime (ms):", self.maint_uptime)
+        outer.addWidget(maint_box)
+
+        self.psk_apply_btn.clicked.connect(self._on_apply_hex_psk)
+        self.psk_file_btn.clicked.connect(self._on_load_psk_file)
         self.req_chal_btn.clicked.connect(self._on_request_challenge)
         self.send_signed_btn.clicked.connect(self._on_send_signed)
         self.gnss_cfg_btn.clicked.connect(self._on_gnss_config)
@@ -118,8 +176,42 @@ class CommandV3Panel(QWidget):
         self.maint_cal_btn.clicked.connect(lambda: self._on_maint(CMD_V3_CMD_CODE_CAL_READ))
         self.csv_btn.clicked.connect(self._on_convert_csv)
 
+    @staticmethod
+    def _pair(a: QLabel, b: QLabel) -> QWidget:
+        w = QWidget()
+        layout = QHBoxLayout(w)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(a)
+        layout.addWidget(QLabel("|"))
+        layout.addWidget(b)
+        layout.addStretch(1)
+        return w
+
+    @staticmethod
+    def _triple(a: QLabel, b: QLabel, c: QLabel) -> QWidget:
+        w = QWidget()
+        layout = QHBoxLayout(w)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(a)
+        layout.addWidget(QLabel("|"))
+        layout.addWidget(b)
+        layout.addWidget(QLabel("|"))
+        layout.addWidget(c)
+        layout.addStretch(1)
+        return w
+
     def set_connection_mode(self, mode: ConnectionMode) -> None:
         self._connection_mode = mode
+        self._refresh_gates()
+
+    def reset_session(self) -> None:
+        """Clear active challenge and cached flight-state gates on disconnect."""
+
+        self._client.clear_challenge()
+        self._flight_state_raw = None
+        self._physical_safe_asserted = False
+        self.send_signed_btn.setEnabled(False)
+        self.challenge_label.setText("Challenge: NONE")
         self._refresh_gates()
 
     def update_snapshot(self, snapshot: TelemetrySnapshot) -> None:
@@ -146,11 +238,17 @@ class CommandV3Panel(QWidget):
                 self._append(f"CHALLENGE REJECTED: {exc}")
                 self.send_signed_btn.setEnabled(False)
                 return
+            mn_hex = ch.main_nonce[:2].hex().upper()
+            bn_hex = ch.backup_nonce[:2].hex().upper()
             self.challenge_label.setText(
-                f"Challenge ACTIVE: session={ch.session_id} cmd={ch.cmd_code} ctr={ch.session_counter}"
+                f"Challenge ACTIVE: sid={ch.session_id} cmd={ch.cmd_code} "
+                f"ctr={ch.session_counter} nonces={mn_hex}../{bn_hex}.. ttl={reply.ttl_ms}ms"
             )
             self.send_signed_btn.setEnabled(True)
-            self._append(f"Received ChallengeResp session={ch.session_id} (TTL valid)")
+            self._append(
+                f"Received ChallengeResp session={ch.session_id} "
+                f"(M={mn_hex}.. B={bn_hex}.. ttl={reply.ttl_ms} ms)"
+            )
         elif isinstance(reply, DualAckV3):
             report = self._client.on_dual_ack(reply)
             self._append(
@@ -160,6 +258,56 @@ class CommandV3Panel(QWidget):
             )
             self.challenge_label.setText("Challenge: NONE")
             self.send_signed_btn.setEnabled(False)
+
+    def handle_maint_reply(self, reply: EspNowMaintReply) -> None:
+        self.maint_fc.setText(_FC_NAMES.get(reply.fc_id, f"FC({reply.fc_id})"))
+        self.maint_state.setText(_STATE_NAMES.get(reply.flight_state, str(reply.flight_state)))
+        self.maint_faults.setText(
+            f"0x{reply.fault_flags:04X} ({decode_v3_fault_flags(reply.fault_flags)})"
+        )
+        self.maint_inhibits.setText(
+            f"0x{reply.inhibit_bits:04X} ({decode_v3_inhibit_bits(reply.inhibit_bits)})"
+        )
+        self.maint_batt.setText(f"{reply.battery_mv / 1000.0:.2f} V")
+        self.maint_gnss.setText(f"GNSS=0x{reply.gnss_qual_flags:02X}")
+        self.maint_cal.setText("CAL=VALID" if reply.cal_status else "CAL=UNCAL")
+        self.maint_uptime.setText(str(reply.uptime_ms))
+        self._append(
+            f"ESP-NOW 0xE0 reply from {_FC_NAMES.get(reply.fc_id, reply.fc_id)} "
+            f"state={_STATE_NAMES.get(reply.flight_state, reply.flight_state)}"
+        )
+
+    def _apply_psk_raw(self, raw_bytes: bytes, source_label: str) -> None:
+        try:
+            key = load_psk_bytes(raw_bytes)
+            self._client.set_psk(key)
+        except ValueError as exc:
+            self._append(f"PSK REJECTED ({source_label}): {exc}")
+            return
+        self.psk_badge.setText(f"CUSTOM PSK LOADED ({len(key)} B)")
+        self.psk_badge.setStyleSheet(badge_stylesheet("ok"))
+        self.send_signed_btn.setEnabled(False)
+        self.challenge_label.setText("Challenge: NONE (key rotated)")
+        self._append(f"Applied custom PSK from {source_label} ({len(key)} bytes)")
+
+    def _on_apply_hex_psk(self) -> None:
+        raw_text = self.psk_hex_edit.text().encode("utf-8")
+        # Clear immediately so secret bytes never linger in the input widget.
+        self.psk_hex_edit.clear()
+        self._apply_psk_raw(raw_text, "hex input")
+
+    def _on_load_psk_file(self) -> None:
+        path_str, _ = QFileDialog.getOpenFileName(
+            self, "Select PSK Key File", "", "Key Files (*.key *.hex *.bin *.txt);;All Files (*)"
+        )
+        if not path_str:
+            return
+        try:
+            raw = Path(path_str).read_bytes()
+        except OSError as exc:
+            self._append(f"PSK file read failed: {exc}")
+            return
+        self._apply_psk_raw(raw, Path(path_str).name)
 
     def _on_request_challenge(self) -> None:
         cmd_code = int(self.cmd_box.currentData())
@@ -210,12 +358,17 @@ class CommandV3Panel(QWidget):
 
     def _on_maint(self, cmd_code: int) -> None:
         try:
-            frame = self._client.build_espnow_maint_request(cmd_code)
+            frame = self._client.build_challenge_request(
+                self._connection_mode,
+                cmd_code,
+                flight_state=self._flight_state_raw,
+                physical_safe_asserted=self._physical_safe_asserted,
+            )
         except CommandRejected as exc:
             self._append(f"MAINT BLOCKED: {exc.reason}")
             return
         self.tx_requested.emit(frame)
-        self._append(f"Sent ESP-NOW read-only request cmd={cmd_code}")
+        self._append(f"Sent maint request cmd={cmd_code} over {self._connection_mode.value}")
 
     def _on_convert_csv(self) -> None:
         bin_file, _ = QFileDialog.getOpenFileName(

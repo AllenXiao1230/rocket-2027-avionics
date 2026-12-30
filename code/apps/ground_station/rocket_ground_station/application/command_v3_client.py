@@ -55,6 +55,9 @@ from rocket_protocol import (
     V3_FLIGHT_STATE_SAFE,
     V3_FLIGHT_STATE_TEST,
     V3_FRAME_LENGTH,
+    V3_VALID_BATTERY,
+    V3_VALID_PEER_SUMMARY,
+    V3_VALID_VEL_Z,
     ChallengeReqV3,
     ChallengeRespV3,
     DualAckV3,
@@ -143,16 +146,47 @@ class DualAckReport:
     backup_state: int
 
 
+def load_psk_bytes(raw_bytes: bytes) -> bytes:
+    """Parse a PSK from either ASCII hex text or raw binary bytes (>= 16 bytes)."""
+
+    if not isinstance(raw_bytes, (bytes, bytearray, memoryview)):
+        raise ValueError("PSK input must be bytes-like")
+    data = bytes(raw_bytes)
+    try:
+        text = data.decode("ascii").strip()
+    except UnicodeDecodeError:
+        text = ""
+    if text:
+        compact = "".join(text.split())
+        if compact.lower().startswith("0x"):
+            compact = compact[2:]
+        if compact and len(compact) % 2 == 0 and all(c in "0123456789abcdefABCDEF" for c in compact):
+            decoded = bytes.fromhex(compact)
+            if len(decoded) < 16:
+                raise ValueError("PSK must be at least 16 bytes")
+            return decoded
+    if len(data) < 16:
+        raise ValueError("PSK must be at least 16 bytes")
+    return data
+
+
 class CommandV3Client:
     """Two-step Challenge-Response Command v3 builder enforcing transport & phase gates."""
 
     def __init__(self, psk: bytes, source_id: int = 1) -> None:
-        if not psk:
-            raise ValueError("PSK must be non-empty")
+        if not isinstance(psk, (bytes, bytearray, memoryview)) or len(psk) < 16:
+            raise ValueError("PSK must be at least 16 bytes")
         self._psk = bytes(psk)
         self._source_id = source_id & 0xFF
         self._client_seq = 0
         self._active: ActiveChallenge | None = None
+
+    def set_psk(self, psk: bytes) -> None:
+        if not isinstance(psk, (bytes, bytearray, memoryview)) or len(psk) < 16:
+            raise ValueError("PSK must be at least 16 bytes")
+        self._psk = bytes(psk)
+        # Invalidate any in-flight challenge when switching keys.
+        self._active = None
 
     @property
     def active_challenge(self) -> ActiveChallenge | None:
@@ -203,10 +237,9 @@ class CommandV3Client:
                 )
 
         if (
-            conn_mode == ConnectionMode.LORA_PAD_HALF_DUPLEX
-            and cmd_code == CMD_V3_CMD_CODE_ARM_REQUEST
+            cmd_code == CMD_V3_CMD_CODE_ARM_REQUEST
             and flight_state is not None
-            and flight_state not in _PAD_STATES
+            and flight_state != V3_FLIGHT_STATE_READY
         ):
             raise CommandRejected(
                 conn_mode,
@@ -345,6 +378,7 @@ def convert_v3_bin_to_csv(bin_path: Path, csv_path: Path) -> int:
             chunk = data[pos : pos + V3_FRAME_LENGTH]
             if is_valid_v3_frame(chunk):
                 f = decode_v3_frame(chunk)
+                has_peer = f.valid(V3_VALID_PEER_SUMMARY)
                 writer.writerow(
                     [
                         f.fc_id,
@@ -357,14 +391,14 @@ def convert_v3_bin_to_csv(bin_path: Path, csv_path: Path) -> int:
                         f"0x{f.local_inhibit_bits:04X}",
                         f"0x{f.fault_flags:04X}",
                         "" if f.alt_agl_m is None else f"{f.alt_agl_m:.1f}",
-                        "" if f.vel_z_cms == -32768 else f"{f.vel_z_cms / 100.0:.2f}",
-                        "" if f.battery_mv == 65535 else f.battery_mv,
-                        int(f.peer_fresh),
+                        "" if (not f.valid(V3_VALID_VEL_Z) or f.vel_z_cms == -32768) else f"{f.vel_z_cms / 100.0:.2f}",
+                        "" if (not f.valid(V3_VALID_BATTERY) or f.battery_mv == 65535) else f.battery_mv,
+                        int(f.peer_fresh) if has_peer else "",
                         "" if f.peer_age_ms is None else f.peer_age_ms,
-                        f.peer_flight_state,
-                        f.peer_cfg_rev,
+                        f.peer_flight_state if has_peer else "",
+                        f.peer_cfg_rev if has_peer else "",
                         "" if f.peer_alt_agl_m is None else f"{f.peer_alt_agl_m:.1f}",
-                        f"0x{f.peer_fault_flags:04X}",
+                        f"0x{f.peer_fault_flags:04X}" if has_peer else "",
                     ]
                 )
                 rows += 1
@@ -381,6 +415,7 @@ __all__ = [
     "DualAckReport",
     "convert_v3_bin_to_csv",
     "decode_reject_bits",
+    "load_psk_bytes",
     "V3_FLIGHT_STATE_ARMED",
     "V3_FLIGHT_STATE_READY",
     "V3_FLIGHT_STATE_SAFE",

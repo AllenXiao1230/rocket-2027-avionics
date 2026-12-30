@@ -36,7 +36,15 @@ constexpr uint32_t kControlPeriodMs = 20;     // 50 Hz
 constexpr uint32_t kPeerTxPeriodMs = 50;      // 20 Hz
 constexpr uint32_t kUsbMirrorPeriodMs = 100;  // 10 Hz
 constexpr uint32_t kCheckpointPeriodMs = 1000;
+constexpr uint32_t kCommitTimeoutMs = 500;
 constexpr size_t kSdQueueDepth = 64;
+
+struct PendingApprovedCmd {
+  bool active = false;
+  uint32_t session_id = 0;
+  uint8_t cmd_code = 0;
+  uint32_t approved_ms = 0;
+};
 
 struct TelemetryFrameBlob {
   uint8_t bytes[protocol::kTelemetryV3FrameLength];
@@ -86,11 +94,14 @@ bool g_gnss_stream_ok = false;
 core::FlightState g_cached_state = core::FlightState::kSafe;
 uint16_t g_cached_fault_flags = 0;
 uint16_t g_cached_inhibit_bits = 0;
+uint8_t g_cached_gnss_qual_flags = 0;
 uint8_t g_last_event_code = 0;
 uint8_t g_last_event_seq = 0;
 
 bool g_software_armed = false;
 bool g_ground_test_active = false;
+bool g_servo_stall_latched = false;
+PendingApprovedCmd g_pending_commit;
 uint32_t g_peer_tx_seq = 0;
 uint32_t g_sd_drop_count = 0;
 
@@ -201,9 +212,7 @@ void flightControlTask(void *arg) {
 
     if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
       const core::MissionConfigIdentity id = board::missionIdentity();
-      if (gnss_ok) {
-        g_attest.setBackupGnssQualified(true, id.gnss_expected_cfg_id);
-      }
+      g_attest.setBackupGnssQualified(gnss_ok, id.gnss_expected_cfg_id);
 
       const bool local_recovery_capable =
           g_imu.isReady() && g_bmp.isReady() && !g_recovery.isLockedOut();
@@ -233,6 +242,9 @@ void flightControlTask(void *arg) {
       if (peer_sum.mismatch_latched) faults |= protocol::kV3FaultCfgMismatchLatch;
       if (imu_copy.accel_saturated || imu_copy.gyro_saturated) {
         faults |= protocol::kV3FaultSensorSaturated;
+      }
+      if (g_servo_stall_latched) {
+        faults |= protocol::kV3FaultServoStall;
       }
 
       core::FlightInputs fin;
@@ -292,9 +304,11 @@ void flightControlTask(void *arg) {
       ilock.fatal_fault = false;
       ilock.channel_locked_out = g_recovery.isLockedOut();
       ilock.battery_ready = true;
+      ilock.allow_autonomous_inflight_recovery = g_fsm.isInFlight();
 
       rec_out = g_recovery.update(now_ms, ilock, fev.drogue_request);
       if (rec_out.stall_cutoff_triggered) {
+        g_servo_stall_latched = true;
         faults |= protocol::kV3FaultServoStall;
       }
 
@@ -335,6 +349,7 @@ void flightControlTask(void *arg) {
         g_cached_state = cur_state;
         g_cached_fault_flags = faults;
         g_cached_inhibit_bits = rec_out.inhibit_bits;
+        g_cached_gnss_qual_flags = snap.gnss_qual_flags;
         portEXIT_CRITICAL(&g_data_mux);
 
         if (xQueueSend(g_sd_queue, &blob, 0) != pdTRUE) {
@@ -452,9 +467,9 @@ void peerUartTask(void *arg) {
       if (ev.type == comms::BackupPeerRxType::kHeartbeat) {
         if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
           g_peer_eval.onPeerFrame(ev.heartbeat);
-          if ((ev.heartbeat.gnss_qual_flags & protocol::kV3GnssQualMainQualified) != 0) {
-            g_attest.setMainGnssQualified(true, ev.heartbeat.gnss_expected_cfg_id);
-          }
+          const bool main_gnss_ok =
+              (ev.heartbeat.gnss_qual_flags & protocol::kV3GnssQualMainQualified) != 0;
+          g_attest.setMainGnssQualified(main_gnss_ok, ev.heartbeat.gnss_expected_cfg_id);
           xSemaphoreGive(g_state_mutex);
         }
       } else if (ev.type == comms::BackupPeerRxType::kChallengeRelay) {
@@ -474,12 +489,23 @@ void peerUartTask(void *arg) {
         (void)g_peer_uart.sendChallengeNonceAck(ev.session_id, last_backup_nonce);
       } else if (ev.type == comms::BackupPeerRxType::kSignedCmdRelay) {
         const auto code = static_cast<protocol::CmdV3CmdCode>(ev.signed_cmd.cmd_code);
-        if (code == protocol::CmdV3CmdCode::kArmRequest) {
+
+        // Fail-closed: default reject until mutex acquired and all checks pass.
+        uint16_t reject = protocol::kCmdV3RejectPeerTimeout;
+        core::FlightState cur_state = core::FlightState::kSafe;
+        bool auth_ok = false;
+        if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(15)) == pdTRUE) {
+          // Independent full HMAC-SHA256 MAC64, session, TTL, and one-time counter verification.
+          reject = g_challenge.verifyAndConsume(now_ms, ev.signed_cmd);
+          auth_ok = (reject == 0);
+          xSemaphoreGive(g_state_mutex);
+        }
+
+        // Only disable ESP-NOW AFTER HMAC/session/replay verification succeeds (no pre-auth DoS).
+        if (auth_ok && code == protocol::CmdV3CmdCode::kArmRequest) {
           g_espnow.hardDisable();
         }
 
-        uint16_t reject = 0;
-        core::FlightState cur_state = core::FlightState::kSafe;
         if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(15)) == pdTRUE) {
           cur_state = g_fsm.state();
           core::CommandRouteContext rctx;
@@ -492,31 +518,57 @@ void peerUartTask(void *arg) {
               core::CommandRouter::checkPermission(ev.signed_cmd, rctx);
           reject |= route.reject_bits;
 
-          // Independent full HMAC-SHA256 MAC64, session, TTL, and one-time counter verification.
-          reject |= g_challenge.verifyAndConsume(now_ms, ev.signed_cmd);
-
-          if (reject == 0) {
-            if (code == protocol::CmdV3CmdCode::kArmRequest) {
-              if (!readPhysicalSafeHigh()) {
-                reject |= protocol::kCmdV3RejectPhysicalInhibitMismatch;
-              } else {
-                g_software_armed = true;
-                g_attest.clearFreshAuthAfterNewSession();
-              }
-            } else if (code == protocol::CmdV3CmdCode::kDisarmRequest) {
-              g_software_armed = false;
-            } else if (code == protocol::CmdV3CmdCode::kGroundTestEnter) {
-#if defined(BUILD_SAFETY_GROUND_TEST)
-              g_ground_test_active = true;
-#else
-              reject |= protocol::kCmdV3RejectSafetyBuildLocked;
+          if (code == protocol::CmdV3CmdCode::kArmRequest) {
+            const auto id = board::missionIdentity();
+            core::LocalEvalContext eval_ctx;
+            eval_ctx.now_ms = now_ms;
+            eval_ctx.local_fc_id = core::FcId::kBackup;
+            eval_ctx.local_state = cur_state;
+            eval_ctx.local_config_valid = g_imu.isReady() && g_bmp.isReady();
+            eval_ctx.local_recovery_capable =
+                g_imu.isReady() && g_bmp.isReady() && !g_recovery.isLockedOut();
+            eval_ctx.local_cfg_rev = id.mission_cfg_rev;
+            eval_ctx.local_manifest_hash32 = id.manifest_hash32;
+            eval_ctx.local_gnss_expected_cfg_id = id.gnss_expected_cfg_id;
+            const core::EvaluatedPeerSummary peer_sum = g_peer_eval.evaluate(eval_ctx);
+            core::PreArmGateInputs pin;
+            pin.main_physical_safe_high =
+                peer_sum.fresh &&
+                ((peer_sum.inhibit_bits & protocol::kV3InhibitPhysicalSafeAsserted) == 0);
+            pin.backup_physical_safe_high = readPhysicalSafeHigh();
+            pin.main_config_valid = peer_sum.fresh && peer_sum.cfg_match;
+            pin.backup_config_valid = eval_ctx.local_config_valid;
+            pin.peer_fresh = peer_sum.fresh;
+            pin.peer_cfg_match = peer_sum.cfg_match;
+            pin.peer_gnss_match = peer_sum.gnss_match;
+            pin.main_gnss_qualified =
+                (g_attest.gnssQualFlags() & protocol::kV3GnssQualMainQualified) != 0;
+            pin.backup_gnss_qualified =
+                (g_attest.gnssQualFlags() & protocol::kV3GnssQualBackupQualified) != 0;
+            pin.espnow_disabled = !g_espnow.isActive();
+            pin.dual_acceptance_valid = (reject == 0);
+            reject |= g_attest.evaluatePreArm(pin).reject_bits;
+          } else if (code == protocol::CmdV3CmdCode::kGroundTestEnter) {
+#if !defined(BUILD_SAFETY_GROUND_TEST)
+            reject |= protocol::kCmdV3RejectSafetyBuildLocked;
 #endif
-            } else if (code == protocol::CmdV3CmdCode::kGroundTestExit) {
-              g_ground_test_active = false;
-            }
+          }
+
+          // Two-phase commit: DO NOT apply ARM/DISARM/TEST until Main sends kCommandCommit.
+          if (reject == 0 &&
+              (code == protocol::CmdV3CmdCode::kArmRequest ||
+               code == protocol::CmdV3CmdCode::kDisarmRequest ||
+               code == protocol::CmdV3CmdCode::kGroundTestEnter ||
+               code == protocol::CmdV3CmdCode::kGroundTestExit)) {
+            g_pending_commit.active = true;
+            g_pending_commit.session_id = ev.session_id;
+            g_pending_commit.cmd_code = ev.signed_cmd.cmd_code;
+            g_pending_commit.approved_ms = now_ms;
           }
           cur_state = g_fsm.state();
           xSemaphoreGive(g_state_mutex);
+        } else {
+          reject |= protocol::kCmdV3RejectPeerTimeout;
         }
 
         const uint8_t status = static_cast<uint8_t>(
@@ -526,7 +578,37 @@ void peerUartTask(void *arg) {
                                                  status,
                                                  reject,
                                                  static_cast<uint8_t>(cur_state));
+      } else if (ev.type == comms::BackupPeerRxType::kCommandCommit) {
+        if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(15)) == pdTRUE) {
+          if (g_pending_commit.active &&
+              ev.session_id == g_pending_commit.session_id &&
+              ev.cmd_code == g_pending_commit.cmd_code &&
+              core::elapsedMs(now_ms, g_pending_commit.approved_ms) <= kCommitTimeoutMs) {
+            const auto code = static_cast<protocol::CmdV3CmdCode>(ev.cmd_code);
+            if (code == protocol::CmdV3CmdCode::kArmRequest) {
+              if (readPhysicalSafeHigh() && !g_espnow.isActive()) {
+                g_software_armed = true;
+                g_attest.clearFreshAuthAfterNewSession();
+              }
+            } else if (code == protocol::CmdV3CmdCode::kDisarmRequest) {
+              g_software_armed = false;
+            } else if (code == protocol::CmdV3CmdCode::kGroundTestEnter) {
+#if defined(BUILD_SAFETY_GROUND_TEST)
+              g_ground_test_active = true;
+#endif
+            } else if (code == protocol::CmdV3CmdCode::kGroundTestExit) {
+              g_ground_test_active = false;
+            }
+          }
+          g_pending_commit.active = false;
+          xSemaphoreGive(g_state_mutex);
+        }
       }
+    }
+
+    if (g_pending_commit.active &&
+        core::elapsedMs(now_ms, g_pending_commit.approved_ms) > kCommitTimeoutMs) {
+      g_pending_commit.active = false;
     }
 
     vTaskDelay(pdMS_TO_TICKS(5));
@@ -567,6 +649,7 @@ void espNowMaintTask(void *arg) {
     snap.flight_state = static_cast<uint8_t>(st);
     snap.fault_flags = g_cached_fault_flags;
     snap.inhibit_bits = g_cached_inhibit_bits;
+    snap.gnss_qual_flags = g_cached_gnss_qual_flags;
     snap.uptime_ms = millis();
     portEXIT_CRITICAL(&g_data_mux);
 
@@ -647,7 +730,7 @@ void setup() {
   // Core 0: RX-only GNSS, crossed Peer UART, USB mirror, ESP-NOW maint, SD logger.
   xTaskCreatePinnedToCore(gnssTask, "GnssTask", 4096, nullptr, 3, nullptr, 0);
   xTaskCreatePinnedToCore(peerUartTask, "PeerUart", 4096, nullptr, 4, nullptr, 0);
-  xTaskCreatePinnedToCore(usbServiceTask, "UsbService", 4096, nullptr, 2, nullptr, 0);
+  xTaskCreatePinnedToCore(usbServiceTask, "UsbService", 6144, nullptr, 2, nullptr, 0);
   xTaskCreatePinnedToCore(espNowMaintTask, "EspNowMaint", 4096, nullptr, 1, nullptr, 0);
   xTaskCreatePinnedToCore(sdLoggerTask, "SdLogger", 8192, nullptr, 2, nullptr, 0);
 }

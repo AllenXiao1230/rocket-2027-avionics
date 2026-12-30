@@ -49,6 +49,8 @@ uint32_t g_last_valid_frame_ms = 0;
 // Fail-closed pad-uplink gate state (updated ONLY from verified v3 downlinks).
 bool g_have_v3_gate = false;
 uint32_t g_last_v3_rx_ms = 0;
+uint8_t g_last_v3_boot_id = 0xFF;
+uint32_t g_last_v3_seq = 0;
 uint8_t g_last_v3_flight_state = static_cast<uint8_t>(protocol::V3FlightState::kAbort);
 
 // Single-slot pending uplink buffer (sent right after next downlink RX slot).
@@ -73,7 +75,8 @@ void setLed(uint8_t r, uint8_t g, uint8_t b) {
 bool isPadStateAllowed(uint8_t state) {
   return state == static_cast<uint8_t>(protocol::V3FlightState::kTest) ||
          state == static_cast<uint8_t>(protocol::V3FlightState::kSafe) ||
-         state == static_cast<uint8_t>(protocol::V3FlightState::kReady);
+         state == static_cast<uint8_t>(protocol::V3FlightState::kReady) ||
+         state == static_cast<uint8_t>(protocol::V3FlightState::kArmed);
 }
 
 bool isUplinkGateOpen(uint32_t now_ms) {
@@ -203,7 +206,7 @@ void pollHostSerial(uint32_t now_ms) {
         valid = protocol::decodeSignedCmdV3(g_host_buf, len, &cmd);
       }
 
-      if (valid && isUplinkGateOpen(now_ms)) {
+      if (valid && isUplinkGateOpen(now_ms) && !g_pending_tx) {
         memcpy(g_pending_tx_buf, g_host_buf, len);
         g_pending_tx_len = len;
         g_pending_tx = true;
@@ -218,9 +221,15 @@ bool isAcceptedDownlinkFrame(const uint8_t *frame, size_t len, uint32_t now_ms) 
   if (protocol::isValidTelemetryV3(frame, len)) {
     protocol::TelemetryV3Fields f;
     if (protocol::decodeTelemetryV3(frame, len, &f)) {
-      g_have_v3_gate = true;
-      g_last_v3_rx_ms = now_ms;
-      g_last_v3_flight_state = f.flight_state;
+      const bool same_boot = g_have_v3_gate && (f.boot_session_id == g_last_v3_boot_id);
+      const bool is_fresh_seq = !same_boot || (f.sequence > g_last_v3_seq);
+      if (is_fresh_seq) {
+        g_have_v3_gate = true;
+        g_last_v3_boot_id = f.boot_session_id;
+        g_last_v3_seq = f.sequence;
+        g_last_v3_rx_ms = now_ms;
+        g_last_v3_flight_state = f.flight_state;
+      }
     }
     return true;
   }
