@@ -47,6 +47,10 @@
 
 ## Agent skills
 
+### Skill index
+
+Installed skills and lockfile drift notes are tracked in `docs/agents/skills.md`.
+
 ### Issue tracker
 
 Issues are tracked in this repository's GitHub Issues. See `docs/agents/issue-tracker.md`.
