@@ -45,27 +45,76 @@
     background-repeat: no-repeat;
     min-height: 100vh;
   }
+  .shell {
+    display: grid;
+    grid-template-columns: 248px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+  .sidebar {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    background: #0c1322;
+    border-right: 1px solid var(--border);
+    padding: 18px 14px 24px;
+    display: flex; flex-direction: column; gap: 18px;
+    z-index: 50;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; padding: 0 4px; }
+  .brand-badge {
+    height: 30px; padding: 0 9px; border-radius: 7px; flex: 0 0 auto;
+    background: linear-gradient(135deg, #0369a1, #4338ca);
+    display: grid; place-items: center; font-weight: 800; font-size: 12px; color: #f8fafc;
+    box-shadow: 0 4px 12px rgba(2, 6, 23, 0.5);
+    letter-spacing: 0.5px;
+  }
+  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  .brand small { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; }
+  .nav-group { display: flex; flex-direction: column; gap: 2px; }
+  .nav-group-label {
+    font-size: 12px; font-weight: 600; color: #94a3b8;
+    padding: 6px 10px 4px;
+  }
+  .tabs { display: flex; flex-direction: column; gap: 2px; padding: 0; margin: 0; }
+  .tab-btn {
+    border: 1px solid transparent; background: transparent; color: #cbd5e1;
+    padding: 8px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 500;
+    cursor: pointer; white-space: nowrap; text-align: left;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+  }
+  .tab-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.05); }
+  .tab-btn.active {
+    color: #e0f2fe; background: rgba(56,189,248,0.14);
+    border-color: rgba(56,189,248,0.34); font-weight: 600;
+  }
+  .nav-count { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .tab-btn.active .nav-count { color: #7dd3fc; }
+  .sidebar-foot {
+    margin-top: auto; padding: 12px 10px 0; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted); line-height: 1.5;
+  }
+  .sidebar-foot a { color: var(--cyan); text-underline-offset: 3px; text-decoration: none; }
+  .sidebar-foot a:hover { text-decoration: underline; }
+
+  .workspace { display: flex; flex-direction: column; min-width: 0; }
   .topbar {
     position: sticky; top: 0; z-index: 40;
-    background: rgba(7, 11, 20, 0.92);
+    background: rgba(8, 13, 22, 0.9);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
   }
   .topbar-inner {
-    max-width: 1400px; margin: 0 auto; padding: 14px 20px;
-    display: flex; flex-wrap: wrap; align-items: center; gap: 14px; justify-content: space-between;
+    max-width: 1280px; margin: 0 auto; padding: 12px 24px;
+    display: flex; align-items: center; gap: 14px; justify-content: space-between;
   }
-  .brand { display: flex; align-items: center; gap: 12px; }
-  .brand-badge {
-    width: 38px; height: 38px; border-radius: 10px;
-    background: linear-gradient(135deg, #0369a1, #4338ca);
-    display: grid; place-items: center; font-weight: 800; font-size: 14px; color: #f8fafc;
-    box-shadow: 0 4px 14px rgba(2, 6, 23, 0.55);
-    letter-spacing: 0.4px;
+  .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .menu-btn {
+    display: none; border: 1px solid var(--border); background: var(--bg-elev);
+    color: var(--text); border-radius: 6px; height: 32px; padding: 0 10px; gap: 6px;
+    align-items: center; justify-content: center; cursor: pointer; flex: 0 0 auto;
+    font-size: 13px; font-weight: 600;
   }
-  .brand h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
-  .brand small { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; }
-  .search-wrap { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 380px; min-width: 220px; }
+  .page-title { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .search-wrap { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 340px; min-width: 160px; }
   .search-wrap input {
     width: 100%; padding: 8px 13px; border-radius: 8px;
     background: var(--bg-elev); border: 1px solid var(--border);
@@ -75,53 +124,54 @@
   .search-wrap input::placeholder { color: #94a3b8; }
   .search-wrap input:focus { border-color: var(--cyan); }
   .search-wrap input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-  .tabs {
-    max-width: 1400px; margin: 0 auto; padding: 0 20px 10px;
-    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+  .drawer-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.65); z-index: 45;
   }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tab-btn {
-    border: 1px solid transparent; background: transparent; color: var(--muted);
-    padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
-    cursor: pointer; white-space: nowrap; transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+  .drawer-backdrop.open { display: block; }
+
+  .container { max-width: 1280px; width: 100%; margin: 0 auto; padding: 22px 24px 12px; }
+  .kpi-strip {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    border: 1px solid var(--border); border-radius: 14px;
+    background: rgba(16, 25, 43, 0.9);
+    overflow: hidden; margin-bottom: 18px;
   }
-  .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.05); }
-  .tab-btn.active {
-    color: #e0f2fe; background: rgba(56,189,248,0.14);
-    border-color: rgba(56,189,248,0.42);
+  .kpi-strip .kpi {
+    border: none; border-radius: 0; background: transparent;
+    padding: 16px 20px; border-right: 1px solid var(--border);
   }
-  .container { max-width: 1400px; margin: 0 auto; padding: 20px; }
+  .kpi-strip .kpi:last-child { border-right: none; }
   .warn-banner {
-    background: rgba(245, 158, 11, 0.09);
-    border: 1px solid rgba(245, 158, 11, 0.32);
-    color: #fde68a; border-radius: 12px; padding: 12px 16px; font-size: 13px;
-    margin-bottom: 20px; display: flex; gap: 12px; align-items: flex-start;
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid rgba(245, 158, 11, 0.28);
+    color: #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 13px;
+    margin-bottom: 18px; display: flex; gap: 10px; align-items: center;
   }
-  .warn-icon { flex: 0 0 auto; margin-top: 2px; color: #fbbf24; }
-  .tab-panel { display: none; animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+  .warn-icon { flex: 0 0 auto; color: #fbbf24; }
+  .tab-panel { display: none; animation: fadeIn 0.16s ease-out; }
   .tab-btn:focus-visible, .node:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
   .tab-panel.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) {
     .tab-panel, * { animation: none !important; transition: none !important; }
   }
 
   .grid { display: grid; gap: 16px; }
-  .g-4 { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
-  .g-3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-  .g-2 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+  .g-4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+  .g-3 { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+  .g-2 { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
   .card {
     background: var(--bg-card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 20px;
+    border-radius: 14px; padding: 20px 22px;
   }
   .card h2 {
-    margin: 0 0 12px; font-size: 18px; font-weight: 700; letter-spacing: -0.015em;
+    margin: 0 0 12px; font-size: 17px; font-weight: 700; letter-spacing: -0.015em;
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   }
-  .card h3 { margin: 18px 0 8px; font-size: 15px; font-weight: 600; color: #e2e8f0; }
+  .card h3 { margin: 18px 0 8px; font-size: 14.5px; font-weight: 600; color: #e2e8f0; }
   .kpi { background: linear-gradient(180deg, rgba(17,28,51,0.96), rgba(11,18,34,0.96)); padding: 18px; }
   .kpi .label { color: var(--muted); font-size: 12px; font-weight: 500; }
-  .kpi .val { font-size: 26px; font-weight: 800; margin: 6px 0 4px; font-family: var(--mono); color: #f8fafc; letter-spacing: -0.02em; }
+  .kpi .val { font-size: 24px; font-weight: 800; margin: 5px 0 3px; font-family: var(--mono); color: #f8fafc; letter-spacing: -0.025em; }
   .kpi .sub { color: var(--muted); font-size: 12px; }
   .pill {
     display: inline-flex; align-items: center; gap: 4px;
@@ -167,9 +217,34 @@
   .subbtn:hover { color: var(--text); border-color: rgba(148, 163, 184, 0.35); }
   .subbtn.active { background: rgba(56,189,248,0.16); color: #e0f2fe; border-color: var(--border-bright); }
 
-  .split { display: grid; grid-template-columns: 1fr 340px; gap: 16px; align-items: start; }
-  @media (max-width: 980px) { .split { grid-template-columns: 1fr; } .g-2 { grid-template-columns: 1fr; } .inspector { position: static; } }
-  @media (max-width: 640px) { .container { padding: 14px; } .card { padding: 14px; } .brand h1 { font-size: 17px; } }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+  @media (max-width: 1120px) {
+    .split { grid-template-columns: 1fr; }
+    .inspector { position: static; }
+    .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kpi-strip .kpi:nth-child(2) { border-right: none; }
+    .kpi-strip .kpi:nth-child(1), .kpi-strip .kpi:nth-child(2) { border-bottom: 1px solid var(--border); }
+  }
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0; width: 268px;
+      transform: translateX(-100%); transition: transform 0.2s ease;
+    }
+    .sidebar.open { transform: translateX(0); }
+    .menu-btn { display: inline-flex; }
+    .g-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .container { padding: 14px; }
+    .topbar-inner { padding: 10px 14px; }
+    .card { padding: 16px; }
+    .kpi-strip { grid-template-columns: 1fr; }
+    .kpi-strip .kpi { border-right: none; border-bottom: 1px solid var(--border); }
+    .kpi-strip .kpi:last-child { border-bottom: none; }
+    .page-title { font-size: 16px; }
+    .search-wrap { max-width: 180px; }
+  }
 
   .inspector {
     background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
@@ -256,36 +331,66 @@
 </head>
 <body>
 
-<header class="topbar">
-  <div class="topbar-inner">
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<div class="shell">
+  <aside class="sidebar" id="sidebar" aria-label="章節側邊導覽">
     <div class="brand">
       <div class="brand-badge">R27</div>
       <div>
-        <h1>Rocket 2027 — Student 3K 互動工程總覽</h1>
-        <small>競賽規格 · Rev2 原理圖電源拓樸 · IC 電路規則 · 狀態機模擬 · 雙飛控韌體與通訊</small>
+        <h1>RAPTOR 2027</h1>
+        <small>Student 3K 工程手冊</small>
       </div>
     </div>
-    <div class="search-wrap">
-      <input id="globalSearch" type="search" placeholder="搜尋晶片、網路、ADR、規格（例：BQ25887 / 921.5 / 300 m）..." />
-    </div>
-  </div>
-  <nav class="tabs" id="mainTabs" role="tablist" aria-label="專案章節導覽">
-    <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview">1. 全系統總覽</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="competition">2. 競賽與時程</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="power">3. 硬體與電源拓樸</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="ic">4. 電路與 IC 總表</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="fsm">5. 狀態機模擬器</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="firmware">6. 韌體與通訊</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="checklist">7. 待辦與 Bring-Up</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="adrs">8. ADR 決策庫</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="glossary">9. 詞彙表</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="library">10. 文件與製造庫</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="parent">11. 全箭系統（父 repo）</button>
-    <button class="tab-btn" role="tab" aria-selected="false" data-tab="recovery">12. 回收組</button>
-  </nav>
-</header>
 
-<main class="container">
+    <nav class="tabs" id="mainTabs" role="tablist" aria-label="專案章節導覽">
+      <div class="nav-group">
+        <div class="nav-group-label">任務與全箭</div>
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview"><span>全系統總覽</span></button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="competition"><span>競賽與時程</span></button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="parent"><span>全箭系統（V12）</span><span class="nav-count" id="navParentCnt"></span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">航電與硬體</div>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="power"><span>電源拓樸</span></button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ic"><span>電路與 IC</span><span class="nav-count">26</span></button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="recovery"><span>回收組</span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">韌體與驗證</div>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="fsm"><span>狀態機模擬</span></button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="firmware"><span>韌體與通訊</span></button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="checklist"><span>Bring-Up 與 Issues</span><span class="nav-count" id="navIssueCnt"></span></button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-label">文件與規範</div>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="adrs"><span>ADR 決策庫</span><span class="nav-count" id="navAdrCnt"></span></button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="glossary"><span>詞彙表</span><span class="nav-count" id="navGlossCnt"></span></button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="library"><span>文件與製造庫</span></button>
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div>按 <code>/</code> 快速搜尋全站</div>
+      <div style="margin-top:6px"><a href="https://github.com/AllenXiao1230/rocket-2027-avionics" target="_blank" rel="noopener">rocket-2027-avionics</a></div>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽選單" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          </button>
+          <h2 class="page-title" id="activeSectionTitle">全系統總覽</h2>
+        </div>
+        <div class="search-wrap">
+          <input id="globalSearch" type="search" placeholder="搜尋晶片、ADR、術語、文件（/）..." aria-label="全域搜尋" />
+        </div>
+      </div>
+    </header>
+
+    <main class="container">
   <div class="warn-banner" role="note">
     <svg class="warn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
@@ -301,26 +406,26 @@
 
   <!-- TAB 1: OVERVIEW -->
   <section class="tab-panel active" id="tab-overview">
-    <div class="grid g-4" style="margin-bottom:16px">
-      <div class="card kpi">
-        <div class="label">目標組別 / 推進器</div>
-        <div class="val">Student 3K</div>
-        <div class="sub">Pioneer-10K · 9,522 N·s · 峰值 206.35 kgf</div>
+    <div class="kpi-strip">
+      <div class="kpi">
+        <div class="label">現行全箭構型（12-29 拍板）</div>
+        <div class="val">V12 / 3K</div>
+        <div class="sub">Pioneer-10K · ~28.4 kg · 3,124.4 m</div>
       </div>
-      <div class="card kpi">
-        <div class="label">Rev2 原理圖驗證狀態</div>
+      <div class="kpi">
+        <div class="label">Rev2 原理圖驗證</div>
         <div class="val" style="color:var(--emerald)">4 / 4 PASS</div>
-        <div class="sub">DRC 0 error / 0 fatalError / 0 懸空命名網</div>
+        <div class="sub">DRC 0 error / 0 fatalError / 0 懸空網</div>
       </div>
-      <div class="card kpi">
-        <div class="label">LoRa 遙測 / 官方追蹤器</div>
+      <div class="kpi">
+        <div class="label">遙測鏈路</div>
         <div class="val" style="color:var(--cyan)">921.5 MHz</div>
-        <div class="sub">500 kHz / SF8 / 104 B · 避開 923.75–924 MHz</div>
+        <div class="sub">500 kHz / SF8 / 104 B · 避開追蹤器</div>
       </div>
-      <div class="card kpi">
-        <div class="label">下一個關鍵審查節點</div>
+      <div class="kpi">
+        <div class="label">下一個審查節點</div>
         <div class="val" style="color:var(--amber)">PDR 01-31</div>
-        <div class="sub">可搜尋 PDF ≤ 40 頁（權重 10%）· 內部定稿 01-14</div>
+        <div class="sub">PDF ≤ 40 頁（10%）· 內部定稿 01-14</div>
       </div>
     </div>
 
@@ -1009,25 +1114,61 @@
   <span id="buildMeta">Rocket 2027 Avionics · 離線靜態建置</span>
   <span>原始倉庫：<a href="https://github.com/AllenXiao1230/rocket-2027-avionics" target="_blank" rel="noopener">AllenXiao1230/rocket-2027-avionics</a></span>
 </footer>
+  </div>
+</div>
 
 <script>
 /*__ROCKET_DATA__*/
-// Tabs (with ARIA + ArrowLeft/ArrowRight keyboard support)
+// Tabs (sidebar + mobile drawer + URL hash + keyboard ArrowUp/ArrowDown & '/')
 const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
-function activateTab(btn) {
+const sidebar = document.getElementById('sidebar');
+const backdrop = document.getElementById('drawerBackdrop');
+const menuBtn = document.getElementById('menuBtn');
+const secTitle = document.getElementById('activeSectionTitle');
+
+function closeDrawer() {
+  sidebar.classList.remove('open');
+  backdrop.classList.remove('open');
+  menuBtn.setAttribute('aria-expanded', 'false');
+}
+menuBtn.addEventListener('click', () => {
+  const open = sidebar.classList.toggle('open');
+  backdrop.classList.toggle('open', open);
+  menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
+backdrop.addEventListener('click', closeDrawer);
+
+function activateTab(btn, updateHash = true) {
   tabBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
   btn.classList.add('active');
   btn.setAttribute('aria-selected', 'true');
   document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  const labelEl = btn.querySelector('span');
+  if (secTitle && labelEl) secTitle.textContent = labelEl.textContent;
+  if (updateHash) history.replaceState(null, '', '#' + btn.dataset.tab);
+  closeDrawer();
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 tabBtns.forEach((btn, idx) => {
   btn.addEventListener('click', () => activateTab(btn));
   btn.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight') { e.preventDefault(); const n = tabBtns[(idx + 1) % tabBtns.length]; n.focus(); activateTab(n); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); const p = tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length]; p.focus(); activateTab(p); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); const n = tabBtns[(idx + 1) % tabBtns.length]; n.focus(); activateTab(n); }
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); const p = tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length]; p.focus(); activateTab(p); }
   });
 });
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+    e.preventDefault(); document.getElementById('globalSearch').focus();
+  } else if (e.key === 'Escape') {
+    closeDrawer();
+  }
+});
+const initHash = location.hash.replace('#', '');
+if (initHash) {
+  const match = tabBtns.find(b => b.dataset.tab === initHash);
+  if (match) activateTab(match, false);
+}
 
 // Overview Inspector
 const sysDetails = {
@@ -1422,6 +1563,10 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 if (D.meta && D.meta.sha) {
   document.getElementById('buildMeta').textContent = `Rocket 2027 Avionics · Commit ${D.meta.sha} (${D.meta.date || ''}) · 建置於 ${D.meta.built_at || ''}`;
 }
+if (document.getElementById('navAdrCnt')) document.getElementById('navAdrCnt').textContent = (D.adrs || []).length || '';
+if (document.getElementById('navGlossCnt')) document.getElementById('navGlossCnt').textContent = (D.glossary || []).length || '';
+if (document.getElementById('navIssueCnt')) document.getElementById('navIssueCnt').textContent = (D.issues || []).filter(i => i.state === 'OPEN').length || '';
+if (document.getElementById('navParentCnt')) document.getElementById('navParentCnt').textContent = ((D.parent || {}).files || []).length || '';
 
 let curAdrStatus = 'all';
 function renderAdrs() {
