@@ -15,23 +15,34 @@ _TOOLS = _APP_ROOT / "tools"
 if str(_TOOLS) not in sys.path:
     sys.path.insert(0, str(_TOOLS))
 
-from PyQt5.QtWidgets import QApplication  # noqa: E402
 from rocket_protocol import (  # noqa: E402
     CMD_V3_ACK_STATUS_ACCEPTED,
     CMD_V3_CMD_CODE_ARM_REQUEST,
     ChallengeRespV3,
 )
 
-from map_view import MapView  # noqa: E402
-from plot_panel import PlotPanel  # noqa: E402
 from rocket_ground_station.application.commands import ConnectionMode  # noqa: E402
 from rocket_ground_station.application.csv_logger import TelemetryCsvLogger  # noqa: E402
 from rocket_ground_station.application.models import EspNowMaintReply  # noqa: E402
 from rocket_ground_station.application.telemetry_pipeline import TelemetryPipeline  # noqa: E402
-from rocket_ground_station.ui.command_v3_panel import CommandV3Panel  # noqa: E402
-from rocket_ground_station.ui.dual_fc_panel import DualFcPanel  # noqa: E402
-from rocket_ground_station.ui.main_window import MainWindow  # noqa: E402
 import simulate_v3_stream  # noqa: E402
+
+_GUI_IMPORT_ERROR = ""
+try:
+    import matplotlib  # noqa: F401, E402
+    from PyQt5.Qt3DCore import QEntity  # noqa: F401, E402
+    from PyQt5.QtWidgets import QApplication  # noqa: E402
+
+    from map_view import MapView  # noqa: E402
+    from plot_panel import PlotPanel  # noqa: E402
+    from rocket_ground_station.ui.command_v3_panel import CommandV3Panel  # noqa: E402
+    from rocket_ground_station.ui.dual_fc_panel import DualFcPanel  # noqa: E402
+    from rocket_ground_station.ui.main_window import MainWindow  # noqa: E402
+
+    _HAS_GUI_DEPS = True
+except ImportError as exc:
+    _HAS_GUI_DEPS = False
+    _GUI_IMPORT_ERROR = str(exc)
 
 
 def _ensure_qapp() -> QApplication:
@@ -42,6 +53,7 @@ def _ensure_qapp() -> QApplication:
     return app
 
 
+@unittest.skipUnless(_HAS_GUI_DEPS, f"GUI dependencies unavailable: {_GUI_IMPORT_ERROR}")
 class GuiWidgetsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
