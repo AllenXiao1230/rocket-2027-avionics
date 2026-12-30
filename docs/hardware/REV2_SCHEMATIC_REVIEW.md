@@ -15,7 +15,9 @@
 
 > **判定結果：`SCHEMATIC_FIXED_PENDING_PCB_AND_BENCH`（原理圖已修正並通過 DRC/網表驗證；待更新 PCB 重新拉線與完成台架量測後解除飛行放行限制）**
 >
-> 四塊 Rev2 板的 **4 項 P0 必改缺陷及所有可落地 P1/P2 原理圖項目已於 2026-12-30 修正完成**（見 §6.2 狀態欄與 [REV2_HARDWARE_HANDOFF.md](REV2_HARDWARE_HANDOFF.md)）；最終匯出之 4 份 `.enet` 網表皆為 **0 error、0 fatalError、0 短路、0 單腳懸空命名網路**，且 `main_Rev2` 兩路 `SGM2212-3.3` 輸出電容已壓回規範內（`VCC_3V3 = 8.41 µF`、`VCC_3V3_B = 7.90 µF`）。韌體 `main_rev2_pins.h` 已對齊 `kBatteryDividerScale = 3.2667f`（含 `power:J_VBAT_SENSE` 串聯 `R26 = 1 kΩ`）並通過 3 環境編譯。**第二輪（2026-12-30，Category A 決議）另補 `Cam&Mos:J_ARM_M/B`、`main:R84`、`power:J_VBAT_SENSE/R26/R27/R28/TP_PG/TP_INT`，4 張圖 DRC 0 error / 0 fatalError。**PCB 端須執行「從原理圖更新 PCB」並重拉異動網路，再完成 §5 上電量測。
+> 四塊 Rev2 板的 **4 項 P0 必改缺陷及所有可落地 P1/P2 原理圖項目已於 2026-12-30 修正完成**（見 §6.2 狀態欄與 [REV2_HARDWARE_HANDOFF.md](REV2_HARDWARE_HANDOFF.md)）；最終匯出之 4 份 `.enet` 網表皆為 **0 error、0 fatalError、0 短路、0 單腳懸空命名網路**，且 `main_Rev2` 兩路 `SGM2212-3.3` 輸出電容已壓回規範內（`VCC_3V3 = 8.41 µF`、`VCC_3V3_B = 7.90 µF`）。韌體 `main_rev2_pins.h` 已對齊 `kBatteryDividerScale = 3.2667f`（含 `power:J_VBAT_SENSE` 串聯 `R26 = 1 kΩ`）並通過 3 環境編譯。**第二輪（2026-12-30，Category A 決議）另補 `Cam&Mos:J_ARM_M/B`、`main:R84`、`power:J_VBAT_SENSE/R26/R27/R28/TP_PG/TP_INT`，4 張圖 DRC 0 error / 0 fatalError。**
+
+> **2026-12-31 PCB 進度**　Power 已完成網表同步，PCB DRC 仍有 64 筆間距錯誤、73 筆連接性錯誤。其餘三板仍須從原理圖更新 PCB。依[交接清單 §2](REV2_HARDWARE_HANDOFF.md)完成布局、重拉與 DRC 複核後，再進入 §5 上電量測。
 
 ### 1.1 四塊板發現項目嚴重度統計
 

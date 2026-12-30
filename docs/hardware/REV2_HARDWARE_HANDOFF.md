@@ -1,6 +1,6 @@
 # Rocket 2027 Rev2 航電硬體交接文件（`rocket_main_smd_Rev2`）
 
-> **交接結論（BLUF）**：4 塊 Rev2 板（`power_Rev2`、`Cam&Mos_Rev2`、`main_Rev2`、`Ground_Terminal_Rev2`）的 **4 項 P0 必改缺陷與所有可落地 P1 / P2 項目已於原理圖全數修正完成**，EasyEDA DRC 與 `.enet` 網表驗證皆為 **0 error / 0 fatalError / 0 short / 0 dangling / 0 single-pin named net**；`main_rev2_pins.h` 分壓常數已對齊實板為 `kBatteryDividerScale = 3.2667f`（含 `power:J_VBAT_SENSE` 串聯 `R26 = 1 kΩ`）。**2026-12-30 第二輪（`/grill-me` Category A 決議）已再補：`Cam&Mos` 雙獨立 Arming Key 斷開座 `J_ARM_M/B`、`main` `PWM_M` 下拉 `R84`、`power` `J_VBAT_SENSE` 與 `PG#/INT#` 上拉＋測試點（見 §2.5）。**目前僅完成原理圖修正與韌體編譯，不等於 PCB Layout 完成、台架驗證通過、HIL Pass 或飛行資格。**
+> **交接結論（BLUF）**：4 塊 Rev2 板（`power_Rev2`、`Cam&Mos_Rev2`、`main_Rev2`、`Ground_Terminal_Rev2`）的 **4 項 P0 必改缺陷與所有可落地 P1 / P2 項目已於原理圖全數修正完成**，EasyEDA DRC 與 `.enet` 網表驗證皆為 **0 error / 0 fatalError / 0 short / 0 dangling / 0 single-pin named net**；`main_rev2_pins.h` 分壓常數已對齊實板為 `kBatteryDividerScale = 3.2667f`（含 `power:J_VBAT_SENSE` 串聯 `R26 = 1 kΩ`）。**2026-12-30 第二輪（`/grill-me` Category A 決議）已再補：`Cam&Mos` 雙獨立 Arming Key 斷開座 `J_ARM_M/B`、`main` `PWM_M` 下拉 `R84`、`power` `J_VBAT_SENSE` 與 `PG#/INT#` 上拉＋測試點（見 §2.5）。**2026-12-31 已同步 Power PCB 網表。PCB DRC 尚有 137 筆錯誤，暫緩送板。台架、HIL 與飛行資格仍待驗證。**
 
 ---
 
@@ -8,7 +8,7 @@
 
 | 項目 | 路徑／數值 | 備註 |
 | --- | --- | --- |
-| **已修正 EasyEDA 專案** | [rocket_main_smd_Rev2.eprj2](../../PCB/rocket_main_smd_Rev2.eprj2) | 僅修改 4 張原理圖，**未改動任何 PCB 走線** |
+| **已修正 EasyEDA 專案** | [rocket_main_smd_Rev2.eprj2](../../PCB/rocket_main_smd_Rev2.eprj2) | 4 張原理圖已修正。本次只更新 power PCB，布局與布線待完成 |
 | **修改前本機備份** | `PCB/rocket_main_smd_Rev2_backup_20261230.eprj2`（第一輪前）<br>`PCB/rocket_main_smd_Rev2_backup_pre_catA.eprj2`（第二輪前） | 第一輪前 SHA-256 `777f8ab4b91fd9d6923a61321fa9bf25c8790e48219b61b95d10b51ed27b6fc8`（僅留本機不進 Git；Git 歷史點：`2c583e3` → `1704fe1` → `f263abd`） |
 | **官方原廠 Datasheet** | [PCB/datasheet/](../../PCB/datasheet/)（**33 份 PDF**） | 含已歸檔 `E22-900M22S.pdf` v1.3 與 6 份新導入元件 PDF |
 | **IC 設計規則總典** | [IC_DESIGN_REFERENCE.md](IC_DESIGN_REFERENCE.md) | 原廠接線規則、公式、位址真值表與陷阱 |
@@ -28,16 +28,31 @@
 
 ## 2. PCB 更新與手動拉線操作指南
 
-請在 EasyEDA Pro 依序開啟 4 塊板的 PCB，執行 **「設計 → 從原理圖更新 PCB」**（Update PCB from Schematic），並依下列清單完成擺放與重拉：
+在 EasyEDA Pro 對其餘三板（§2.2–2.4）執行「從原理圖更新 PCB」。Power 已匯入本輪變更，請從 §2.1 的布局與布線工作接手。
 
 ### 2.1 `power_Rev2`
+
+**2026-12-31 同步紀錄｜暫緩送板**
+
+以航電 `af58a68` 為基準，在 EasyEDA Pro 4.1.148 對 `power` PCB 匯入原理圖變更，保留既有設計規則。其餘三板的設計版本未變動，未重新匯出 Gerber。
+
+| 檢查項目 | 同步結果 |
+| --- | --- |
+| 元件 | PCB 由 94 件增至 102 件，補入 `C42`、`C43`、`R26–R28`、`TP_PG`、`TP_INT`、`J_VBAT_SENSE`。原有 17 件料號差異已消除，其中 14 件更換封裝尺寸。 |
+| 網表 | 分別匯出原理圖與 PCB 的 `.enet`，按位號和腳號核對。雙方 338 筆腳位紀錄相符，排除空網名後共 60 網。封裝、料號與 Value 欄位一致。 |
+| PCB DRC | **64 筆間距錯誤、73 筆連接性錯誤**。其中貼片焊盤對導線有 37 筆間距錯誤，`GND` 有 21 筆連接性錯誤。§1.1 的零錯誤紀錄僅適用於原理圖。 |
+| 待核料 | 匯入時原理圖檢查提示 `R3`、`R26` 的屬性與供應商編號不符。兩份網表的 `R3` Value 均空白，需依料號與 BOM 核對。 |
+
+先擺放新增元件，檢查大封裝周圍的舊銅箔和過孔，再依下列清單重拉異動網路。重鋪銅後重跑 PCB DRC，重新匯出兩份網表逐腳比對。間距與連接性錯誤清零並複核前，不得將本版作為製造檔來源。
+
+飛控備援由 `U10.2` 的 `BAT_1S+` 供電，經 `U11.10/11` 輸入、`U11.4/5` 輸出至 `5V_BACKUP` 和 `U12.2`。回收備援的 2S 電池另見 §6。
 
 - **封裝變更（需確認周邊淨距與重拉銅箔）**：
   - `R7`：0603 → **`2512`**（`25121WF330JT4E` `33 Ω / 1 W`），`BQ25887` 平衡電阻散熱請留適當鋪銅。
   - `F1`：1206 → **`1812`**（`1812L260/16MR` `16 V / 2.6 A hold`）。
   - `L1` / `L2`：1008 → **`4.4×4.2 mm`**（`FXL0420-1R5-M` `1.5 µH / 5 A / Isat 6 A`），功率開關迴路盡量縮短加寬。
   - `C1, C2, C27–C30, C36–C39`：0603 → **`0805`**（`CL21A226MAQNNNE` `22 µF / 25 V X5R`）。
-- **同封裝換值（免重拉）**：`R3`（`750 Ω` 0402）、`R10`/`R24`（`4.7 kΩ` 0603）。
+- **同尺寸換值（仍需核對焊盤連接）**：`R3`（`750 Ω` 0402）、`R10`/`R24`（`4.7 kΩ` 0603）。
 - **新增元件**：`C42`、`C43`（0603 `100 nF`），**必須緊靠 `U11.1` / `U14.1 (VINA)` 與 `GND`** 擺放。
 - **異動網路（需重拉飛線）**：
   - `BQ_REGN`：由 `U5.11` / `C14.2` 拉至 `R9.2`（`TS` 分壓頂端）。
@@ -97,7 +112,7 @@
 | `power` | `R27`, `R28` | 新增 | `RC0402FR-0710KL` (`C60490`) | `PG#`/`INT#` 10 kΩ 上拉至 `3V3` |
 | `power` | `TP_PG`, `TP_INT` | 新增 | `Test-Point` (0.5 mm) | 測試點（已清除 `U5.1`/`U5.6` No-Connect 標記） |
 
-> **PCB 端須「從原理圖更新 PCB」**，並手動擺放／拉線上述新增元件。`J_ARM_M/B` 為高電流路徑（XT30，銅寬參考 `CN1/CN3`）。第二輪 DRC：4 張圖 0 error / 0 fatalError；`.enet` 斷言通過（`CN1.2=J_ARM_M.1`、`J_ARM_M.2=VIN+_M`、`CN3.2=J_ARM_B.1`、`J_ARM_B.2=VIN+_B`、`PWM_M={U1.15,CN2.3,R84.2}`、`BQ_PG_N={U5.1,R27.1,TP_PG.1}`、`BQ_INT_N={U5.6,R28.1,TP_INT.1}`）。
+> Power 已匯入上述元件，待手動擺放與拉線。Cam&Mos 及 main 仍須從原理圖更新 PCB。`J_ARM_M/B` 為高電流路徑（XT30，銅寬參考 `CN1/CN3`）。第二輪 DRC：4 張圖 0 error / 0 fatalError；`.enet` 斷言通過（`CN1.2=J_ARM_M.1`、`J_ARM_M.2=VIN+_M`、`CN3.2=J_ARM_B.1`、`J_ARM_B.2=VIN+_B`、`PWM_M={U1.15,CN2.3,R84.2}`、`BQ_PG_N={U5.1,R27.1,TP_PG.1}`、`BQ_INT_N={U5.6,R28.1,TP_INT.1}`）。
 > **外觀／目視備註**：`Cam&Mos` 的 `J_ARM_M/B` 周圍標籤略擠、`power` 的 `R28` 位於 `M_Power` 框外（皆為純外觀問題，電氣連線已由網表確認）；`main:R84` 放大截圖未拍到正確區域，僅靠 `.enet` 網表驗證，建議開圖時順手目視確認。
 
 ---
