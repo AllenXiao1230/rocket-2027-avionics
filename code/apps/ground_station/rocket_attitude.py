@@ -60,6 +60,8 @@ class RocketAttitudeView(QWidget):
 
     @staticmethod
     def _is_finite(v: float | None) -> bool:
+        if v is None:
+            return False
         try:
             return math.isfinite(v)
         except (TypeError, ValueError):

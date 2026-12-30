@@ -22,6 +22,7 @@ if str(_SHARED_PROTOCOL) not in sys.path:
     sys.path.insert(0, str(_SHARED_PROTOCOL))
 
 from rocket_protocol import *  # noqa: E402,F401,F403
+from rocket_protocol import build_v2_frame  # noqa: E402
 from rocket_protocol.generated import (  # noqa: E402
     INVALID_I16,
     V2_FRAME_LENGTH,

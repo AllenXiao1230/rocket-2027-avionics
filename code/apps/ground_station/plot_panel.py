@@ -61,17 +61,20 @@ class PlotPanel(QWidget):
         """Append Main (and optional Backup peer) altitude sample."""
 
         now = time.time()
-        if self._t_start is None and (altitude is not None or backup_altitude is not None):
+        if altitude is None and backup_altitude is None:
+            return
+        if self._t_start is None:
             self._t_start = now
+        t_start = self._t_start
         if altitude is not None:
             self._times.append(now)
             self._alts.append(altitude)
-            self._last_elapsed = max(self._last_elapsed, now - self._t_start)
+            self._last_elapsed = max(self._last_elapsed, now - t_start)
             self._dirty = True
         if backup_altitude is not None:
             self._bkp_times.append(now)
             self._bkp_alts.append(backup_altitude)
-            self._last_elapsed = max(self._last_elapsed, now - self._t_start)
+            self._last_elapsed = max(self._last_elapsed, now - t_start)
             self._dirty = True
 
     def reset(self):
