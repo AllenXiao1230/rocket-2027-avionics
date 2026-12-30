@@ -29,6 +29,7 @@ TEMPLATE = SITE_DIR / "template.html"
 DIST_HTML = SITE_DIR / "dist" / "index.html"
 OVERVIEW_HTML = ROOT / "docs" / "rocket_2027_overview.html"
 ISSUES_JSON = SITE_DIR / "issues_snapshot.json"
+PARENT_JSON = SITE_DIR / "parent_snapshot.json"
 
 
 def git_info() -> dict:
@@ -170,6 +171,15 @@ def load_issues() -> list[dict]:
         return []
 
 
+def load_parent() -> dict:
+    if not PARENT_JSON.exists():
+        return {"meta": {}, "roadmap": [], "conflicts": [], "files": []}
+    try:
+        return json.loads(PARENT_JSON.read_text(encoding="utf-8"))
+    except Exception:
+        return {"meta": {}, "roadmap": [], "conflicts": [], "files": []}
+
+
 def collect_docs() -> list[dict]:
     groups = [
         ("競賽文件 (Document/)", "Document", "*.md", False),
@@ -210,6 +220,7 @@ def main() -> int:
         "schemas": parse_schemas(),
         "firmware": parse_firmware_modules(),
         "issues": load_issues(),
+        "parent": load_parent(),
     }
 
     tpl = TEMPLATE.read_text(encoding="utf-8")

@@ -280,6 +280,8 @@
     <button class="tab-btn" role="tab" aria-selected="false" data-tab="adrs">8. ADR 決策庫</button>
     <button class="tab-btn" role="tab" aria-selected="false" data-tab="glossary">9. 詞彙表</button>
     <button class="tab-btn" role="tab" aria-selected="false" data-tab="library">10. 文件與製造庫</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="parent">11. 全箭系統（父 repo）</button>
+    <button class="tab-btn" role="tab" aria-selected="false" data-tab="recovery">12. 回收組</button>
   </nav>
 </header>
 
@@ -862,6 +864,145 @@
       </div>
     </div>
   </section>
+
+  <!-- TAB 11: PARENT REPO (rocafarocket) -->
+  <section class="tab-panel" id="tab-parent">
+    <div class="grid g-4" style="margin-bottom:16px">
+      <div class="card kpi"><div class="label">現行構型（12-29 拍板）</div><div class="val" style="color:var(--cyan)">V12</div><div class="sub">含保麗龍芯 Ø120×700 mm + 139 g 下隔板</div></div>
+      <div class="card kpi"><div class="label">起飛重 / 乾重（分析值）</div><div class="val">~28.4 kg</div><div class="sub">V11: 27.827 kg / 乾 12.527 kg（上限 13.20）</div></div>
+      <div class="card kpi"><div class="label">最高點 / 離軌速度（V12）</div><div class="val" style="color:var(--emerald)">3,124.4 m</div><div class="sub">V11: 3,170.0 m · V12 離軌 16.72 m/s</div></div>
+      <div class="card kpi"><div class="label">離軌靜穩定度（V12）</div><div class="val" style="color:var(--amber)">2.557 cal</div><div class="sub">離軌後最低 2.521 cal（規範 &gt; 2.0）</div></div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <h2>箭體分段架構（由前往後 · 2026-12-29 會議定案）</h2>
+      <div class="svg-stage">
+        <svg viewBox="0 0 920 150" width="920" height="150">
+          <!-- Nosecone -->
+          <polygon points="30,75 145,42 145,108" fill="#172544" stroke="#38bdf8" stroke-width="2"/>
+          <text x="108" y="79" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="700">鼻錐+配重</text>
+          <!-- Avionics -->
+          <rect x="145" y="42" width="140" height="66" fill="#102542" stroke="#38bdf8" stroke-width="2"/>
+          <text x="215" y="71" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">航電段</text>
+          <text x="215" y="88" text-anchor="middle" fill="#94a3b8" font-size="10">雙飛控 / GNSS / POF</text>
+          <!-- Release mechanism -->
+          <rect x="285" y="42" width="120" height="66" fill="#1a1d35" stroke="#a78bfa" stroke-width="2"/>
+          <text x="345" y="71" text-anchor="middle" fill="#ede9fe" font-size="12" font-weight="700">釋放機構</text>
+          <text x="345" y="88" text-anchor="middle" fill="#c4b5fd" font-size="10">CO2 + 139g 下隔板</text>
+          <!-- Separation plane -->
+          <line x1="405" y1="20" x2="405" y2="132" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="6 4"/>
+          <text x="405" y="15" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700">分離面</text>
+          <!-- Chute bay -->
+          <rect x="405" y="42" width="150" height="66" fill="#10272a" stroke="#10b981" stroke-width="2"/>
+          <text x="480" y="71" text-anchor="middle" fill="#a7f3d0" font-size="12" font-weight="700">傘艙</text>
+          <text x="480" y="88" text-anchor="middle" fill="#6ee7b7" font-size="10">減速傘 Ø1.10 / 主傘 Ø2.32</text>
+          <!-- Foam cavity -->
+          <rect x="555" y="42" width="145" height="66" fill="#1e2230" stroke="#f59e0b" stroke-width="2"/>
+          <text x="627" y="71" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">空腔段</text>
+          <text x="627" y="88" text-anchor="middle" fill="#fcd34d" font-size="10">保麗龍芯 Ø120×700</text>
+          <!-- Motor + fins -->
+          <rect x="700" y="42" width="155" height="66" fill="#231420" stroke="#f43f5e" stroke-width="2"/>
+          <polygon points="755,42 845,42 865,16 815,16" fill="#172544" stroke="#64748b"/>
+          <polygon points="755,108 845,108 865,134 815,134" fill="#172544" stroke="#64748b"/>
+          <text x="777" y="71" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">Pioneer-10K</text>
+          <text x="777" y="88" text-anchor="middle" fill="#fda4af" font-size="10">26L T300 尾翼 · 80.5°C</text>
+          <text x="460" y="143" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="var(--mono)">外徑 154 mm · 內徑 150 mm · 84°±1° 東向發射</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="grid g-2" style="margin-bottom:16px">
+      <div class="card">
+        <h2>V11 → V12 與結構關鍵數據（<code>SPEC.md</code>）</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>項目</th><th>V11（分析值）</th><th>V12（12-29 拍板）</th></tr></thead>
+            <tbody>
+              <tr><td>起飛總重 / 乾重</td><td>27.827 kg / 12.527 kg</td><td>~28.4 kg（&lt;28.5）/ ~13.10 kg</td></tr>
+              <tr><td>起飛重心（上限 1,875 mm）</td><td>1,854.5 mm</td><td>1,798.4 mm（配重加至 ~1.54 kg）</td></tr>
+              <tr><td>離軌穩定度 / 最低</td><td>2.185 / 2.148 cal</td><td>2.557 / 2.521 cal（最大 4.614）</td></tr>
+              <tr><td>最高點 / 離軌速度</td><td>3,170.0 m / 16.88 m/s</td><td>3,124.4 m / 16.72 m/s</td></tr>
+              <tr><td>尾翼模態（12-30 ACP）</td><td colspan="2">一彎 <strong>275.7 Hz</strong> · 一扭 <strong>825.3 Hz</strong> · 二彎 <strong>1,323.5 Hz</strong>（顫振暫用 1,040 m/s, SF 3.26）</td></tr>
+              <tr><td>發動機外壁溫度</td><td colspan="2">平均最高 <strong>80.5 °C</strong>（+2σ 約 <strong>127.6 °C</strong>，附件 16 V2）</td></tr>
+              <tr><td>2026-12-29 關鍵決議</td><td colspan="2">POF 板只噴防水膠不裝盒 · 酬載插電即待機不裝開關 · Backup 不裝無線電 · 阻力傘門檻 <strong>2,500 m</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>跨組工程衝突摘要（<code>CONFLICTS.md</code>，已去敏）</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th style="width:64px">ID</th><th>主題</th><th>說明</th></tr></thead>
+            <tbody id="parentConflictsBody"></tbody>
+          </table>
+        </div>
+        <h3 style="margin-top:14px">全隊路線圖（<code>ROADMAP.md</code>）</h3>
+        <div id="parentRoadmap"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>父 repo 與回收組工程文件索引（已排除公關／財務／個資）<span class="pill p-info" id="parentFileCount">—</span></h2>
+      <div class="filter-bar">
+        <button class="subbtn active" data-pgroup="all">全部</button>
+        <button class="subbtn" data-pgroup="系統工程組">系統工程組</button>
+        <button class="subbtn" data-pgroup="結構組">結構組</button>
+        <button class="subbtn" data-pgroup="回收組">回收組</button>
+        <button class="subbtn" data-pgroup="ROCAFA-Recycle">ROCAFA-Recycle</button>
+      </div>
+      <div class="table-wrap" style="max-height:420px;overflow-y:auto">
+        <table>
+          <thead><tr><th style="width:155px">來源</th><th>標題</th><th>路徑</th><th style="width:88px">大小</th></tr></thead>
+          <tbody id="parentFilesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 12: RECOVERY (ROCAFA-Recycle) -->
+  <section class="tab-panel" id="tab-recovery">
+    <div class="grid g-4" style="margin-bottom:16px">
+      <div class="card kpi"><div class="label">阻力傘（Drogue）</div><div class="val" style="color:var(--emerald)">Ø1.10 m</div><div class="sub">40D · 頂點後 ~1.0 s · 門檻 ≥ 2,500 m</div></div>
+      <div class="card kpi"><div class="label">主傘（Main）</div><div class="val" style="color:var(--cyan)">Ø2.32 m</div><div class="sub">70D Ripstop · 300 m AGL · 熔斷板 Rev 0.6b</div></div>
+      <div class="card kpi"><div class="label">開傘衝擊 / 掛點</div><div class="val" style="color:var(--amber)">1.84 kN</div><div class="sub">掛點設計 4.50 kN · 著水 8.5–10.9 m/s</div></div>
+      <div class="card kpi"><div class="label">剪力銷範圍</div><div class="val">1.05–2.95</div><div class="sub">kN（V11 算 1.06 kN）· 備料 8 支</div></div>
+    </div>
+
+    <div class="grid g-2">
+      <div class="card">
+        <h2>回收機構與熔斷板規格</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>子系統</th><th>現行規格／決議</th></tr></thead>
+            <tbody>
+              <tr><td><strong>CO₂ 釋放機構</strong></td><td>雙冗餘獨立電源；<strong>40T:40T 金屬齒輪</strong>（或 PA12 自印）；<code>DS3218MG 270°</code> 伺服（每段 180° / 0.48 s，扭矩餘裕 ~3.9×）</td></tr>
+              <tr><td><strong>下隔板</strong></td><td>對稱 6061 參數化新板 <strong>139 g</strong>（取消 U 型螺栓，改 <strong>25 mm 管狀尼龍帶</strong>雙槽繞過）</td></tr>
+              <tr><td><strong>主傘獨立熔斷板</strong></td><td><strong>Rev 0.6b</strong>（Issue #27 已加兩板互傳高度）；熔斷線 <code>0.3 mm / 2.5–3.7 A</code>；獨立電池與插銷開關</td></tr>
+              <tr><td><strong>飛控／回收介面</strong></td><td>飛控 CO₂ 伺服 Main、Backup 各接一顆（僅在合法 <code>kBackupTakeover</code> 接管，不無條件雙發）；主傘由熔斷板獨立觸發</td></tr>
+              <tr><td><strong>測試策略（12-29）</strong></td><td>剪力銷不單獨測，CO₂ 機構組裝後整套實放（VP-04 併入 VP-05）；傘包尺寸 2027-01-15 前提供富美盛</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><code>ROCAFA-Recycle</code> 模擬器與 3D 模型工具</h2>
+        <ul style="font-size:13.5px;color:#cbd5e1;padding-left:18px;margin:8px 0">
+          <li><strong>Python 模擬器</strong>（<code>output/parachute-python/app.py</code>）：純標準函式庫免安裝套件，含裁片與 3D 介面、1D／6DOF 模擬、V&amp;V 基準結果與 CFD/FSI 準備包。</li>
+          <li><strong>3D 幾何模型</strong>（<code>output/parachute-3d/</code>）：<code>parachute-main.obj</code>、<code>parachute-drogue.obj</code>、<code>parachute-compare.obj</code> 與 <code>build-models.cjs</code>。</li>
+          <li><strong>規格成品</strong>（<code>output/documents/</code>）：<code>圓形雙傘回收系統規格表.docx</code>。</li>
+          <li><strong>驗證聲明</strong>：動態模型尚未以本火箭實測資料標定，模擬結果不代表已完成實體驗證、CFD/FSI 求解或競賽驗收。</li>
+        </ul>
+        <h3>開放待確認項目</h3>
+        <ul style="font-size:13px;color:#fde68a;padding-left:18px;margin:6px 0">
+          <li>前段扁帶固定點尚未於回收組與結構組間最終定案。</li>
+          <li>高空東風（45°/90°/135°）落點位於安全回收區外，出現頻率待統計。</li>
+          <li>熔斷板 Rev 0.6b 與航電之干擾測試與傘艙走線（Issue #27）待回覆。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="site-footer">
@@ -1358,9 +1499,34 @@ function renderLibrary() {
 }
 
 document.getElementById('globalSearch').addEventListener('input', () => {
-  renderAdrs(); renderGlossary(); renderIssues(); renderLibrary();
+  renderAdrs(); renderGlossary(); renderIssues(); renderLibrary(); renderParent();
 });
 renderAdrs(); renderGlossary(); renderIssues(); renderLibrary();
+
+// === Parent Repo (rocafarocket) & Recovery (ROCAFA-Recycle) ===
+let curPGroup = 'all';
+function renderParent() {
+  const P = D.parent || { roadmap: [], conflicts: [], files: [] };
+  document.getElementById('parentConflictsBody').innerHTML = (P.conflicts || []).map(c =>
+    `<tr><td><code>${esc(c.id)}</code></td><td><strong>${esc(c.topic)}</strong></td><td>${esc(c.desc)} <span class="pill p-warn">${esc(c.status)}</span></td></tr>`
+  ).join('');
+  document.getElementById('parentRoadmap').innerHTML = (P.roadmap || []).map(r =>
+    `<details class="adr-item"><summary><span class="num-chip" style="min-width:105px">${esc(r.phase)}</span><span style="flex:1;color:var(--muted);font-weight:500">${esc(r.date)}</span></summary><div class="adr-body">${r.items.map(i => '• ' + esc(i)).join('\n')}</div></details>`
+  ).join('');
+  const q = document.getElementById('globalSearch').value.trim().toLowerCase();
+  const rows = (P.files || []).filter(f => (curPGroup === 'all' || f.group === curPGroup) && (!q || (f.group + ' ' + f.title + ' ' + f.path).toLowerCase().includes(q)));
+  document.getElementById('parentFileCount').textContent = `${rows.length} / ${(P.files || []).length} 份`;
+  document.getElementById('parentFilesBody').innerHTML = rows.length
+    ? rows.map(f => `<tr><td><span class="pill p-info">${esc(f.group)}</span></td><td><strong>${esc(f.title)}</strong></td><td><code>${esc(f.path)}</code></td><td>${esc(f.size_kb)} KB</td></tr>`).join('')
+    : '<tr><td colspan="4" class="empty-state">找不到符合條件的文件。</td></tr>';
+}
+document.querySelectorAll('[data-pgroup]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-pgroup]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); curPGroup = b.dataset.pgroup; renderParent();
+  });
+});
+renderParent();
 </script>
 </body>
 </html>
