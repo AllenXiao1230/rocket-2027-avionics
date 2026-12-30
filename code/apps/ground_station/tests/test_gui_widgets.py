@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -180,6 +181,42 @@ class GuiWidgetsTests(unittest.TestCase):
                 self.assertEqual(rows[-1]["v3_flight_state_raw"], "7")
         finally:
             win.close()
+
+    def test_direct_script_file_launch_survives_macos_open_file_event(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            script = Path(tmp) / "launch_check.py"
+            script.write_text(
+                "\n".join(
+                    [
+                        "import sys",
+                        f"sys.path.insert(0, {str(_APP_ROOT)!r})",
+                        "from rocket_ground_station.ui.qt_bootstrap import ensure_qt_plugin_path",
+                        "ensure_qt_plugin_path()",
+                        "from PyQt5.QtCore import QTimer",
+                        "from PyQt5.QtWidgets import QApplication",
+                        "from gui_main import MainWindow",
+                        "app = QApplication(sys.argv)",
+                        "win = MainWindow()",
+                        "win.show()",
+                        "QTimer.singleShot(300, lambda: (win.close(), app.quit()))",
+                        "sys.exit(app.exec())",
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, str(script)],
+                capture_output=True,
+                text=True,
+                timeout=15,
+                check=False,
+            )
+            self.assertEqual(
+                proc.returncode,
+                0,
+                f"stdout={proc.stdout!r} stderr={proc.stderr!r}",
+            )
 
 
 if __name__ == "__main__":

@@ -253,3 +253,4 @@ git diff --check
 - **檢核強化**：`check_schema.py` 新增 C++ v3 黃金陣列比對；`run_all_checks.py --cppcheck` 納入 `protocol/cpp/TelemetryProtocol/src`。
 - **同步文件**：更新本檔安全/架構/協定章節與 `code/README.md`、`main_flight_computer`、`backup_flight_computer`、`ground_receiver`、`camera`、`payload` README。
 - **安全聲明**：上述所有修復之編譯與測試結果不等於 HIL Pass 或飛行資格。
+- **macOS 直接啟動 `main.py` 閃退修復**：`apps/ground_station/rocket_ground_station/ui/qt_bootstrap.py` 新增 `disable_macos_open_file_args()`（於 `ensure_qt_plugin_path()` 開頭、任何 early return 前執行），透過 `ctypes` 呼叫 `NSUserDefaults.registerDefaults:` 在記憶體內設定 `NSTreatUnknownArgumentsAsOpen = NO`，消除 macOS AppKit 將 `argv[1]`（`main.py`）當作開檔事件而於 `libqcocoa.dylib` 觸發 `std::bad_alloc`（exit `134`）的問題；並於 `tests/test_gui_widgets.py` 新增子程序 `.py` 檔案啟動回歸測試。

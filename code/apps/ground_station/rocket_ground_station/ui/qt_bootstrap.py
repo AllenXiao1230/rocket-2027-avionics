@@ -17,6 +17,8 @@ identically, and exports `QT_PLUGIN_PATH` / `QT_QPA_PLATFORM_PLUGIN_PATH`.
 
 from __future__ import annotations
 
+import ctypes
+import ctypes.util
 import hashlib
 import importlib.util
 import os
@@ -62,6 +64,86 @@ def _locate_pyqt5_qt5_dir() -> Path | None:
     return Path(spec.origin).resolve().parent / "Qt5"
 
 
+def disable_macos_open_file_args() -> bool:
+    """Prevent macOS AppKit from treating Python script paths as Open File events.
+
+    On macOS, running ``python main.py`` passes ``argv[1] = "main.py"`` to
+    AppKit. Inside ``QApplication.exec()``, ``-[NSApplication finishLaunching]``
+    dispatches non-flag file arguments to ``_doOpenFile:ok:tryTemp:``, which
+    aborts with ``std::bad_alloc`` inside PyQt5's ``libqcocoa.dylib``.
+    Registering ``NSTreatUnknownArgumentsAsOpen = NO`` in-memory via
+    ``registerDefaults:`` disables that path without modifying user plists.
+    """
+
+    if sys.platform != "darwin":
+        return False
+
+    try:
+        objc_path = ctypes.util.find_library("objc") or "/usr/lib/libobjc.dylib"
+        foundation_path = (
+            ctypes.util.find_library("Foundation")
+            or "/System/Library/Frameworks/Foundation.framework/Foundation"
+        )
+        objc = ctypes.cdll.LoadLibrary(objc_path)
+        ctypes.cdll.LoadLibrary(foundation_path)
+
+        objc.objc_getClass.restype = ctypes.c_void_p
+        objc.objc_getClass.argtypes = [ctypes.c_char_p]
+        objc.sel_registerName.restype = ctypes.c_void_p
+        objc.sel_registerName.argtypes = [ctypes.c_char_p]
+
+        msg_void = ctypes.CFUNCTYPE(
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p
+        )(("objc_msgSend", objc))
+        msg_str = ctypes.CFUNCTYPE(
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_char_p
+        )(("objc_msgSend", objc))
+        msg_bool = ctypes.CFUNCTYPE(
+            ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_bool
+        )(("objc_msgSend", objc))
+        msg_dict = ctypes.CFUNCTYPE(
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+            ctypes.c_void_p,
+        )(("objc_msgSend", objc))
+        msg_reg = ctypes.CFUNCTYPE(
+            None, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p
+        )(("objc_msgSend", objc))
+
+        defaults_cls = objc.objc_getClass(b"NSUserDefaults")
+        string_cls = objc.objc_getClass(b"NSString")
+        number_cls = objc.objc_getClass(b"NSNumber")
+        dict_cls = objc.objc_getClass(b"NSDictionary")
+        if not (defaults_cls and string_cls and number_cls and dict_cls):
+            return False
+
+        defaults = msg_void(
+            defaults_cls, objc.sel_registerName(b"standardUserDefaults")
+        )
+        key = msg_str(
+            string_cls,
+            objc.sel_registerName(b"stringWithUTF8String:"),
+            b"NSTreatUnknownArgumentsAsOpen",
+        )
+        val_no = msg_bool(
+            number_cls, objc.sel_registerName(b"numberWithBool:"), False
+        )
+        reg_dict = msg_dict(
+            dict_cls,
+            objc.sel_registerName(b"dictionaryWithObject:forKey:"),
+            val_no,
+            key,
+        )
+        if not (defaults and key and val_no and reg_dict):
+            return False
+        msg_reg(defaults, objc.sel_registerName(b"registerDefaults:"), reg_dict)
+        return True
+    except (OSError, AttributeError, ValueError):
+        return False
+
+
 def ensure_qt_plugin_path(
     *,
     force: bool = False,
@@ -73,6 +155,9 @@ def ensure_qt_plugin_path(
     Must only use the standard library and MUST NOT import `PyQt5`.
     Returns the staged plugins path when staging is used/configured, else None.
     """
+
+    if sys.platform == "darwin":
+        disable_macos_open_file_args()
 
     if sys.platform != "darwin" and not force:
         return None
