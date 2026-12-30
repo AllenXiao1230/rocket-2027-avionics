@@ -33,7 +33,7 @@ constexpr int kPinI2cExtScl = 14;
 constexpr int kPinI2cExtSda = 13;
 constexpr uint32_t kI2cExtClockHz = 100000;
 constexpr uint8_t kAddrMcp23017 = 0x20;
-constexpr uint8_t kAddrBq25887 = 0x6A;  // Optional; probe at boot without fault.
+constexpr uint8_t kAddrBq25887 = 0x6A;  // Optional; probe at boot without fault (NOTE: TI SLUSD89B p.27=0x6A vs p.29/31=0x6B; verify via bench I2C scan).
 
 // MCP23017 Port A bit assignments.
 constexpr uint8_t kMcpGpaCam2 = 0;      // OUTPUT: Backup camera sync pulse
@@ -88,7 +88,7 @@ constexpr int kPinPwmMain = 3;        // 50 Hz servo PWM for CO2 #1.
 
 // Auxiliary peripherals.
 constexpr int kPinBatteryAdc = 1;     // ADC_IN voltage divider.
-constexpr float kBatteryDividerScale = 3.0f;  // 200k / 100k default divider.
+constexpr float kBatteryDividerScale = 3.2f;  // main_Rev2 R13=33k / R18=15k => (33+15)/15 = 3.20x.
 constexpr int kPinBuzzer = 17;        // Electromagnetic buzzer (2.7 kHz).
 constexpr int kPinWaterSense = 15;    // Pulsed water detection input.
 constexpr int kPinWaterPower = 16;    // Pulsed water detection drive.

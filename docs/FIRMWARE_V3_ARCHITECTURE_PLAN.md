@@ -200,7 +200,7 @@ flowchart TD
 | `I2C_A` (Main) | `U7` (`BMP580`) | `p5 (SDO) = GND` | `0x46` | `0x46` | ✅ 正常 |
 | `I2C_A` (Main) | `U9` (`LIS3MDLTR`) | `p9 (SA1) = GND` | `0x1C` | `0x1C` | ✅ 正常（`WHO_AM_I = 0x3D`） |
 | `I2C_EXT` (Main) | `U23` (`MCP23017-E/SS`) | `A0 = A1 = A2 = GND` | `0x20` | `0x20` | ✅ 正常 |
-| `I2C_EXT` (Main) | `BQ25887` (`power_Rev2`) | 固定硬體位址（`J_BQI2C` 選配） | `0x6A` | `0x6A` | ✅ 正常（開機自動探測） |
+| `I2C_EXT` (Main) | `BQ25887` (`power_Rev2`) | 固定硬體位址（`J_BQI2C` 選配；`main_Rev2` 尚無對接座） | `0x6A`（待測） | `0x6A` / `0x6B` | ⚠ TI `SLUSD89B` p.27 `0x6A` vs p.29/31 `0x6B` 衝突，待實板 I²C Scan 確認（見 [REV2_HARDWARE_HANDOFF.md](hardware/REV2_HARDWARE_HANDOFF.md)） |
 | `I2C_B` (Backup) | `U18` (`ICM-42688-P`) | `p1 (AP_AD0) = GND` | `0x68` | `0x68` | ✅ 無衝突（`I2C_B` 無 DS3231） |
 | `I2C_B` (Backup) | `U22` (`BMP580`) | `p5 (SDO) = GND` | `0x46` | `0x46` | ✅ 正常 |
 
@@ -407,7 +407,7 @@ stateDiagram-v2
 | `LIS3MDLTR` (`U9`, Main) | `I2C_A 0x1C` | `WHO_AM_I=0x3D`、`±4 gauss`、80 Hz UHP、`ZYXDA` 讀取新值、BDU；裝機後 3D ellipsoid 硬/軟鐵校準 | `MAG_OVERRUN` / `INVALID_CAL` |
 | `MAX-M10S` (`U4`) | `UART1`（115200/230400） | **`UBX-NAV-PVT` 二進位 10 Hz** + `CFG-NAVSPG-DYNMODEL = 8`（Airborne `<4g`）；Main `SAFE` 寫入驗證，Backup 唯讀解析 | `GNSS_NO_FIX` / `CFG_MISMATCH` |
 | `MCP23017` (`U23`, Main) | `I2C_EXT 0x20` | `CAM_1/2` 同步脈衝、`GPS_RST`（僅 `SAFE`）、`ICM_INT1`/`GPS_INT` | `FAULT_IOEXP` |
-| `BQ25887` (`power_Rev2`) | `I2C_EXT 0x6A`（選配） | 開機探測 ACK；存在則每 100 ms 讀 VBAT/充電狀態/NTC，**不存在僅清 `bq_present` 位元，不報錯** | `bq_status` bit 0 |
+| `BQ25887` (`power_Rev2`) | `I2C_EXT 0x6A`（選配，待 Scan `0x6B`） | 開機探測 ACK；存在則每 100 ms 讀 VBAT/充電狀態/NTC，**不存在僅清 `bq_present` 位元，不報錯** | `bq_status` bit 0 |
 
 > `U5` 原理圖已於 2026-12-29 修正 `AP_AD0 → SEN_3V3`（`0x69`）並同步 PCB 網路，待手動補拉 `U5.1` 的 `SEN_3V3` 走線（見 §3.3 與 §10）。
 

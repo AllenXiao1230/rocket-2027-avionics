@@ -1,0 +1,160 @@
+# Rocket 2027 Rev2 航電硬體交接文件（`rocket_main_smd_Rev2`）
+
+> **交接結論（BLUF）**：4 塊 Rev2 板（`power_Rev2`、`Cam&Mos_Rev2`、`main_Rev2`、`Ground_Terminal_Rev2`）的 **4 項 P0 必改缺陷與所有可落地 P1 / P2 項目已於原理圖全數修正完成**，EasyEDA DRC 與 `.enet` 網表驗證皆為 **0 error / 0 fatalError / 0 short / 0 dangling / 0 single-pin named net**；`main_rev2_pins.h` 分壓常數已對齊實板為 `kBatteryDividerScale = 3.2f`。**目前僅完成原理圖修正與韌體編譯，不等於 PCB Layout 完成、台架驗證通過、HIL Pass 或飛行資格。**
+
+---
+
+## 1. 交接範圍與專案基線
+
+| 項目 | 路徑／數值 | 備註 |
+| --- | --- | --- |
+| **已修正 EasyEDA 專案** | [rocket_main_smd_Rev2.eprj2](../../PCB/rocket_main_smd_Rev2.eprj2) | 僅修改 4 張原理圖，**未改動任何 PCB 走線** |
+| **修改前本機備份** | `PCB/rocket_main_smd_Rev2_backup_20261230.eprj2` | SHA-256 `777f8ab4b91fd9d6923a61321fa9bf25c8790e48219b61b95d10b51ed27b6fc8`（僅留本機不進 Git；Git 歷史點為 `2c583e3`） |
+| **官方原廠 Datasheet** | [PCB/datasheet/](../../PCB/datasheet/)（**33 份 PDF**） | 含已歸檔 `E22-900M22S.pdf` v1.3 與 6 份新導入元件 PDF |
+| **IC 設計規則總典** | [IC_DESIGN_REFERENCE.md](IC_DESIGN_REFERENCE.md) | 原廠接線規則、公式、位址真值表與陷阱 |
+| **完整審查紀錄** | [REV2_SCHEMATIC_REVIEW.md](REV2_SCHEMATIC_REVIEW.md) | 分板 P0–P3、Power Tree、I²C 表與修正狀態 |
+| **韌體分壓常數對齊** | [main_rev2_pins.h](../../code/firmware/main_flight_computer/src/board/main_rev2_pins.h) | `kBatteryDividerScale` 已由 `3.0f` 改為 **`3.2f`**（`R13=33 kΩ / R18=15 kΩ`） |
+
+### 1.1 四塊板原理圖修正後狀態
+
+| 板別 | 元件數 | 網路數 | EasyEDA DRC 結果 | 單腳懸空命名網路 |
+| --- | ---: | ---: | --- | ---: |
+| `power_Rev2` | 96 | 77 | 0 error / 0 short / 1 warn (`ATTRMATCHCODE`) | 0 |
+| `Cam&Mos_Rev2` | 34 | 24 | 0 error / 0 short / 192 warn（190 個既有 `OBJECTOUTSIDESHEET`） | 0 |
+| `main_Rev2` | 210 | 139 | 0 error / 0 short / 4 warn | 0 |
+| `Ground_Terminal_Rev2` | 10 | 12 | 0 error / 0 short / 2 warn | 0 |
+
+---
+
+## 2. PCB 更新與手動拉線操作指南
+
+請在 EasyEDA Pro 依序開啟 4 塊板的 PCB，執行 **「設計 → 從原理圖更新 PCB」**（Update PCB from Schematic），並依下列清單完成擺放與重拉：
+
+### 2.1 `power_Rev2`
+
+- **封裝變更（需確認周邊淨距與重拉銅箔）**：
+  - `R7`：0603 → **`2512`**（`25121WF330JT4E` `33 Ω / 1 W`），`BQ25887` 平衡電阻散熱請留適當鋪銅。
+  - `F1`：1206 → **`1812`**（`1812L260/16MR` `16 V / 2.6 A hold`）。
+  - `L1` / `L2`：1008 → **`4.4×4.2 mm`**（`FXL0420-1R5-M` `1.5 µH / 5 A / Isat 6 A`），功率開關迴路盡量縮短加寬。
+  - `C1, C2, C27–C30, C36–C39`：0603 → **`0805`**（`CL21A226MAQNNNE` `22 µF / 25 V X5R`）。
+- **同封裝換值（免重拉）**：`R3`（`750 Ω` 0402）、`R10`/`R24`（`4.7 kΩ` 0603）。
+- **新增元件**：`C42`、`C43`（0603 `100 nF`），**必須緊靠 `U11.1` / `U14.1 (VINA)` 與 `GND`** 擺放。
+- **異動網路（需重拉飛線）**：
+  - `BQ_REGN`：由 `U5.11` / `C14.2` 拉至 `R9.2`（`TS` 分壓頂端）。
+  - `U5.24 (PSEL)`：脫離 `USB_5V`，改接 `GND`。
+  - `U11.1` / `U14.1 (VINA)`：已斷開 `BAT_1S+` / `BAT_1S+_CAM`，僅接 `C42` / `C43` 至 `GND`（`EN` 與 `PS/SYNC` 仍保留接電池）。
+
+### 2.2 `Cam&Mos_Rev2`
+
+- **移除元件**：`Q2`、`Q4`。
+- **替換與新增元件**：
+  - `Q1`、`Q3`：改為 **`AOD4185`**（TO-252-3 P-MOSFET，`1=G, 2/Tab=D, 3=S`）。
+  - `Q5`、`Q6`：新增 **`L8050QLT1G`**（SOT-23 NPN 前級驅動）。
+  - `R7`、`R9`：新增 0603 `10 kΩ`（`G–S` 上拉至 `VIN+_M` / `VIN+_B`）。
+  - `R2`、`R5`：同封裝換 `1 kΩ`（0603）；`R1`/`R4`（`1.8 kΩ`）與 `LED1`/`LED2` 改掛 `VOUT+_M` / `VOUT+_B` 側。
+  - `D1`、`D2`：新增 **`B340A-13-F`**（SMA DO-214AC，**緊靠 `J3` / `J1` 連接器**，陰極 `K` 接 `VOUT+`、陽極 `A` 接 `GND`）。
+  - `R8`、`R10`：新增 0603 `330 Ω`（串聯 `PWM_M` / `PWM_B`）。
+  - `R11`、`R12`：新增 0603 `1 kΩ`（靠近 `CAM_1` / `CAM_2` 插座）。
+  - `D3`：新增 **`SMBJ5.0A R5G`**（SMB TVS，靠近 `U15` `5V_CAM` 輸入）。
+- **異動網路**：兩路切換全面改為 **High-Side**（`VIN+_M/B → Q1/Q3.S`、`Q1/Q3.D → VOUT+_M/B → J3/J1.1`、`J3/J1.2` 與 `CN1/CN3.1` 改永久直連 `GND`）；`PWM_M/B` 經 `R8/R10` 輸出至 `PWM_M/B_OUT → J3/J1.3`。
+- **外觀清理（非電氣）**：原理圖底部仍留有舊的 `D4184 N Channel Mosfet driver board` 參考圖，建議在 EasyEDA GUI 順手刪除以免隊友誤會。
+
+### 2.3 `main_Rev2`
+
+- **移位與換值**：
+  - `C5`（`100 µF` 固態鋁電容）：**由 `VCC_3V3` 改接 `VCC_5V`**（建議靠 `U3.3 VIN` 擺放）。
+  - `VCC_3V3` / `VCC_3V3_B` 縮容（符合 `SGM2212-3.3` `COUT ≤ 10 µF`）：`C1, C6, C34, C39` → `2.2 µF`（0603）；`C11, C26, C29, C47, C50` → `1 µF`（0603）；`C2, C22, C28, C32, C53` → `100 nF`（0603）。
+  - `R8`（GPS 主動天線 Bias-T 限流）：0402 → **`1206`**（`1206W4F100JT5E` `10 Ω / 0.25 W`）。
+- **移除並取代**：移除 `U12, U13, U27, U28`；`U11`、`U26` 改為 **`SOT-23-6L` `USBLC6-2SC6`**（**緊靠 `USB1`/`USB2` 連接器**，`D+`/`D-` 等長差分穿過 `1↔6`、`3↔4`，`2=GND`、`5=VBUS`）。
+- **新增元件**：
+  - `U29, U30, U31`（**`SN74LVC1G125DBVR`** SOT-23-5）＋ `C65–C67`（`100 nF`）＋ `R81–R83`（`100 kΩ`）：注意各自供電域不同（`U29`/`U31` 吃 `VCC_3V3_B`，`U30` 吃 `VCC_3V3`）。
+  - `C63`（`1 µF`）＋ `C64`（`100 nF`）：**緊靠 `U4.7/U4.8`**（`GPS_VDD_FILT` 節點）。
+  - `Q6`（`AO3400A` SOT-23）＋ `R78`（`1 MΩ` 0603）：緩衝 `LED2` 與 `GPS_PPS`。
+  - `R79`（`10 kΩ` 0603）：`DS3231_SQW` 上拉至 `VCC_3V3`。
+  - `R80`（`330 Ω` 0603）：`WAT_SEN.1` 串聯限流。
+- **異動網路**：
+  - `TX → U29 → TX_ISO_B → U15.21`
+  - `U15.22 → RX_B → U30 → RX → U1.6`
+  - `GPS_TX → U31 → GPS_TX_ISO → R75 → GPS_TX_B → U15.25`
+  - `U5.9`、`U18.9`（`ICM-42688-P` `INT2/FSYNC`）改接 `GND`；請同時確認先前的 **`U5.1 (AP_AD0) → SEN_3V3`** 飛線已完成鋪銅。
+  - `U2 (E22-900M22S)` 佈線鐵律：**模組正下方禁止走任何高速／電源線**，僅使用郵票孔 `Pin 21 (ANT)` 至 `RF2`，嚴禁與 IPEX 雙接。
+
+### 2.4 `Ground_Terminal_Rev2`
+
+- `R2` 同封裝（0603）換為 `10 kΩ`（`0603WAF1002T5E`），統一與 `R3` 一致，無需重拉銅箔。
+
+---
+
+## 3. BOM 變更差異總表
+
+| 板別 | 位號 | 操作 | MPN（LCSC 編號） | 封裝 |
+| --- | --- | --- | --- | --- |
+| `power` | `R7` | 替換 | `25121WF330JT4E` (`C53728`) | R2512 |
+| `power` | `R3` | 替換 | `0402WGF7500TCE` (`C25132`) | R0402 |
+| `power` | `R10, R24` | 替換 | `AR03FTDX4701A` (`C2924150`) | R0603 |
+| `power` | `F1` | 替換 | `1812L260/16MR` (`C207075`) | F1812 |
+| `power` | `L1, L2` | 替換 | `FXL0420-1R5-M` (`C167205`) | SMD 4.4×4.2 |
+| `power` | `C1,C2,C27–30,C36–39` | 替換 (×10) | `CL21A226MAQNNNE` (`C45783`) | C0805 |
+| `power` | `C42, C43` | 新增 (×2) | `FCC0603B104K500CT` (`C5137636`) | C0603 |
+| `Cam&Mos` | `Q2, Q4` | 移除 (×2) | 原 `AOD4184A` | TO-252 |
+| `Cam&Mos` | `Q1, Q3` | 替換 (×2) | `AOD4185` (`C400894`) | TO-252-3 |
+| `Cam&Mos` | `Q5, Q6` | 新增 (×2) | `L8050QLT1G` (`C49581`) | SOT-23-3 |
+| `Cam&Mos` | `R2, R5, R11, R12` | 替換/新增 (×4) | `0603WAF1001T5E` (`C21190`) | R0603 |
+| `Cam&Mos` | `R7, R9` | 新增 (×2) | `0603WAF1002T5E` (`C25804`) | R0603 |
+| `Cam&Mos` | `R8, R10` | 新增 (×2) | `0603WAF3300T5E` (`C23138`) | R0603 |
+| `Cam&Mos` | `D1, D2` | 新增 (×2) | `B340A-13-F` (`C85098`) | SMA (DO-214AC) |
+| `Cam&Mos` | `D3` | 新增 | `SMBJ5.0A R5G` (`C484018`) | SMB |
+| `main` | `C1,C6,C34,C39` | 替換 (×4) | `CGA0603X5R225K250JT` (`C6119859`) | C0603 |
+| `main` | `C11,C26,C29,C47,C50,C63` | 替換/新增 (×6) | `CGA0603X5R105K500JT` (`C6119852`) | C0603 |
+| `main` | `C2,C22,C28,C32,C53,C64–67` | 替換/新增 (×9) | `FCC0603B104K500CT` (`C5137636`) | C0603 |
+| `main` | `R8` | 替換 | `1206W4F100JT5E` (`C17903`) | R1206 |
+| `main` | `R78` | 新增 | `0603WAF1004T5E` (`C22935`) | R0603 |
+| `main` | `R79, R81–83` | 新增 (×4) | `0603WAF1002T5E` / `0603WAF1003T5E` | R0603 |
+| `main` | `R80` | 新增 | `0603WAF3300T5E` (`C23138`) | R0603 |
+| `main` | `Q6` | 新增 | `AO3400A` (`C5379092`) | SOT-23-3 |
+| `main` | `U29, U30, U31` | 新增 (×3) | `SN74LVC1G125DBVR` (`C23654`) | SOT-23-5 |
+| `main` | `U12, U13, U27, U28` | 移除 (×4) | 原 `LESD5D5.0CT1G` | SOD-523 |
+| `main` | `U11, U26` | 替換 (×2) | `USBLC6-2SC6` (`C7519`) | SOT-23-6L |
+| `Ground_Terminal` | `R2` | 替換 | `0603WAF1002T5E` (`C25804`) | R0603 |
+
+> **採購防呆提醒**：LoRa 模組務必鎖定 **22-pin `E22-900M22S`（`C411293`, `20×14 mm`）**，嚴禁誤購 20-pin 不相容之 `E22-900MM22S`；天線須選 **915 MHz**（`E22-900M22S v1.3` p.11 原廠表誤植為 433/490 MHz）。
+
+---
+
+## 4. 尚有問題與未閉合風險總表（Open Issues & Risks）
+
+### 4.1 架構／跨板未決項目
+
+| ID | 嚴重度 | 板別／領域 | 問題描述與後續決議方向 |
+| --- | --- | --- | --- |
+| `power↔main` | **P1** | `J_BQI2C` | `power_Rev2` 引出 `J_BQI2C`，但 **`main_Rev2` 無對應插槽**；且 TI `SLUSD89B` 內部位址衝突（p.27 `0x6A` vs p.29/31 **`0x6B`**）。須決定是否飛線/改版接至 `I2C_EXT`，並以實板 I²C Scan 確認 `kAddrBq25887`。 |
+| `M-P2-06` | **P2** | `main:CN5` / `IO3` | (a) `CN5` 為單一 XT30 Shorting Key 控雙飛控（需對照 TASA §4.6 與 ADR-0019 雙接點 Keyed Safe/Arm 要求補文件或改版）；(b) `IO3` 為 strapping 腳，須確認 eFuse `EFUSE_STRAP_JTAG_SEL=0`。 |
+| `ADR-0025` | **P1** | 系統架構 | 現行 `main_Rev2` 為單板雙 MCU，與 ADR-0025 分板與獨立硬體 Authority Latch（ADR-0010）仍有差異（詳見 [FIRMWARE_V3_ARCHITECTURE_PLAN.md](../FIRMWARE_V3_ARCHITECTURE_PLAN.md) §10）。 |
+| `P-P2-03` | **P2** | `power:U5` | `PG# (1)` / `INT# (6)` 未留測試點（下版建議預留 TP / 上拉）。 |
+| `M-P3-03` | **P3** | `main:U10` | 確認實裝鈕扣電池型號（如 `CR1220`/`CR2032`）內阻可承擔 `DS3231MZ` 每 10 s `575–650 µA (10 ms)` 脈衝。 |
+| `BOM/外部` | **P3** | 第三方模組 | `ESP32-CAM` 與 `ESP32-S3 SuperMini` 無原廠 PDF，須留存採購批次實板照片與 LDO 型號紀錄。 |
+
+### 4.2 上電台架必測項目（`TBD-MEASURE`）
+
+| ID | 嚴重度 | 板別 | 量測項目與判定基準 |
+| --- | --- | --- | --- |
+| `P-P1-04` | **P1** | `power` | `MCP73831`（`R10/R24=4.7 kΩ` → ~`213 mA`）**無 Power-Path Load Sharing**；實測充電電流與 SOT-23-5 溫升（`Tj < 125 °C`），並明定須離線充電（避免系統負載造成永不截止）。 |
+| `P-P2-02` | **P2** | `power` | `BAT_1S+` / `BAT_1S+_CAM` 於 `3.0 V` 低壓下實測最大脈衝負載，確認小於 `BQ29700` OCD 門檻（約 `~5.9 A`）並保留裕度。 |
+| `P-P3-01` | **P3** | `power` | `BQ25887` I²C Scan（確認 `0x6A` vs `0x6B`）、`TS` 節點電壓（目標 **`45%–68%` of `V_REGN`**）、`R7` 平衡動作時溫升。 |
+| `C-P1-02` | **P1** | `Cam&Mos` | 雙 `ESP32-CAM` 同時開機/錄影峰值電流與 `5V_CAM` 壓降（勿觸發 `TPS63020` `2 A` 限流）；實板確認 `ESP32-CAM` `GPIO13` 與 SD 卡配線無衝突；量測伺服動作時 `AOD4185` `V_GS`/`V_DS` 壓降。 |
+| `M-P1-03` | **P1** | `main` | `LoRa 921.5 MHz @ 22 dBm` 連續發射時量測 `MAX-M10S` `C/N0` 退化量，決定是否須外加 GNSS SAW filter；另確認 `U4.7/U4.8` 上電斜率介於 **`25–35,000 µs/V`**。 |
+| `M-P1-04` | **P1** | `main` | 萬用表實測 `ADC_IN` 分壓精度（韌體已改 `3.2f`）；確認外部 `CN4` 輸入電壓 **`< 10 V`**。 |
+| `M-P2-01` | **P2** | `main` | 實測 12-pin `USB1`/`USB2` **正反插**皆可穩定枚舉與通訊；驗證 `SGM2212-3.3` 負載階躍瞬態無振盪。 |
+| `M-P1-02` | **P1** | `main` | 單邊斷電測試：`TX`/`RX`/`GPS_TX_B` 跨電源域倒灌電流（目標 **`≈ 0 mA`**）。 |
+| `M-P3-02` | **P3** | `main` | `D2`/`D8`（`1N5819HW`）滿載 1 A 溫升與壓降（過熱則改 `SS14`/`SS24`）。 |
+| `G-P1-01` | **P1** | `Ground_Terminal` | 實板核對 `SuperMini` `1..9` silkscreen；`22 dBm` 連續發射下量測 `3V3` 壓降與板載 LDO 溫度（必要時外加獨立 3.3 V / ≥500 mA）。 |
+
+---
+
+## 5. 建議 Bring-Up 驗證順序
+
+1. **未上電檢查**：確認 `power` / `main` / `Cam&Mos` 各電源軌對地無短路、二極體極性（`D1/D2/D3`、`D2/D8`）與 `AOD4185` / `SN74LVC1G125` 方向正確。
+2. **`power_Rev2` 獨立上電**：量測 `USB_5V` → `BQ_REGN`（typ `4.8 V`）→ `TS`（目標 `~50%` `V_REGN`）→ `5V_MAIN` / `3V3` → `5V_BACKUP` / `5V_CAM`（確認 `VINA` 僅接 `100 nF`）；執行 I²C Scan 確認 `BQ25887` 位址。
+3. **`main_Rev2` 獨立上電（燒錄 `rev2_observe_only`）**：確認 `VCC_3V3` / `VCC_3V3_B` 紋波與瞬態、單邊斷電倒灌量測（`U29–U31`）、`I2C_A` (`0x69`/`0x46`/`0x68`/`0x1C`)、`I2C_EXT` (`0x20`)、`I2C_B` (`0x68`/`0x46`)、`ADC_IN` 校正、USB-C 正反插、`MAX-M10S` 10 Hz UBX 與 `LoRa` 共存。
+4. **`Cam&Mos_Rev2` 帶載測試**：先接限流電源確認待機漏電與 `TRIG` 關閉時 `J3.1/J1.1 = 0 V`、`J3.2/J1.2 = GND`，再接伺服量測 `PWM` 無倒灌與峰值壓降。
+5. **雙飛控 Final-Configuration Fault-Injection & HIL**：完成後始得評估 `rev2_ground_test` / `rev2_flight_live` 與飛行放行；**正式飛行前必以 NVS 或 `FLIGHT_PSK_HEX` 替換 `kBenchCommandPsk`**。

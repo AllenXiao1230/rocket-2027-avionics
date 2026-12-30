@@ -11,7 +11,7 @@
 | 層級 | 狀態 | 目前實際內容 |
 | --- | --- | --- |
 | **軟體實作（`code/`）** | Phase 1–4 實作完成 | **Rev2 雙飛控 v3 全系統**：`flight_core`、`main_flight_computer`（U1）、`backup_flight_computer`（U15）、**Telemetry v3**（104 B、5 Hz、內嵌 16 B 對稱 Peer Summary）＋ **Command v3**（Challenge-Response / HMAC-SHA256 `MAC64` / Dual Acceptance）、`ground_receiver`（`921.5 MHz / 500 kHz / SF8` fail-closed 閘控半雙工）、PyQt5 雙機地面站、`camera`（SD MJPEG-AVI + `GPIO13` 事件同步脈衝）與完全隔離零 RF 之 POF `payload`（50 Hz / 4 kHz + 32 KB 預觸發 + CRC-32）。保留舊版 `flight_computer/` 與 Telemetry v2 供歷史相容／回歸。 |
-| **硬體資料（`PCB/`、`BOM/`、`Rocket_gerber/`）** | Rev2 修正中 | 原版三塊板（`main` 4L、`power` 2L、`Cam&Mos` 2L）於 2026-10-06 匯出製造檔；`PCB/rocket_main_smd.eprj2` 保持原狀未動。新增 `PCB/rocket_main_smd_Rev2.eprj2`（`U5 ICM-42688-P` 原理圖已修正 `AP_AD0 → SEN_3V3` 避開 `DS3231` `0x68` 衝突，尚留 1 條 `SEN_3V3` 飛線待手動拉線）。 |
+| **硬體資料（`PCB/`、`BOM/`、`Rocket_gerber/`）** | Rev2 原理圖已修正（待拉線） | 原版三塊板（`main` 4L、`power` 2L、`Cam&Mos` 2L）於 2026-10-06 匯出製造檔；`PCB/rocket_main_smd.eprj2` 保持原狀未動。`PCB/rocket_main_smd_Rev2.eprj2` 已於 2026-12-30 完成 4 塊板 P0 4 項與可落地 P1/P2 原理圖修正（DRC 0 error / 0 short / 0 dangling），並歸檔 33 份原廠 PDF 至 `PCB/datasheet/`；尚待於 EasyEDA 更新 PCB 並重新拉線，交接細節見 [`docs/hardware/REV2_HARDWARE_HANDOFF.md`](docs/hardware/REV2_HARDWARE_HANDOFF.md)。 |
 | **目標架構（`CONTEXT.md`、`docs/adr/`）** | 規範中 | 雙獨立飛控 Fault Domain（Main／Backup）、各自獨立 2S 18650 電源域與回收支路、雙接點 Keyed Safe/Arm、硬體 Authority Latch、共享 GNSS 鎖定、隔離任務酬載與官方 GPS 追蹤器共存邊界（ADR-0001～0077，其中 0051 已由 0057 取代）。現行 `main_Rev2` 單板雙 MCU 與 ADR-0025 分板差異列於 [`docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md`](docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md) §10。 |
 
 ---
@@ -25,6 +25,7 @@ rocket-2027-avionics/
 ├── Document/                       # 2027 競賽官方文件、系統規格書、需求矩陣、LRR 台帳、MDR 大綱
 ├── docs/
 │   ├── adr/                        # 架構決策紀錄（0001–0077）
+│   ├── hardware/                   # Rev2 IC 設計總典、原理圖審查與硬體交接文件
 │   ├── research/                   # RF 頻段比較、ESP-NOW 共存、ICM42688+LIS3MDL AHRS 研究
 │   ├── agents/                     # Agent 工作規範設定
 │   ├── ATTITUDE_ESTIMATION_PLAN.md # 九軸姿態解算 V1 規劃草案
@@ -107,6 +108,9 @@ pio run -d firmware/payload -e payload_ads7253 -e payload_bench_internal_adc
 | [`Document/2027台灣盃火箭競賽_發射許可工程檢查台帳.md`](Document/2027%E5%8F%B0%E7%81%A3%E7%9B%83%E7%81%AB%E7%AE%AD%E7%AB%B6%E8%B3%BD_%E7%99%BC%E5%B0%84%E8%A8%B1%E5%8F%AF%E5%B7%A5%E7%A8%8B%E6%AA%A2%E6%9F%A5%E5%8F%B0%E5%B8%B3.md) | 附件 08 發射許可審查 25 項工程檢查與停止條件 |
 | [`CONTEXT.md`](CONTEXT.md) / [`docs/adr/`](docs/adr/) | 領域詞彙表與 77 份架構決策紀錄 |
 | [`docs/ATTITUDE_ESTIMATION_PLAN.md`](docs/ATTITUDE_ESTIMATION_PLAN.md) | ICM-42688-P + LIS3MDLTR 九軸姿態解算 V1 規劃 |
+| [`docs/hardware/REV2_HARDWARE_HANDOFF.md`](docs/hardware/REV2_HARDWARE_HANDOFF.md) | Rev2 原理圖修正後之 PCB 更新/拉線指南、BOM 差異表、未閉合風險與 Bring-Up 順序 |
+| [`docs/hardware/REV2_SCHEMATIC_REVIEW.md`](docs/hardware/REV2_SCHEMATIC_REVIEW.md) | Rev2 四塊板原理圖審查報告、Power Tree、I²C 位址表與 P0–P3 修正狀態 |
+| [`docs/hardware/IC_DESIGN_REFERENCE.md`](docs/hardware/IC_DESIGN_REFERENCE.md) | Rev2 全部核心 IC / 功率 / 保護元件官方 Datasheet 規則與公式總典 |
 | [`docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md`](docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md) | Rev2 雙飛控、Telemetry/Command v3、相機與 POF 酬載全系統架構與分期規劃 |
 | [`docs/recovery-channel-selection-matrix.md`](docs/recovery-channel-selection-matrix.md) | Drogue / Main 回收通道選型與 HIL 資格紀錄 |
 | [`docs/research/rf-frequency-comparison.md`](docs/research/rf-frequency-comparison.md) | 台灣 NCC LP0002 與 RF 頻段比較研究 |
@@ -129,7 +133,7 @@ pio run -d firmware/payload -e payload_ads7253 -e payload_bench_internal_adc
 | [#7](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/7) | 主傘 `300 m`／`125 s`（僅高度無效時）／起飛 `100 ms` 與文件 D 段已同步；仍待阻力傘高度門檻、fallback 順序、遙測速率（≥ 3 Hz）與感測器定案 |
 
 其他主要工程缺口（軟體 Phase 1–4 已完成，待硬體上板與 HIL）：
-- **硬體／Bring-Up**：完成 `main_Rev2` PCB 的 `U5.1 (AP_AD0) ↔ SEN_3V3` 手動補線、首次上電確認 `I2C_A` 掃描（`0x69` vs `0x68`）、`Peer UART2` 交叉線序無對撞、`U4` UBX 10 Hz 雙機同步接收、`Ground_Terminal_Rev2` `p1..p9` silkscreen 腳位核對、`rocket_payload` 最終腳位凍結與飛行用正式 PSK 金鑰替換。
+- **硬體／Bring-Up**（完整清單見 [`docs/hardware/REV2_HARDWARE_HANDOFF.md`](docs/hardware/REV2_HARDWARE_HANDOFF.md)）：執行 4 塊 Rev2 板「從原理圖更新 PCB」並重拉異動網路（含 `U5.1 → SEN_3V3`、`BQ_REGN`、High-Side `Cam&Mos`、`C5→VCC_5V`、`SN74LVC1G125` 隔離與 `USBLC6-2SC6`）；首次上電確認 `BQ25887` 位址（TI 手冊 `0x6A` vs `0x6B` 衝突）與 `I2C_A` 掃描（`0x69` vs `0x68`）、跨電源域單邊斷電倒灌電流（`≈0 mA`）、`U4` UBX 10 Hz 雙機同步接收、`Ground_Terminal_Rev2` `p1..p9` silkscreen 與板載 LDO 散熱、`rocket_payload` 最終腳位凍結與飛行用正式 PSK 金鑰替換。
 - **實測驗證**：PCB 功耗與續航（官方 ≥ 1.5 h／隊內目標 ≥ 5 h）實測、雙飛控故障注入（Final-Configuration Fault-Injection Evidence）、RF 實距（≥ 4 km）與公版 GPS 追蹤器（923.75–924 MHz）共存測試。
 - **後續架構演進**：現行 `main_Rev2` 單板雙 MCU 構型與 ADR-0025 分板／硬體 Authority Latch 差異追蹤，以及舊版 `firmware/flight_computer/` 封存時機確認。
 
