@@ -20,12 +20,11 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import os
-from pathlib import Path
 import shutil
 import stat
 import sys
 import tempfile
-
+from pathlib import Path
 
 _UF_HIDDEN = getattr(stat, "UF_HIDDEN", 0x8000)
 

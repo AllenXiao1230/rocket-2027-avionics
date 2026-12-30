@@ -7,13 +7,15 @@ application state, or UI frameworks.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import Enum
+import logging
 import threading
-from typing import Any, Callable, Protocol
+from collections.abc import Callable
+from dataclasses import dataclass
+from enum import StrEnum
+from typing import Any, Protocol
 
 
-class SerialEventKind(str, Enum):
+class SerialEventKind(StrEnum):
     CONNECTED = "connected"
     BYTES_RECEIVED = "bytes_received"
     DISCONNECTED = "disconnected"
@@ -188,8 +190,8 @@ class SerialWorker:
             if serial_port is not None:
                 try:
                     serial_port.close()
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logging.getLogger(__name__).debug("serial close error: %s", exc)
             if connected:
                 self._emit(
                     SerialEvent(
@@ -249,8 +251,8 @@ class SerialWorker:
         for attribute in ("dtr", "rts"):
             try:
                 setattr(serial_port, attribute, False)
-            except Exception:
-                pass
+            except Exception as exc:
+                logging.getLogger(__name__).debug("serial %s setup skipped: %s", attribute, exc)
 
     def _emit(self, event: SerialEvent) -> None:
         with self._state_lock:
@@ -259,6 +261,6 @@ class SerialWorker:
             return
         try:
             handler(event)
-        except Exception:
+        except Exception as exc:
             # Consumer failures must not kill or change the transport loop.
-            pass
+            logging.getLogger(__name__).debug("serial event handler error: %s", exc)

@@ -6,7 +6,6 @@ import math
 
 from .flight_state import FlightState, coerce_flight_state
 
-
 _FLIGHT_PHASES = frozenset(
     {
         FlightState.ASCENT,

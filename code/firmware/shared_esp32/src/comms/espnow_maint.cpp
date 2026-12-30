@@ -9,6 +9,7 @@ namespace rocket {
 namespace comms {
 
 namespace {
+
 constexpr uint8_t kDiagReplyLen = 21;
 constexpr uint8_t kMaxMaintPeers = 4;
 
@@ -18,11 +19,11 @@ volatile bool g_diag_req_pending = false;
 uint8_t g_last_peer_mac[6] = {0};
 
 struct __attribute__((packed)) DiagReplyPacket {
-  uint8_t magic0;
-  uint8_t magic1;
-  uint8_t version;
+  uint8_t magic0;      // 0xA5
+  uint8_t magic1;      // 0x5A
+  uint8_t version;     // 3
   uint8_t length;      // 21
-  uint8_t msg_type;    // 0xE0
+  uint8_t msg_type;    // 0xE0 = read-only maintenance reply
   uint8_t fc_id;
   uint8_t flight_state;
   uint16_t fault_flags;
@@ -49,6 +50,7 @@ uint16_t crc16CcittFalse(const uint8_t *data, size_t len) {
   return crc;
 }
 
+// Arduino-ESP32 2.0.17 / ESP-IDF 4.4 esp_now_recv_cb_t signature.
 void onEspNowRecv(const uint8_t *mac_addr, const uint8_t *data, int data_len) {
   if (mac_addr == nullptr || data == nullptr || data_len < 4) {
     return;
@@ -64,6 +66,7 @@ void onEspNowRecv(const uint8_t *mac_addr, const uint8_t *data, int data_len) {
     }
   }
 }
+
 }  // namespace
 
 void EspNowMaint::ensureMutex() {

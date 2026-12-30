@@ -7,10 +7,11 @@ stable and removes external CDN dependencies during launch operations.
 Set ROCKET_FORCE_WEBENGINE=1 to opt into QWebEngineView when supported.
 """
 
+from collections import deque
 import os
 import tempfile
 
-from PyQt5.QtCore import QUrl
+from PyQt5.QtCore import QTimer, QUrl
 from PyQt5.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 
@@ -70,6 +71,9 @@ def _try_load_webengine():
 class MapView(QWidget):
     """GPS track viewer defaulting to offline Matplotlib 2D plot."""
 
+    MAX_POINTS = 5000
+    REFRESH_HZ = 4
+
     def __init__(self, parent=None):
         super().__init__(parent)
         layout = QVBoxLayout(self)
@@ -78,8 +82,12 @@ class MapView(QWidget):
         self._use_webengine = False
         self._page_ready = False
         self._pending_updates = []
-        self._lats: list[float] = []
-        self._lons: list[float] = []
+        self._lats: deque[float] = deque(maxlen=self.MAX_POINTS)
+        self._lons: deque[float] = deque(maxlen=self.MAX_POINTS)
+        self._last_alt: float | None = None
+        self._total_pts = 0
+        self._dirty = False
+        self._redraw_timer: QTimer | None = None
         self.web = None
         self._canvas = None
         self._ax = None
@@ -114,6 +122,11 @@ class MapView(QWidget):
         layout.addWidget(self._canvas, 1)
         layout.addWidget(self._coord_label, 0)
 
+        self._redraw_timer = QTimer(self)
+        self._redraw_timer.setInterval(int(1000 / self.REFRESH_HZ))
+        self._redraw_timer.timeout.connect(self._redraw)
+        self._redraw_timer.start()
+
     def _style_axes(self) -> None:
         self._ax.set_facecolor("#14171c")
         self._ax.set_title("Offline GPS Track", color="#e0e0e0", fontsize=10)
@@ -139,19 +152,30 @@ class MapView(QWidget):
 
         self._lats.append(float(lat))
         self._lons.append(float(lon))
-        self._line.set_data(self._lons, self._lats)
-        self._marker.set_data([float(lon)], [float(lat)])
+        self._last_alt = None if alt is None else float(alt)
+        self._total_pts += 1
+        self._dirty = True
 
-        min_lon, max_lon = min(self._lons), max(self._lons)
-        min_lat, max_lat = min(self._lats), max(self._lats)
+    def _redraw(self) -> None:
+        if self._use_webengine or not self._dirty or not self._lats:
+            return
+        self._dirty = False
+
+        lons = list(self._lons)
+        lats = list(self._lats)
+        self._line.set_data(lons, lats)
+        self._marker.set_data([lons[-1]], [lats[-1]])
+
+        min_lon, max_lon = min(lons), max(lons)
+        min_lat, max_lat = min(lats), max(lats)
         pad_lon = max((max_lon - min_lon) * 0.2, 0.0005)
         pad_lat = max((max_lat - min_lat) * 0.2, 0.0005)
         self._ax.set_xlim(min_lon - pad_lon, max_lon + pad_lon)
         self._ax.set_ylim(min_lat - pad_lat, max_lat + pad_lat)
 
-        alt_txt = "---" if alt is None else f"{float(alt):.1f} m"
+        alt_txt = "---" if self._last_alt is None else f"{self._last_alt:.1f} m"
         self._coord_label.setText(
-            f"Offline GPS Track: lat={float(lat):.6f}, lon={float(lon):.6f}, alt={alt_txt} ({len(self._lats)} pts)"
+            f"Offline GPS Track: lat={lats[-1]:.6f}, lon={lons[-1]:.6f}, alt={alt_txt} ({self._total_pts} pts)"
         )
         self._canvas.draw_idle()
 
@@ -165,6 +189,9 @@ class MapView(QWidget):
 
         self._lats.clear()
         self._lons.clear()
+        self._last_alt = None
+        self._total_pts = 0
+        self._dirty = False
         self._line.set_data([], [])
         self._marker.set_data([], [])
         self._ax.set_xlim(-1, 1)

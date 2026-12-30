@@ -5,11 +5,10 @@ from __future__ import annotations
 
 import importlib.util
 import json
-from pathlib import Path
 import re
 import subprocess
 import sys
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "schema" / "telemetry_v2.json"
@@ -64,8 +63,8 @@ def main() -> int:
     assert all(occupied), "schema must cover every byte exactly once"
 
     generated = load_generated_python()
-    assert generated.V2_VERSION == schema["version"]
-    assert generated.V2_FRAME_LENGTH == schema["frame_length"]
+    assert schema["version"] == generated.V2_VERSION
+    assert schema["frame_length"] == generated.V2_FRAME_LENGTH
     assert generated.V2_SYNC.hex().upper() == schema["sync_hex"]
 
     python_flag_names = {
@@ -139,8 +138,8 @@ def main() -> int:
     gen_v3 = importlib.util.module_from_spec(gen_v3_spec)
     assert gen_v3_spec.loader is not None
     gen_v3_spec.loader.exec_module(gen_v3)
-    assert gen_v3.V3_VERSION == schema_v3["version"]
-    assert gen_v3.V3_FRAME_LENGTH == schema_v3["frame_length"]
+    assert schema_v3["version"] == gen_v3.V3_VERSION
+    assert schema_v3["frame_length"] == gen_v3.V3_FRAME_LENGTH
     for field in schema_v3["fields"]:
         assert getattr(gen_v3, f"V3_OFFSET_{field['name'].upper()}") == field["offset"]
 

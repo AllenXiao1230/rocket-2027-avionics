@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import hmac
 import struct
+from dataclasses import dataclass
 
 from .generated_v3 import *
 from .telemetry import FrameDecodeError, crc16_ccitt_false
@@ -53,7 +53,7 @@ class ChallengeReqV3:
         return bytes(buf)
 
     @classmethod
-    def decode(cls, frame: bytes) -> "ChallengeReqV3":
+    def decode(cls, frame: bytes) -> ChallengeReqV3:
         if not _check(frame, CMD_V3_LEN_CHALLENGE_REQ, CMD_V3_MSG_CHALLENGE_REQ, CMD_V3_CRC_LEN_CHALLENGE_REQ):
             raise FrameDecodeError("invalid challenge_req v3")
         source_id, target_fc, cmd_code, client_seq, _ = struct.unpack_from("<BBBIH", frame, 5)
@@ -87,7 +87,7 @@ class ChallengeRespV3:
         return bytes(buf)
 
     @classmethod
-    def decode(cls, frame: bytes) -> "ChallengeRespV3":
+    def decode(cls, frame: bytes) -> ChallengeRespV3:
         if not _check(frame, CMD_V3_LEN_CHALLENGE_RESP, CMD_V3_MSG_CHALLENGE_RESP, CMD_V3_CRC_LEN_CHALLENGE_RESP):
             raise FrameDecodeError("invalid challenge_resp v3")
         source_id, status, cmd_code, session_id = struct.unpack_from("<BBBI", frame, 5)
@@ -142,7 +142,7 @@ class SignedCmdV3:
         return bytes(buf)
 
     @classmethod
-    def decode(cls, frame: bytes) -> "SignedCmdV3":
+    def decode(cls, frame: bytes) -> SignedCmdV3:
         if not _check(frame, CMD_V3_LEN_SIGNED_CMD, CMD_V3_MSG_SIGNED_CMD, CMD_V3_CRC_LEN_SIGNED_CMD):
             raise FrameDecodeError("invalid signed_cmd v3")
         source_id, transport, cmd_code, session_id, session_counter, param0, param1 = struct.unpack_from(
@@ -199,7 +199,7 @@ class DualAckV3:
         return bytes(buf)
 
     @classmethod
-    def decode(cls, frame: bytes) -> "DualAckV3":
+    def decode(cls, frame: bytes) -> DualAckV3:
         if not _check(frame, CMD_V3_LEN_DUAL_ACK, CMD_V3_MSG_DUAL_ACK, CMD_V3_CRC_LEN_DUAL_ACK):
             raise FrameDecodeError("invalid dual_ack v3")
         (

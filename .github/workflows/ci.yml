@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python test/lint tools and PlatformIO
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install pytest pytest-cov ruff mypy pyserial platformio
+
+      - name: Run fast checks and strict ruff lint
+        working-directory: code
+        run: python3 tools/run_all_checks.py --fast --lint --strict
+
+      - name: Run mypy type check
+        working-directory: code
+        run: >
+          python3 -m mypy --config-file pyproject.toml
+          --cache-dir /tmp/rocket_2027_checks_cache/mypy
+          protocol/python apps/ground_station/rocket_ground_station

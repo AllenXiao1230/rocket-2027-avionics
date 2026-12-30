@@ -1,0 +1,38 @@
+[tool.pytest.ini_options]
+pythonpath = ["protocol/python", "apps/ground_station"]
+testpaths = ["protocol/tests", "apps/ground_station/tests", "firmware/payload/tests"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+exclude = [
+    ".venv",
+    "apps/ground_station/.venv",
+    "archive",
+    "diagnostics",
+    ".pio",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S110"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"apps/ground_station/rocket_ground_station/ui/command_v3_panel.py" = ["E402"]
+"apps/ground_station/rocket_ground_station/ui/presentation.py" = ["E402"]
+"apps/ground_station/rocket_ground_station/application/telemetry_pipeline.py" = ["E402"]
+"apps/ground_station/rocket_ground_station/application/command_v3_client.py" = ["E402"]
+"protocol/tools/v3_log_to_csv.py" = ["E402"]
+"protocol/tests/test_telemetry.py" = ["E402"]
+"protocol/python/rocket_protocol/telemetry_v3.py" = ["F403", "F405"]
+"protocol/python/rocket_protocol/command_v3.py" = ["F403", "F405"]
+"protocol/python/rocket_protocol/telemetry.py" = ["F403", "F405"]
+"protocol/python/rocket_protocol/__init__.py" = ["F403", "F405"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = false
+explicit_package_bases = true
+mypy_path = ["protocol/python", "apps/ground_station"]
+exclude = ["archive", "diagnostics", "\\.venv"]

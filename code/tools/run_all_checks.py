@@ -4,15 +4,14 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
-
+from dataclasses import dataclass
+from pathlib import Path
 
 CODE_ROOT = Path(__file__).resolve().parents[1]
 
@@ -105,12 +104,13 @@ def main() -> int:
     parser.add_argument("--fast", action="store_true", help="Schema + tests + native Unity + git diff --check (default)")
     parser.add_argument("--coverage", action="store_true", help="Run pytest with coverage report")
     parser.add_argument("--lint", action="store_true", help="Run ruff lint check (report-only unless --strict)")
+    parser.add_argument("--cppcheck", action="store_true", help="Run cppcheck static analysis on pure C++ firmware targets")
     parser.add_argument("--strict", action="store_true", help="Treat --lint findings as failure")
     parser.add_argument("--gui-smoke", action="store_true", help="Run real 120-frame MainWindow smoke test")
     parser.add_argument("--full", action="store_true", help="Run --fast + --gui-smoke + all 12 firmware builds")
     args = parser.parse_args()
 
-    run_fast = args.fast or args.full or not (args.coverage or args.lint or args.gui_smoke)
+    run_fast = args.fast or args.full or not (args.coverage or args.lint or args.gui_smoke or args.cppcheck)
     run_gui = args.gui_smoke or args.full
     run_builds = args.full
 
@@ -196,6 +196,7 @@ def main() -> int:
                     "py:ruff check",
                     [
                         py, "-m", "ruff", "check",
+                        "--config", "pyproject.toml",
                         "--cache-dir", ruff_cache,
                         "protocol",
                         "apps/ground_station/rocket_ground_station",
@@ -208,6 +209,32 @@ def main() -> int:
             )
         else:
             results.append(CheckResult("py:ruff check", False, 0.0, "ruff not installed"))
+
+    if args.cppcheck:
+        cppcheck_bin = shutil.which("cppcheck")
+        if cppcheck_bin:
+            results.append(
+                _run_step(
+                    "cpp:cppcheck (pure C++17)",
+                    [
+                        cppcheck_bin,
+                        "--language=c++",
+                        "--enable=warning,performance,portability",
+                        "--error-exitcode=1",
+                        "--inline-suppr",
+                        "--suppress=missingIncludeSystem",
+                        "--std=c++17",
+                        "-I", "firmware/flight_core/src",
+                        "-I", "protocol/cpp/TelemetryProtocol/src",
+                        "firmware/flight_core/src",
+                        "firmware/payload/src/payload_record.cpp",
+                        "firmware/payload/src/restart_log.cpp",
+                        "firmware/camera/src/avi_writer.h",
+                    ],
+                )
+            )
+        else:
+            results.append(CheckResult("cpp:cppcheck (pure C++17)", False, 0.0, "cppcheck not installed"))
 
     if run_gui:
         results.append(_run_step("gui:MainWindow 120-frame smoke", [py, "-X", "faulthandler", "-c", _gui_smoke_script()], env=base_env))

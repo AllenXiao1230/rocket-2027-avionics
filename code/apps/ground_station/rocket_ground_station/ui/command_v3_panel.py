@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from importlib.util import find_spec
-from pathlib import Path
 import sys
 import time
+from importlib.util import find_spec
+from pathlib import Path
 
 if find_spec("rocket_protocol") is None:
     for _parent in Path(__file__).resolve().parents:
@@ -28,7 +28,6 @@ from PyQt5.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
-
 from rocket_protocol import (
     CMD_V3_CMD_CODE_ARM_REQUEST,
     CMD_V3_CMD_CODE_CAL_READ,
@@ -38,10 +37,10 @@ from rocket_protocol import (
     CMD_V3_CMD_CODE_GROUND_TEST_EXIT,
     CMD_V3_CMD_CODE_MAINT_DIAG_PEEK,
     CMD_V3_CMD_CODE_RTC_SYNC,
-    ChallengeRespV3,
-    DualAckV3,
     V3_FLIGHT_STATE_SAFE,
     V3_INHIBIT_PHYSICAL_SAFE_ASSERTED,
+    ChallengeRespV3,
+    DualAckV3,
 )
 
 from rocket_ground_station.application.command_v3_client import (

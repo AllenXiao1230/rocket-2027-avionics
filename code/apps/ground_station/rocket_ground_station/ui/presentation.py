@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import sys
 from importlib.util import find_spec
 from pathlib import Path
-import sys
 
 if find_spec("rocket_protocol") is None:
     for parent in Path(__file__).resolve().parents:
@@ -69,7 +69,6 @@ from rocket_ground_station.application.flight_state import (
     coerce_flight_state,
 )
 from rocket_ground_station.application.models import TelemetrySnapshot
-
 
 UNKNOWN_STATE_TEXT = "UNKNOWN"
 UNAVAILABLE_TEXT = "---"
@@ -235,10 +234,7 @@ def evaluate_dual_fc_badges(snapshot: TelemetrySnapshot) -> dict[str, tuple[str,
         peer_gnss = (UNAVAILABLE_TEXT, "neutral")
     else:
         age_txt = "STALE" if peer.age_ms is None else f"{peer.age_ms} ms"
-        if peer.fresh:
-            peer_link = (f"FRESH ({age_txt})", "ok")
-        else:
-            peer_link = (f"STALE ({age_txt})", "fault")
+        peer_link = (f"FRESH ({age_txt})", "ok") if peer.fresh else (f"STALE ({age_txt})", "fault")
         peer_drogue = _CH_STATE_MAP.get(
             peer.drogue_ch_state, (f"CH({peer.drogue_ch_state})", "neutral")
         )

@@ -10,12 +10,11 @@ from __future__ import annotations
 
 import csv
 from collections.abc import Callable, Mapping
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import TextIO
+from typing import BinaryIO, Literal, TextIO
 
 from .models import PipelineDiagnostics, TelemetrySnapshot
-
 
 METADATA_COLUMNS = (
     "host_utc_time",
@@ -71,9 +70,31 @@ ENGINEERING_COLUMNS = (
 
 CSV_COLUMNS = METADATA_COLUMNS + DIAGNOSTIC_COLUMNS + ENGINEERING_COLUMNS
 
+V3_EXTENSION_COLUMNS = (
+    "diagnostic_v3_frames",
+    "v3_fc_id",
+    "v3_authority_state",
+    "v3_flight_state_raw",
+    "v3_drogue_ch_state",
+    "v3_main_ch_state",
+    "v3_local_inhibit_bits",
+    "v3_fault_flags",
+    "v3_gnss_qual_flags",
+    "v3_heading_source",
+    "v3_build_safety_mode",
+    "v3_vel_z_mps",
+    "v3_peer_fresh",
+    "v3_peer_age_ms",
+    "v3_peer_flight_state",
+    "v3_peer_alt_agl_m",
+    "v3_peer_fault_flags",
+)
+
+CSV_V3_COLUMNS = CSV_COLUMNS + V3_EXTENSION_COLUMNS
+
 
 def _system_utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def _as_utc(value: datetime) -> datetime:
@@ -81,7 +102,7 @@ def _as_utc(value: datetime) -> datetime:
         raise TypeError("clock must return a datetime")
     if value.tzinfo is None or value.utcoffset() is None:
         raise ValueError("clock must return a timezone-aware datetime")
-    return value.astimezone(timezone.utc)
+    return value.astimezone(UTC)
 
 
 def _iso_utc(value: datetime) -> str:
@@ -117,6 +138,8 @@ class TelemetryCsvLogger:
         *,
         filename_prefix: str = "telemetry",
         clock: Callable[[], datetime] = _system_utc_now,
+        include_v3_columns: bool = False,
+        raw_bin_sidecar: bool = False,
     ) -> None:
         if not filename_prefix:
             raise ValueError("filename_prefix must not be empty")
@@ -125,6 +148,7 @@ class TelemetryCsvLogger:
 
         self._clock = clock
         self._closed = False
+        self._include_v3_columns = include_v3_columns
         self._output_directory = Path(output_directory)
         self._output_directory.mkdir(parents=True, exist_ok=True)
 
@@ -134,9 +158,16 @@ class TelemetryCsvLogger:
             filename_prefix,
             timestamp,
         )
+        self._raw_path: Path | None = None
+        self._raw_file: BinaryIO | None = None
+        if raw_bin_sidecar:
+            raw_path = self._path.with_suffix(".bin")
+            self._raw_file = raw_path.open("xb")
+            self._raw_path = raw_path
+        fieldnames = CSV_V3_COLUMNS if include_v3_columns else CSV_COLUMNS
         self._writer = csv.DictWriter(
             self._file,
-            fieldnames=CSV_COLUMNS,
+            fieldnames=fieldnames,
             extrasaction="raise",
             lineterminator="\n",
         )
@@ -171,8 +202,21 @@ class TelemetryCsvLogger:
         return self._path
 
     @property
+    def raw_path(self) -> Path | None:
+        return self._raw_path
+
+    @property
     def closed(self) -> bool:
         return self._closed
+
+    def log_raw(self, data: bytes | bytearray | memoryview) -> None:
+        """Append raw wire bytes to the optional lossless .bin sidecar."""
+
+        if self._closed:
+            raise RuntimeError("cannot log raw bytes to a closed telemetry logger")
+        if self._raw_file is None or not data:
+            return
+        self._raw_file.write(data)
 
     def log(
         self,
@@ -241,17 +285,47 @@ class TelemetryCsvLogger:
             "error_code": snapshot.error_code,
             "water_detected": snapshot.water_detected,
         }
+        if self._include_v3_columns:
+            v3 = snapshot.v3
+            peer = v3.peer if v3 is not None else None
+            row.update(
+                {
+                    "diagnostic_v3_frames": diagnostics.v3_frames,
+                    "v3_fc_id": None if v3 is None else v3.fc_id,
+                    "v3_authority_state": None if v3 is None else v3.authority_state,
+                    "v3_flight_state_raw": None if v3 is None else v3.flight_state_raw,
+                    "v3_drogue_ch_state": None if v3 is None else v3.drogue_ch_state,
+                    "v3_main_ch_state": None if v3 is None else v3.main_ch_state,
+                    "v3_local_inhibit_bits": None if v3 is None else f"0x{v3.local_inhibit_bits:04X}",
+                    "v3_fault_flags": None if v3 is None else f"0x{v3.fault_flags:04X}",
+                    "v3_gnss_qual_flags": None if v3 is None else f"0x{v3.gnss_qual_flags:02X}",
+                    "v3_heading_source": None if v3 is None else v3.heading_source,
+                    "v3_build_safety_mode": None if v3 is None else v3.build_safety_mode,
+                    "v3_vel_z_mps": None if v3 is None else v3.vel_z_mps,
+                    "v3_peer_fresh": None if peer is None else int(peer.fresh),
+                    "v3_peer_age_ms": None if peer is None else peer.age_ms,
+                    "v3_peer_flight_state": None if peer is None else peer.flight_state,
+                    "v3_peer_alt_agl_m": None if peer is None else peer.alt_agl_m,
+                    "v3_peer_fault_flags": None if peer is None else f"0x{peer.fault_flags:04X}",
+                }
+            )
         self._writer.writerow(_empty_for_none(row))
 
     def flush(self) -> None:
         if self._closed:
             raise RuntimeError("cannot flush a closed telemetry CSV")
         self._file.flush()
+        if self._raw_file is not None:
+            self._raw_file.flush()
 
     def close(self) -> None:
         if self._closed:
             return
-        self._file.close()
+        try:
+            self._file.close()
+        finally:
+            if self._raw_file is not None:
+                self._raw_file.close()
         self._closed = True
 
     def __enter__(self) -> TelemetryCsvLogger:
@@ -264,7 +338,7 @@ class TelemetryCsvLogger:
         exc_type: type[BaseException] | None,
         exc_value: BaseException | None,
         traceback: object,
-    ) -> bool:
+    ) -> Literal[False]:
         self.close()
         return False
 
@@ -275,9 +349,11 @@ TelemetryCSVLogger = TelemetryCsvLogger
 
 __all__ = [
     "CSV_COLUMNS",
+    "CSV_V3_COLUMNS",
     "DIAGNOSTIC_COLUMNS",
     "ENGINEERING_COLUMNS",
     "METADATA_COLUMNS",
     "TelemetryCSVLogger",
     "TelemetryCsvLogger",
+    "V3_EXTENSION_COLUMNS",
 ]

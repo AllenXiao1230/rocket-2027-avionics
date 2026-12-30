@@ -2,6 +2,7 @@
 
 #include "attestation/attestation_manager.h"
 #include "security/challenge_response.h"
+#include "security/dual_cmd_coordinator.h"
 
 using namespace rocket::core;
 using namespace rocket::protocol;
@@ -213,6 +214,69 @@ void testRtcSyncRejectsOutOfRangeEpoch() {
   TEST_ASSERT_TRUE(CommandRouter::checkPermission(cmd, ctx).accepted);
 }
 
+void testChallengeSetPskInvalidatesSessionAndLocksOutWhenShort() {
+  ChallengeManager cm(kTestPsk, sizeof(kTestPsk) - 1);
+  ChallengeRespV3 resp;
+  TEST_ASSERT_TRUE(cm.hasValidPsk());
+  TEST_ASSERT_TRUE(cm.issueChallenge(1000, 7, 1, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest),
+                                     kMainNonce, kBkpNonce, 10000, &resp));
+  TEST_ASSERT_TRUE(cm.hasActiveSession());
+  cm.setPsk(nullptr, 0);
+  TEST_ASSERT_FALSE(cm.hasValidPsk());
+  TEST_ASSERT_FALSE(cm.hasActiveSession());
+  TEST_ASSERT_FALSE(cm.issueChallenge(1000, 8, 1, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest),
+                                      kMainNonce, kBkpNonce, 10000, &resp));
+}
+
+void testMainDualCmdCoordinatorMatrixAndTimeout() {
+  MainDualCmdCoordinator coord(500);
+  SignedCmdV3 cmd;
+  cmd.source_id = 1;
+  cmd.cmd_code = static_cast<uint8_t>(CmdV3CmdCode::kArmRequest);
+  cmd.session_id = 42;
+
+  // Main rejects -> never commit even if Backup accepts.
+  coord.beginSignedCmd(42, 1000, CmdV3Transport::kUsbUart, cmd, kCmdV3RejectBadMac, FlightState::kReady);
+  auto r1 = coord.onBackupDecision(42, static_cast<uint8_t>(CmdV3AckStatus::kAccepted), 0,
+                                   static_cast<uint8_t>(FlightState::kReady));
+  TEST_ASSERT_TRUE(r1.valid);
+  TEST_ASSERT_FALSE(r1.should_apply_and_commit);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(CmdV3AckStatus::kRejected), r1.ack.overall_status);
+
+  // Backup rejects -> never commit even if Main accepts.
+  coord.beginSignedCmd(43, 1000, CmdV3Transport::kUsbUart, cmd, 0, FlightState::kReady);
+  auto r2 = coord.onBackupDecision(43, static_cast<uint8_t>(CmdV3AckStatus::kRejected),
+                                   kCmdV3RejectConfigMismatch, static_cast<uint8_t>(FlightState::kReady));
+  TEST_ASSERT_TRUE(r2.valid);
+  TEST_ASSERT_FALSE(r2.should_apply_and_commit);
+
+  // Timeout at >= 500 ms -> kTimeout + kCmdV3RejectPeerTimeout.
+  coord.beginSignedCmd(44, 1000, CmdV3Transport::kLoraPad, cmd, 0, FlightState::kReady);
+  TEST_ASSERT_FALSE(coord.pollTimeout(1499).valid);
+  auto rt = coord.pollTimeout(1500);
+  TEST_ASSERT_TRUE(rt.valid);
+  TEST_ASSERT_FALSE(rt.should_apply_and_commit);
+  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(CmdV3AckStatus::kTimeout), rt.ack.backup_status);
+  TEST_ASSERT_EQUAL_UINT16(kCmdV3RejectPeerTimeout, rt.ack.backup_reject_bits);
+}
+
+void testBackupTwoPhaseCommitSingleUseAndExpiry() {
+  BackupTwoPhaseCommit bpc(500);
+  bpc.stageApproved(10, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest), 1000);
+  // Mismatched session or cmd consumes/rejects.
+  TEST_ASSERT_FALSE(bpc.consumeCommit(99, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest), 1100));
+  TEST_ASSERT_FALSE(bpc.hasPending());
+
+  // Valid commit succeeds once; second commit fails.
+  bpc.stageApproved(11, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest), 2000);
+  TEST_ASSERT_TRUE(bpc.consumeCommit(11, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest), 2500));
+  TEST_ASSERT_FALSE(bpc.consumeCommit(11, static_cast<uint8_t>(CmdV3CmdCode::kArmRequest), 2500));
+
+  // Expired commit (> 500 ms) rejected.
+  bpc.stageApproved(12, static_cast<uint8_t>(CmdV3CmdCode::kDisarmRequest), 3000);
+  TEST_ASSERT_FALSE(bpc.consumeCommit(12, static_cast<uint8_t>(CmdV3CmdCode::kDisarmRequest), 3501));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(testChallengeResponseHappyPathAndReplayBlocked);
@@ -228,5 +292,8 @@ int main() {
   RUN_TEST(testInhibitFaultRequiresFreshAuthorization);
   RUN_TEST(testShortOrNullPskFailsClosed);
   RUN_TEST(testRtcSyncRejectsOutOfRangeEpoch);
+  RUN_TEST(testChallengeSetPskInvalidatesSessionAndLocksOutWhenShort);
+  RUN_TEST(testMainDualCmdCoordinatorMatrixAndTimeout);
+  RUN_TEST(testBackupTwoPhaseCommitSingleUseAndExpiry);
   return UNITY_END();
 }

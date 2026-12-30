@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from importlib.util import find_spec
 import math
-from pathlib import Path
 import struct
 import sys
-
+from importlib.util import find_spec
+from pathlib import Path
 
 if find_spec("rocket_protocol") is None:
     for parent in Path(__file__).resolve().parents:
@@ -23,8 +22,8 @@ from rocket_protocol import (
     CMD_V3_MSG_DUAL_ACK,
     INVALID_I16,
     INVALID_I32,
-    INVALID_U16,
     INVALID_U8,
+    INVALID_U16,
     V2_FRAME_LENGTH,
     V2_MESSAGE_TYPE_TELEMETRY,
     V2_SYNC,
@@ -51,12 +50,9 @@ from rocket_protocol import (
     V3_SRC_PEER_STALE_BIT,
     V3_SRC_RECOVERY_CAPABLE_BIT,
     V3_VALID_ACCEL,
-    V3_VALID_ALT_AGL,
-    V3_VALID_ATTITUDE,
     V3_VALID_AUX_SENSE,
     V3_VALID_BARO,
     V3_VALID_BATTERY,
-    V3_VALID_GPS_ALTITUDE,
     V3_VALID_GPS_POSITION,
     V3_VALID_GPS_SATS,
     V3_VALID_GPS_VELOCITY,
@@ -100,7 +96,6 @@ from .models import (
     PipelineDiagnostics,
     TelemetrySnapshot,
 )
-
 
 _ESPNOW_MAINT_MSG_TYPE = 0xE0
 _ESPNOW_MAINT_FRAME_LEN = 21  # magic(2)+ver(1)+len(1)+type(1)+fc(1)+state(1)+faults(2)+inhibit(2)+batt(2)+gnss(1)+cal(1)+uptime(4)+crc16(2)
@@ -162,10 +157,7 @@ def _quat_to_euler_deg(q: tuple[float, float, float, float]) -> tuple[float, flo
     roll = math.degrees(math.atan2(sinr_cosp, cosr_cosp))
 
     sinp = 2.0 * (w * y - z * x)
-    if abs(sinp) >= 1.0:
-        pitch = math.copysign(90.0, sinp)
-    else:
-        pitch = math.degrees(math.asin(sinp))
+    pitch = math.copysign(90.0, sinp) if abs(sinp) >= 1.0 else math.degrees(math.asin(sinp))
 
     siny_cosp = 2.0 * (w * z + x * y)
     cosy_cosp = 1.0 - 2.0 * (y * y + z * z)
@@ -557,6 +549,9 @@ class TelemetryPipeline:
         )
 
         quat = frame.quaternion_nb
+        roll_deg: float | None
+        pitch_deg: float | None
+        heading_deg: float | None
         if quat is not None:
             roll_deg, pitch_deg, heading_deg = _quat_to_euler_deg(quat)
         else:

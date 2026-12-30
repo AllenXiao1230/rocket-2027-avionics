@@ -5,9 +5,9 @@ from __future__ import annotations
 
 import argparse
 import csv
-from pathlib import Path
 import struct
 import zlib
+from pathlib import Path
 
 RECORD_MAGIC = b"POF1"
 RECORD_HDR_LEN = 20

@@ -79,4 +79,7 @@ PYTHONDONTWRITEBYTECODE=1 \
 
 或使用根目錄統一驗證入口 `python3 tools/run_all_checks.py --fast --gui-smoke --coverage`（亦可加 `--lint` 檢查 `ruff`、`--full` 含 12 個韌體目標建置）。
 
-目前共 **57 項單元測試**（涵蓋 v2/v3 pipeline、四元數轉歐拉角、內嵌 Peer Summary、Command v3 與 `0xE0` ESP-NOW 回覆解複用、紅綠燈嚴重度判定、`CommandV3Client` HMAC-SHA256 `MAC64` / PSK 載入與輪替保護、Wired-Only `SAFE` GNSS 閘門、離線 `.bin → CSV`、v3 任務模擬器、macOS Qt5 plugin bootstrap、serial lifecycle、CSV 與 headless UI presentation）。
+- `TelemetryCsvLogger` 預設保持 v2 相容欄位；`MainWindow` 啟用 `include_v3_columns=True` 與 `raw_bin_sidecar=True`，同步記錄 Dual-FC v3 延伸欄位與無損原始 `.bin` 旁路檔（每 1 s 或狀態轉換時 `flush()`，降低主執行緒 I/O 尖峰）。
+- `MapView`（上限 `5000` 點環形緩衝，4 Hz 節流）與 `PlotPanel` 皆採 `_dirty` 旗標跳過閒置重繪。
+
+目前共 **63 項單元測試**（涵蓋 v2/v3 pipeline、四元數轉歐拉角、內嵌 Peer Summary、Command v3 與 `0xE0` ESP-NOW 回覆解複用、紅綠燈嚴重度判定、`CommandV3Client` HMAC-SHA256 `MAC64` / PSK 載入與輪替保護、Wired-Only `SAFE` GNSS 閘門、離線 `.bin → CSV`、v3 任務模擬器、macOS Qt5 plugin bootstrap、v3 CSV + `.bin` sidecar、GUI widget 回歸測試、serial lifecycle 與 headless UI presentation）。

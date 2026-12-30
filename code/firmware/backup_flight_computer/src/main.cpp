@@ -2,6 +2,7 @@
 #include <CommandV3.h>
 #include <TelemetryV3.h>
 #include <Wire.h>
+#include <atomic>
 #include <esp_system.h>
 #include <esp_task_wdt.h>
 #include <math.h>
@@ -22,6 +23,8 @@
 #include "navigation/attitude_estimator.h"
 #include "recovery/recovery_manager.h"
 #include "security/challenge_response.h"
+#include "security/dual_cmd_coordinator.h"
+#include "security/psk_store.h"
 #include "storage/flight_checkpoint.h"
 #include "storage/sd_bin_logger.h"
 #include "telemetry/telemetry_v3_builder.h"
@@ -38,13 +41,6 @@ constexpr uint32_t kUsbMirrorPeriodMs = 100;  // 10 Hz
 constexpr uint32_t kCheckpointPeriodMs = 1000;
 constexpr uint32_t kCommitTimeoutMs = 500;
 constexpr size_t kSdQueueDepth = 64;
-
-struct PendingApprovedCmd {
-  bool active = false;
-  uint32_t session_id = 0;
-  uint8_t cmd_code = 0;
-  uint32_t approved_ms = 0;
-};
 
 struct TelemetryFrameBlob {
   uint8_t bytes[protocol::kTelemetryV3FrameLength];
@@ -79,7 +75,8 @@ core::FlightStateMachine g_fsm(core::FcId::kBackup);
 core::PeerEvaluator g_peer_eval;
 core::RecoveryManager g_recovery;
 core::AttestationManager g_attest(board::missionIdentity());
-core::ChallengeManager g_challenge(board::kBenchCommandPsk, board::kBenchCommandPskLen);
+core::ChallengeManager g_challenge(nullptr, 0);
+core::BackupTwoPhaseCommit g_two_phase(kCommitTimeoutMs);
 core::TelemetryV3Builder g_v3_builder;
 
 // Shared state.
@@ -101,7 +98,7 @@ uint8_t g_last_event_seq = 0;
 bool g_software_armed = false;
 bool g_ground_test_active = false;
 bool g_servo_stall_latched = false;
-PendingApprovedCmd g_pending_commit;
+std::atomic<bool> g_sd_flush_req{false};
 uint32_t g_peer_tx_seq = 0;
 uint32_t g_sd_drop_count = 0;
 
@@ -271,6 +268,7 @@ void flightControlTask(void *arg) {
         espnow_active = false;
       }
       if (fev.state_changed) {
+        g_sd_flush_req.store(true);
         if (cur_state == core::FlightState::kArmed && prev_state != core::FlightState::kArmed) {
           g_attest.lockForArmed();
           recordEvent(1);
@@ -560,10 +558,7 @@ void peerUartTask(void *arg) {
                code == protocol::CmdV3CmdCode::kDisarmRequest ||
                code == protocol::CmdV3CmdCode::kGroundTestEnter ||
                code == protocol::CmdV3CmdCode::kGroundTestExit)) {
-            g_pending_commit.active = true;
-            g_pending_commit.session_id = ev.session_id;
-            g_pending_commit.cmd_code = ev.signed_cmd.cmd_code;
-            g_pending_commit.approved_ms = now_ms;
+            g_two_phase.stageApproved(ev.session_id, ev.signed_cmd.cmd_code, now_ms);
           }
           cur_state = g_fsm.state();
           xSemaphoreGive(g_state_mutex);
@@ -580,10 +575,7 @@ void peerUartTask(void *arg) {
                                                  static_cast<uint8_t>(cur_state));
       } else if (ev.type == comms::BackupPeerRxType::kCommandCommit) {
         if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(15)) == pdTRUE) {
-          if (g_pending_commit.active &&
-              ev.session_id == g_pending_commit.session_id &&
-              ev.cmd_code == g_pending_commit.cmd_code &&
-              core::elapsedMs(now_ms, g_pending_commit.approved_ms) <= kCommitTimeoutMs) {
+          if (g_two_phase.consumeCommit(ev.session_id, ev.cmd_code, now_ms)) {
             const auto code = static_cast<protocol::CmdV3CmdCode>(ev.cmd_code);
             if (code == protocol::CmdV3CmdCode::kArmRequest) {
               if (readPhysicalSafeHigh() && !g_espnow.isActive()) {
@@ -600,16 +592,12 @@ void peerUartTask(void *arg) {
               g_ground_test_active = false;
             }
           }
-          g_pending_commit.active = false;
           xSemaphoreGive(g_state_mutex);
         }
       }
     }
 
-    if (g_pending_commit.active &&
-        core::elapsedMs(now_ms, g_pending_commit.approved_ms) > kCommitTimeoutMs) {
-      g_pending_commit.active = false;
-    }
+    g_two_phase.pollTimeout(now_ms);
 
     vTaskDelay(pdMS_TO_TICKS(5));
   }
@@ -669,6 +657,8 @@ void sdLoggerTask(void *arg) {
   for (;;) {
     if (xQueueReceive(g_sd_queue, &blob, pdMS_TO_TICKS(50)) == pdTRUE) {
       g_sd_logger.appendFrame(blob.bytes, millis());
+    } else if (g_sd_flush_req.exchange(false)) {
+      (void)g_sd_logger.flushNow(millis());
     } else {
       g_sd_logger.pollFlush(millis());
     }
@@ -690,6 +680,13 @@ void setup() {
   g_sd_queue = xQueueCreate(kSdQueueDepth, sizeof(TelemetryFrameBlob));
 
   g_boot_session_id = g_checkpoint.allocateNextBootSession();
+
+  // Load Command v3 PSK from NVS (flight_live fails closed to 0 if unprovisioned).
+  uint8_t cmd_psk[32] = {0};
+  const size_t cmd_psk_len = storage::loadCommandPsk(
+      cmd_psk, board::kBenchCommandPsk, board::kBenchCommandPskLen);
+  g_challenge.setPsk(cmd_psk, cmd_psk_len);
+  memset(cmd_psk, 0, sizeof(cmd_psk));
 
   storage::FlightCheckpointData cp;
   if (g_checkpoint.loadActive(&cp)) {

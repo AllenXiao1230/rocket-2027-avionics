@@ -231,4 +231,10 @@ git diff --check
 - **測試環境圓整**：
   - 將 Ground Station Python 3.14 虛擬環境遷至非 iCloud 目錄 `~/.venvs/rocket_gs`（`apps/ground_station/.venv` 改為 symlink），新增 `apps/ground_station/requirements-dev.txt`（`pytest`、`pytest-cov`、`ruff`、`mypy`）並於 `~/.venvs/rocket_gs` 配置 `rocket_workspace.pth`。
   - `firmware/camera/platformio.ini` 新增 `[env:native]` 與 `test/test_avi_writer/test_main.cpp`（4 項 Unity 測試驗證 RIFF/AVI header、0 fps fallback、chunk 與 `idx1`）。
-  - 新增統一驗證腳本 `tools/run_all_checks.py`（支援 `--fast`、`--coverage`、`--lint`、`--strict`、`--gui-smoke`、`--full`；所有快取導向 `/tmp` 以保持工作區乾淨）。
+  - 新增統一驗證腳本 `tools/run_all_checks.py`（支援 `--fast`、`--coverage`、`--lint`、`--strict`、`--cppcheck`、`--gui-smoke`、`--full`；所有快取導向 `/tmp` 以保持工作區乾淨）。
+- **Stage 1 優化與缺口收斂（無硬體風險）**：
+  - `firmware/camera/src/main.cpp` 徹底移除 Arduino `String` 動態配置，改用固定 `char` 緩衝與 `snprintf()` / `strcmp()`，消除長時間錄影 heap fragmentation 風險。
+  - 新增 `code/pyproject.toml`（集中管理 `pytest` / `ruff` / `mypy`）與 `.github/workflows/ci.yml`；修復全部 4 處 `mypy` 錯誤、`ruff` 全部告警（含 `serial_worker.py` `S110` 改 debug log 與 `StrEnum`）及整合 Homebrew `cppcheck` 靜態分析。
+  - Ground Station：`MapView` 改 `deque(maxlen=5000)` + 4 Hz 節流重繪、`PlotPanel` 加 `_dirty` 旗標、`TelemetryCsvLogger` 新增選用 `include_v3_columns` 與 `raw_bin_sidecar`（`MainWindow` 啟用並改 1 s / 狀態切換 `flush()`）；新增 `tests/test_gui_widgets.py` 補強 GUI widget 回歸測試。
+  - 抽離共用 ESP32-S3 基礎庫 `firmware/shared_esp32/`（`EspNowMaint`、`FlightCheckpointStore`、分離 `write()`/`flush()` 1 s 且 NVS $O(1)$ 記憶檔號之 `SdBinLogger`，以及 `rev2_flight_live` 未佈建 NVS/`FLIGHT_PSK_HEX` 即 fail-closed 的 `PskStore`），移除 Main/Backup 共 12 個重複檔案。
+  - 抽出純 C++17 `DualCmdCoordinator`（`MainDualCmdCoordinator` + `BackupTwoPhaseCommit`）與 `ChallengeManager::setPsk()` 至 `firmware/flight_core/`，並補齊對應原生 Unity 測試。

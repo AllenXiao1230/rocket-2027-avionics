@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 
-class ConnectionMode(str, Enum):
+class ConnectionMode(StrEnum):
     """How the ground-station computer is physically connected."""
 
     DIRECT_FLIGHT_COMPUTER_UART = "direct_flight_computer_uart"

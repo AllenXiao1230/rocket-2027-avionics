@@ -21,8 +21,6 @@ from .telemetry import (
     is_valid_v2_frame,
 )
 from .telemetry_v3 import (
-    MixedTelemetryStreamParser,
-    TelemetryV3Frame,
     V3_PEER_FC_ID_SHIFT,
     V3_SRC_ALT_SHIFT,
     V3_SRC_BUILD_MODE_SHIFT,
@@ -33,6 +31,8 @@ from .telemetry_v3 import (
     V3_SRC_PEER_STALE_BIT,
     V3_SRC_QUAT_DROP_SHIFT,
     V3_SRC_RECOVERY_CAPABLE_BIT,
+    MixedTelemetryStreamParser,
+    TelemetryV3Frame,
     build_v3_frame,
     decode_alt_dm_offset,
     decode_peer_age_20ms,

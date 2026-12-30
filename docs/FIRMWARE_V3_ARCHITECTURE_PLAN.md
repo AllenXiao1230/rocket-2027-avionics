@@ -486,3 +486,16 @@ stateDiagram-v2
 3. **[上板必驗] `U4 MAX-M10S` UART 極性**：已從網表確認 `U4.2 TXD` 連至 `U1.GPIO48` 與 `U15.GPIO48`（`R4/R75`），`U4.3 RXD` 連至 `U1.GPIO47`（`R5`）；軟體初始化務必使用 Main `RX=48, TX=47`、Backup `RX=48, TX=-1`。
 4. **[上板必驗] `Ground_Terminal_Rev2` SuperMini 腳號映射**：核對實購 `ESP32-S3 SuperMini` 的 `p1..p9` 絲印與真實 GPIO 對應後，才可填入 `ground_receiver` 腳位檔並燒錄。
 5. **[架構差異備忘] Rev2 與 ADR-0010 / 0025 / 0072 之差異**：本規劃依決議純針對現有 `main_Rev2` 單板雙 MCU 簡化實作，不含硬體獨立 Authority Latch、雙飛控分板與異頻 Backup RF；在正式進入 2027 FRR／`Flight Configuration Release Gate` 前，若決定改版至最終分板硬體，屆時須另案補齊上述硬體與對應韌體抽象層。
+
+### 10.1 Stage 2 待辦清單（實板 Bring-Up 與 HIL 前升級）
+
+Stage 1（安全衛生、CI、`cppcheck`、地面站效能與 v3/raw `.bin` 錄製、`shared_esp32` 去重複、`DualCmdCoordinator`、`PskStore` flight-live fail-closed）已於 2026-12-30 完成離線驗證；以下硬體相依項目待 Rev2 實板到位後逐項執行與驗證：
+
+- [ ] `ICM-42688-P` 硬體 FIFO burst + `INT1` DRDY 時間戳重建（Main `U5` / Backup `U18`）
+- [ ] `AttitudeEstimator` 接入 vendored xioTechnologies `Fusion` AHRS（搭配轉台／實機姿態驗證）
+- [ ] `LIS3MDLTR` 升級 3×3 soft-iron 矩陣並自 NVS 載入實板磁場校準（`setCalibration()`）
+- [ ] `BQ25887` 補齊 NTC 電池溫度暫存器讀取與保護門檻
+- [ ] `Ground_Terminal_Rev2` `p1..p9` 實板絲印與 GPIO 映射確認
+- [ ] 正式飛行 NVS PSK 佈建流程（`rk27_sec`/`cmd_psk`）與 `rev2_flight_live` fail-closed 實板驗證
+- [ ] 舊版 `code/firmware/flight_computer/` 封存時機確認（封存前維持 48/48 v2 回歸通過）
+- [ ] Rev2 實板 Bring-Up 與雙通道 HIL 簽核（`U5.1 SEN_3V3` 手動補線、Peer UART 交叉示波器確認、5 h 續航與故障注入）

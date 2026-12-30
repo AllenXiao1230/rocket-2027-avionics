@@ -1,0 +1,11 @@
+{
+  "name": "SharedEsp32",
+  "version": "1.0.0",
+  "description": "Shared ESP32-S3 infrastructure for Rocket 2027 Main and Backup flight computers (ESP-NOW maint, checkpoint, O(1) SD logger, NVS PSK loader).",
+  "frameworks": ["arduino"],
+  "platforms": ["espressif32"],
+  "build": {
+    "srcDir": "src",
+    "includeDir": "src"
+  }
+}

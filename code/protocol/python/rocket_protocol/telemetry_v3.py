@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
 import struct
+from dataclasses import dataclass
 
-from .generated import V2_FRAME_LENGTH, V2_MESSAGE_TYPE_TELEMETRY, V2_SYNC, V2_VERSION
+from .generated import V2_FRAME_LENGTH, V2_MESSAGE_TYPE_TELEMETRY, V2_VERSION
 from .generated_v3 import *
 from .telemetry import FrameDecodeError, TelemetryFrame, crc16_ccitt_false, decode_v2_frame, is_valid_v2_frame
-
 
 _SQRT2 = math.sqrt(2.0)
 _S3_SCALE = 32767.0 * _SQRT2

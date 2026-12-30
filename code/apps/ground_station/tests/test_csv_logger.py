@@ -7,9 +7,12 @@ import unittest
 
 from rocket_ground_station.application.csv_logger import (
     CSV_COLUMNS,
+    CSV_V3_COLUMNS,
     TelemetryCsvLogger,
 )
 from rocket_ground_station.application.models import (
+    DualFcV3Metadata,
+    PeerEmbeddedSummary,
     PipelineDiagnostics,
     TelemetrySnapshot,
 )
@@ -241,6 +244,83 @@ class TelemetryCsvLoggerTests(unittest.TestCase):
             with self.assertRaisesRegex(OSError, "close failed"):
                 file_logger.close()
             self.assertFalse(file_logger.closed)
+
+    def test_v3_columns_and_raw_bin_sidecar(self):
+        peer = PeerEmbeddedSummary(
+            present=True,
+            fresh=True,
+            cfg_match=True,
+            gnss_match=True,
+            dual_accept=True,
+            peer_fc_id=2,
+            authority_state=2,
+            flight_state=4,
+            drogue_ch_state=1,
+            gnss_qual_flags=0x03,
+            age_ms=40,
+            boot_id=1,
+            seq_low12=7,
+            inhibit_bits=0x0001,
+            cfg_rev=2,
+            fault_flags=0x0010,
+            alt_agl_m=1234.5,
+            vel_z_mps=45.6,
+        )
+        v3 = DualFcV3Metadata(
+            fc_id=1,
+            boot_session_id=1,
+            utc_unix_s=1767225600,
+            mission_cfg_rev=2,
+            manifest_hash16=0x1234,
+            gnss_expected_cfg_id=1,
+            gnss_qual_flags=0x03,
+            authority_state=1,
+            flight_state_raw=4,
+            drogue_ch_state=1,
+            main_ch_state=0,
+            local_inhibit_bits=0x0001,
+            fault_flags=0x0002,
+            last_event_code=2,
+            last_event_seq=1,
+            heading_source=2,
+            build_safety_mode=0,
+            peer_stale=False,
+            cfg_mismatch_latch=False,
+            gnss_locked=True,
+            recovery_capable=True,
+            espnow_active=False,
+            baro_press_pa=90000.0,
+            baro_temp_c=20.0,
+            vel_z_mps=46.0,
+            quaternion_nb=(1.0, 0.0, 0.0, 0.0),
+            bq_present=False,
+            bq_chg_status=0,
+            peer=peer,
+        )
+        raw_bytes = b"\xA5\x5A\x03\x68\x01TEST"
+        with tempfile.TemporaryDirectory() as root:
+            with TelemetryCsvLogger(
+                root,
+                clock=lambda: FIXED_UTC,
+                include_v3_columns=True,
+                raw_bin_sidecar=True,
+            ) as logger:
+                logger.log_raw(raw_bytes)
+                logger.log(snapshot(protocol_version=3, v3=v3), replace(diagnostics(), v3_frames=1))
+                logger.log(snapshot(protocol_version=2, v3=None), diagnostics())
+                csv_path = logger.path
+                raw_path = logger.raw_path
+
+            assert raw_path is not None
+            self.assertEqual(raw_path.read_bytes(), raw_bytes)
+            rows = read_rows(csv_path)
+            self.assertEqual(tuple(rows[0]), CSV_V3_COLUMNS)
+            self.assertEqual(rows[0]["v3_fc_id"], "1")
+            self.assertEqual(rows[0]["v3_fault_flags"], "0x0002")
+            self.assertEqual(rows[0]["v3_peer_alt_agl_m"], "1234.5")
+            self.assertEqual(rows[0]["v3_peer_fault_flags"], "0x0010")
+            self.assertEqual(rows[1]["v3_fc_id"], "")
+            self.assertEqual(rows[1]["v3_peer_alt_agl_m"], "")
 
 
 if __name__ == "__main__":

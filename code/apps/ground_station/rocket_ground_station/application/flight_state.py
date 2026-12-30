@@ -51,8 +51,8 @@ _ERROR_LABELS = (
 )
 
 
-def coerce_flight_state(value: int | None) -> FlightState | None:
-    if value is None:
+def coerce_flight_state(value: object) -> FlightState | None:
+    if value is None or isinstance(value, bool) or not isinstance(value, int):
         return None
     try:
         return FlightState(value)

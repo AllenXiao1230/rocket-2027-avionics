@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import json
 import math
-from pathlib import Path
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "python"))
@@ -53,7 +53,7 @@ class TestTelemetryV3(unittest.TestCase):
             qn = tuple(c / norm for c in q)
             s3, dropped = rp.encode_smallest_three_quat(qn)
             rec = rp.decode_smallest_three_quat(s3, dropped)
-            dot = abs(sum(a * b for a, b in zip(qn, rec)))
+            dot = abs(sum(a * b for a, b in zip(qn, rec, strict=True)))
             angle_err_deg = math.degrees(2.0 * math.acos(min(1.0, dot)))
             self.assertLess(angle_err_deg, 0.01)
 

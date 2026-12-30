@@ -1,7 +1,7 @@
 import json
-from pathlib import Path
 import sys
 import unittest
+from pathlib import Path
 
 PROTOCOL_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROTOCOL_ROOT / "python"))
@@ -9,12 +9,12 @@ sys.path.insert(0, str(PROTOCOL_ROOT / "python"))
 from rocket_protocol import (
     INVALID_I16,
     INVALID_I32,
-    INVALID_U16,
     INVALID_U8,
-    TelemetryStreamParser,
+    INVALID_U16,
     VALID_ERROR_CODE,
     VALID_FLIGHT_STATE,
     VALID_WATER,
+    TelemetryStreamParser,
     build_v2_frame,
     crc16_ccitt_false,
     decode_frame,

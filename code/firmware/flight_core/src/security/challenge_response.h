@@ -39,6 +39,8 @@ class ChallengeManager {
   ChallengeManager(const uint8_t *psk, size_t psk_len);
 
   void reset();
+  void setPsk(const uint8_t *psk, size_t psk_len);
+  bool hasValidPsk() const { return psk_len_ >= 16; }
   bool issueChallenge(uint32_t now_ms,
                       uint32_t session_id,
                       uint8_t source_id,

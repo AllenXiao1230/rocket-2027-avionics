@@ -5,9 +5,9 @@ from PyQt5.QtCore import QObject, pyqtSignal
 from rocket_ground_station.transport import (
     SerialEvent,
     SerialEventKind,
-    SerialWorker as TransportSerialWorker,
     SerialWorkerConfig,
 )
+from rocket_ground_station.transport import SerialWorker as TransportSerialWorker
 
 
 class SerialWorker(QObject):

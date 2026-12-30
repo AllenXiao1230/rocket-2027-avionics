@@ -1,21 +1,28 @@
-from pathlib import Path
 import time
-# gui_main.py
-from PyQt5.QtWidgets import (
-    QMainWindow,
-    QWidget,
-    QVBoxLayout,
-    QHBoxLayout,
-    QLabel,
-    QGroupBox,
-    QSplitter,
-    QTabWidget,
-)
+from pathlib import Path
+
+from battery_panel import BatteryPanel
+from event_indicator_panel import EventIndicatorPanel
+from gui_widgets import LogControlPanel, SpeedAltitudePanel, TelemetryPanel
+from map_view import MapView
+from mission_time import MissionTimePanel
+from plot_panel import PlotPanel
 from PyQt5.QtCore import Qt, QTimer
 
-from .command_v3_panel import CommandV3Panel
-from .dual_fc_panel import DualFcPanel
-from .qt_serial_worker import SerialWorker
+# gui_main.py
+from PyQt5.QtWidgets import (
+    QGroupBox,
+    QHBoxLayout,
+    QMainWindow,
+    QSplitter,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+from rocket_attitude import RocketAttitudeView
+from serial_panel import SerialPanel
+from state_control_panel import StateControlPanel
+
 from rocket_ground_station.application import (
     FlightState,
     TelemetryPipeline,
@@ -30,16 +37,9 @@ from rocket_ground_station.application.commands import (
 )
 from rocket_ground_station.application.csv_logger import TelemetryCsvLogger
 
-from rocket_attitude import RocketAttitudeView
-from battery_panel import BatteryPanel
-from plot_panel import PlotPanel
-from event_indicator_panel import EventIndicatorPanel
-from state_control_panel import StateControlPanel
-from serial_panel import SerialPanel
-from mission_time import MissionTimePanel
-from map_view import MapView
-from gui_widgets import TelemetryPanel, SpeedAltitudePanel, LogControlPanel
-
+from .command_v3_panel import CommandV3Panel
+from .dual_fc_panel import DualFcPanel
+from .qt_serial_worker import SerialWorker
 
 
 def _runtime_data_directory() -> Path:
@@ -63,9 +63,13 @@ class MainWindow(QMainWindow):
 
         # ---- Core logic ----
         self._boot_time_seconds = 0.0
-        self._current_flight_state = None
+        self._current_flight_state: FlightState | None = None
         self._connection_mode = ConnectionMode.LORA_GROUND_RECEIVER
-        self._logger = None
+        self._logger: TelemetryCsvLogger | None = None
+        self._last_logger_flush_monotonic = 0.0
+        self._first_rx_monotonic: float | None = None
+        self._last_frame_monotonic: float | None = None
+        self._rx_bytes = 0
         self._reset_frame_state()
         self.telemetry = {
             "time": 0.0,
@@ -250,6 +254,13 @@ class MainWindow(QMainWindow):
             if self._first_rx_monotonic is None:
                 self._first_rx_monotonic = time.monotonic()
             self._rx_bytes += len(raw)
+            if self._logger is not None:
+                try:
+                    self._logger.log_raw(raw)
+                except OSError as exc:
+                    self.event_panel.add_event(f"RAW .bin write failed: {exc}")
+                    self._close_logger()
+                    self.log_panel.set_active(False)
         self._maybe_log_non_telemetry_serial(raw)
         self._process_telemetry_stream(raw)
         self._update_stream_diagnostics()
@@ -499,7 +510,9 @@ class MainWindow(QMainWindow):
             self._last_boot_session = snapshot.boot_session
 
         self._boot_time_seconds = snapshot.uptime_s
+        prev_flight_state = self._current_flight_state
         state = coerce_flight_state(snapshot.flight_state)
+        state_changed = state != prev_flight_state
         if state is None:
             self._clear_current_state()
         elif state != self._current_flight_state:
@@ -576,7 +589,10 @@ class MainWindow(QMainWindow):
         if self._logger:
             try:
                 self._logger.log(snapshot, self._pipeline.diagnostics)
-                self._logger.flush()
+                now_mono = time.monotonic()
+                if state_changed or (now_mono - self._last_logger_flush_monotonic) >= 1.0:
+                    self._logger.flush()
+                    self._last_logger_flush_monotonic = now_mono
             except Exception as exc:
                 self.event_panel.add_event(f"CSV write failed: {exc}")
                 self._close_logger()
@@ -588,13 +604,17 @@ class MainWindow(QMainWindow):
         if enable:
             try:
                 self._logger = TelemetryCsvLogger(
-                    _runtime_data_directory()
+                    _runtime_data_directory(),
+                    include_v3_columns=True,
+                    raw_bin_sidecar=True,
                 )
+                self._last_logger_flush_monotonic = time.monotonic()
                 self.event_panel.add_event(
-                    f"開始記錄 CSV: {self._logger.path}"
+                    f"開始記錄 CSV+BIN: {self._logger.path}"
                 )
                 self.log_panel.set_active(True)
             except Exception as e:
+                self._logger = None
                 self.event_panel.add_event(f"記錄啟動失敗: {e}")
                 self.log_panel.set_active(False)
         else:

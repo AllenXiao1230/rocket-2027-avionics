@@ -8,13 +8,19 @@ namespace rocket {
 namespace core {
 
 ChallengeManager::ChallengeManager(const uint8_t *psk, size_t psk_len) {
+  setPsk(psk, psk_len);
+  next_counter_ = 1;
+}
+
+void ChallengeManager::setPsk(const uint8_t *psk, size_t psk_len) {
+  memset(psk_, 0, sizeof(psk_));
   if (psk != nullptr && psk_len >= 16) {
     psk_len_ = psk_len <= sizeof(psk_) ? psk_len : sizeof(psk_);
     memcpy(psk_, psk, psk_len_);
   } else {
     psk_len_ = 0;
   }
-  reset();
+  session_ = ChallengeSession();
 }
 
 void ChallengeManager::reset() {

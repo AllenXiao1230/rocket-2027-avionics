@@ -6,8 +6,6 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 
-#include "model/flight_types.h"
-
 namespace rocket {
 namespace comms {
 

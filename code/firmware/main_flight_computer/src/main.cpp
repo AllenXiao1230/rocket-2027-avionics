@@ -29,6 +29,8 @@
 #include "navigation/attitude_estimator.h"
 #include "recovery/recovery_manager.h"
 #include "security/challenge_response.h"
+#include "security/dual_cmd_coordinator.h"
+#include "security/psk_store.h"
 #include "storage/flight_checkpoint.h"
 #include "storage/sd_bin_logger.h"
 #include "telemetry/telemetry_v3_builder.h"
@@ -65,26 +67,6 @@ struct ReplyPacket {
   protocol::CmdV3Transport transport = protocol::CmdV3Transport::kUnknown;
   uint8_t bytes[40] = {0};
   size_t len = 0;
-};
-
-struct PendingChallenge {
-  bool active = false;
-  uint32_t session_id = 0;
-  uint32_t started_ms = 0;
-  protocol::CmdV3Transport transport = protocol::CmdV3Transport::kUnknown;
-  protocol::ChallengeReqV3 req;
-  uint8_t main_nonce[8] = {0};
-};
-
-struct PendingSignedCmd {
-  bool active = false;
-  uint32_t session_id = 0;
-  uint32_t started_ms = 0;
-  protocol::CmdV3Transport transport = protocol::CmdV3Transport::kUnknown;
-  protocol::SignedCmdV3 cmd;
-  uint8_t main_status = static_cast<uint8_t>(protocol::CmdV3AckStatus::kRejected);
-  uint16_t main_reject_bits = 0;
-  uint8_t main_state = static_cast<uint8_t>(core::FlightState::kSafe);
 };
 
 // Shared synchronization primitives.
@@ -130,7 +112,8 @@ core::FlightStateMachine g_fsm(core::FcId::kMain);
 core::PeerEvaluator g_peer_eval;
 core::RecoveryManager g_recovery;
 core::AttestationManager g_attest(board::missionIdentity());
-core::ChallengeManager g_challenge(board::kBenchCommandPsk, board::kBenchCommandPskLen);
+core::ChallengeManager g_challenge(nullptr, 0);
+core::MainDualCmdCoordinator g_dual_coord(kDualAcceptTimeoutMs);
 core::TelemetryV3Builder g_v3_builder;
 core::LoRaScheduler g_lora_sched;
 
@@ -165,6 +148,7 @@ bool g_servo_stall_latched = false;
 std::atomic<bool> g_gnss_config_req{false};
 std::atomic<bool> g_pending_rtc_write{false};
 std::atomic<uint32_t> g_pending_rtc_unix{0};
+std::atomic<bool> g_sd_flush_req{false};
 uint32_t g_next_session_id = 1;
 uint32_t g_peer_tx_seq = 0;
 uint32_t g_sd_drop_count = 0;
@@ -172,9 +156,6 @@ uint32_t g_sd_drop_count = 0;
 TelemetryFrameBlob g_latest_frame;
 bool g_have_latest_frame = false;
 core::PeerStatusData g_latest_local_peer_status;
-
-PendingChallenge g_pending_chal;
-PendingSignedCmd g_pending_cmd;
 
 bool readPhysicalSafeHigh() {
   // main_Rev2: active-LOW = SAFE (key inserted), HIGH = armable.
@@ -386,6 +367,7 @@ void flightControlTask(void *arg) {
       }
 
       if (fev.state_changed) {
+        g_sd_flush_req.store(true);
         if (cur_state == core::FlightState::kArmed && prev_state != core::FlightState::kArmed) {
           g_attest.lockForArmed();
           enqueueCamPulse(board::kCamPulseArmMs);
@@ -662,25 +644,16 @@ void gnssTask(void *arg) {
   }
 }
 
-void finishDualAck(uint8_t bkp_status, uint16_t bkp_reject, uint8_t bkp_state) {
-  protocol::DualAckV3 ack;
-  ack.source_id = g_pending_cmd.cmd.source_id;
-  ack.cmd_code = g_pending_cmd.cmd.cmd_code;
-  ack.session_id = g_pending_cmd.session_id;
-  ack.main_status = g_pending_cmd.main_status;
-  ack.backup_status = bkp_status;
-  ack.main_reject_bits = g_pending_cmd.main_reject_bits;
-  ack.backup_reject_bits = bkp_reject;
-  ack.main_state = g_pending_cmd.main_state;
-  ack.backup_state = bkp_state;
-
-  bool both_ok =
-      (ack.main_status == static_cast<uint8_t>(protocol::CmdV3AckStatus::kAccepted)) &&
-      (ack.backup_status == static_cast<uint8_t>(protocol::CmdV3AckStatus::kAccepted));
+void applyDualDecision(const core::DualDecisionResult &res) {
+  if (!res.valid) {
+    return;
+  }
+  protocol::DualAckV3 ack = res.ack;
+  bool both_ok = res.should_apply_and_commit;
   bool applied = false;
   if (both_ok) {
     if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(20)) == pdTRUE) {
-      const auto code = static_cast<protocol::CmdV3CmdCode>(g_pending_cmd.cmd.cmd_code);
+      const auto code = static_cast<protocol::CmdV3CmdCode>(res.cmd.cmd_code);
       if (code == protocol::CmdV3CmdCode::kArmRequest) {
         g_espnow.hardDisable();
         g_software_armed = true;
@@ -694,7 +667,7 @@ void finishDualAck(uint8_t bkp_status, uint16_t bkp_reject, uint8_t bkp_state) {
       } else if (code == protocol::CmdV3CmdCode::kGroundTestExit) {
         g_ground_test_active = false;
       } else if (code == protocol::CmdV3CmdCode::kRtcSync) {
-        g_pending_rtc_unix.store(g_pending_cmd.cmd.param0);
+        g_pending_rtc_unix.store(res.cmd.param0);
         g_pending_rtc_write.store(true);
       } else if (code == protocol::CmdV3CmdCode::kGnssConfigWrite) {
         g_gnss_config_req.store(true);
@@ -714,14 +687,13 @@ void finishDualAck(uint8_t bkp_status, uint16_t bkp_reject, uint8_t bkp_state) {
                            : protocol::CmdV3AckStatus::kRejected);
 
   if (both_ok && applied) {
-    (void)g_peer_uart.sendCommandCommit(g_pending_cmd.session_id, g_pending_cmd.cmd.cmd_code);
+    (void)g_peer_uart.sendCommandCommit(res.ack.session_id, res.cmd.cmd_code);
   }
 
   uint8_t frame[protocol::kCmdV3LenDualAck];
   if (protocol::encodeDualAckV3(ack, frame, sizeof(frame))) {
-    pushReply(g_pending_cmd.transport, frame, sizeof(frame));
+    pushReply(res.transport, frame, sizeof(frame));
   }
-  g_pending_cmd.active = false;
 }
 
 void peerUartTask(void *arg) {
@@ -760,29 +732,33 @@ void peerUartTask(void *arg) {
           xSemaphoreGive(g_state_mutex);
         }
       } else if (ev.type == comms::PeerRxEventType::kChallengeNonceAck) {
-        if (g_pending_chal.active && ev.nonce_ack.session_id == g_pending_chal.session_id) {
+        core::PendingChallengeState chal;
+        if (g_dual_coord.onBackupNonce(ev.nonce_ack.session_id, &chal)) {
           protocol::ChallengeRespV3 resp;
+          bool issued = false;
           if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(10)) == pdTRUE) {
-            (void)g_challenge.issueChallenge(now_ms,
-                                             g_pending_chal.session_id,
-                                             g_pending_chal.req.source_id,
-                                             g_pending_chal.req.cmd_code,
-                                             g_pending_chal.main_nonce,
-                                             ev.nonce_ack.backup_nonce,
-                                             10000,
-                                             &resp);
+            issued = g_challenge.issueChallenge(now_ms,
+                                                chal.session_id,
+                                                chal.req.source_id,
+                                                chal.req.cmd_code,
+                                                chal.main_nonce,
+                                                ev.nonce_ack.backup_nonce,
+                                                10000,
+                                                &resp);
             xSemaphoreGive(g_state_mutex);
           }
-          uint8_t frame[protocol::kCmdV3LenChallengeResp];
-          if (protocol::encodeChallengeRespV3(resp, frame, sizeof(frame))) {
-            pushReply(g_pending_chal.transport, frame, sizeof(frame));
+          if (issued) {
+            uint8_t frame[protocol::kCmdV3LenChallengeResp];
+            if (protocol::encodeChallengeRespV3(resp, frame, sizeof(frame))) {
+              pushReply(chal.transport, frame, sizeof(frame));
+            }
           }
-          g_pending_chal.active = false;
         }
       } else if (ev.type == comms::PeerRxEventType::kCommandDecisionAck) {
-        if (g_pending_cmd.active && ev.cmd_ack.session_id == g_pending_cmd.session_id) {
-          finishDualAck(ev.cmd_ack.status, ev.cmd_ack.reject_bits, ev.cmd_ack.backup_state);
-        }
+        applyDualDecision(g_dual_coord.onBackupDecision(ev.cmd_ack.session_id,
+                                                        ev.cmd_ack.status,
+                                                        ev.cmd_ack.reject_bits,
+                                                        ev.cmd_ack.backup_state));
       }
     }
 
@@ -793,16 +769,10 @@ void peerUartTask(void *arg) {
         uint32_t sid = esp_random();
         if (sid == 0) sid = 1;
         g_next_session_id = sid;
-        g_pending_chal.active = true;
-        g_pending_chal.session_id = sid;
-        g_pending_chal.started_ms = now_ms;
-        g_pending_chal.transport = item.transport;
-        g_pending_chal.req = item.challenge_req;
-        esp_fill_random(g_pending_chal.main_nonce, sizeof(g_pending_chal.main_nonce));
-        (void)g_peer_uart.sendChallengeRelay(g_pending_chal.session_id,
-                                             g_pending_chal.main_nonce,
-                                             item.raw,
-                                             item.raw_len);
+        uint8_t main_nonce[8];
+        esp_fill_random(main_nonce, sizeof(main_nonce));
+        g_dual_coord.beginChallenge(sid, now_ms, item.transport, item.challenge_req, main_nonce);
+        (void)g_peer_uart.sendChallengeRelay(sid, main_nonce, item.raw, item.raw_len);
       } else if (item.type == comms::UsbCmdEventType::kSignedCmd) {
         const auto code = static_cast<protocol::CmdV3CmdCode>(item.signed_cmd.cmd_code);
 
@@ -868,31 +838,19 @@ void peerUartTask(void *arg) {
           reject |= protocol::kCmdV3RejectPeerTimeout;
         }
 
-        g_pending_cmd.active = true;
-        g_pending_cmd.session_id = item.signed_cmd.session_id;
-        g_pending_cmd.started_ms = now_ms;
-        g_pending_cmd.transport = item.transport;
-        g_pending_cmd.cmd = item.signed_cmd;
-        g_pending_cmd.main_reject_bits = reject;
-        g_pending_cmd.main_status = static_cast<uint8_t>(
-            reject == 0 ? protocol::CmdV3AckStatus::kAccepted : protocol::CmdV3AckStatus::kRejected);
-        g_pending_cmd.main_state = static_cast<uint8_t>(cur_state);
+        g_dual_coord.beginSignedCmd(item.signed_cmd.session_id,
+                                    now_ms,
+                                    item.transport,
+                                    item.signed_cmd,
+                                    reject,
+                                    cur_state);
 
         (void)g_peer_uart.sendSignedCmdRelay(item.raw, item.raw_len);
       }
     }
 
     // Fail-closed timeouts for pending Dual Acceptance transactions.
-    if (g_pending_chal.active &&
-        core::elapsedMs(now_ms, g_pending_chal.started_ms) >= kDualAcceptTimeoutMs) {
-      g_pending_chal.active = false;
-    }
-    if (g_pending_cmd.active &&
-        core::elapsedMs(now_ms, g_pending_cmd.started_ms) >= kDualAcceptTimeoutMs) {
-      finishDualAck(static_cast<uint8_t>(protocol::CmdV3AckStatus::kTimeout),
-                    protocol::kCmdV3RejectPeerTimeout,
-                    0);
-    }
+    applyDualDecision(g_dual_coord.pollTimeout(now_ms));
 
     vTaskDelay(pdMS_TO_TICKS(5));
   }
@@ -1065,6 +1023,8 @@ void sdLoggerTask(void *arg) {
   for (;;) {
     if (xQueueReceive(g_sd_queue, &blob, pdMS_TO_TICKS(50)) == pdTRUE) {
       g_sd_logger.appendFrame(blob.bytes, millis());
+    } else if (g_sd_flush_req.exchange(false)) {
+      (void)g_sd_logger.flushNow(millis());
     } else {
       g_sd_logger.pollFlush(millis());
     }
@@ -1092,6 +1052,13 @@ void setup() {
   g_cam_pulse_queue = xQueueCreate(8, sizeof(uint16_t));
 
   g_boot_session_id = g_checkpoint.allocateNextBootSession();
+
+  // Load Command v3 PSK from NVS (flight_live fails closed to 0 if unprovisioned).
+  uint8_t cmd_psk[32] = {0};
+  const size_t cmd_psk_len = storage::loadCommandPsk(
+      cmd_psk, board::kBenchCommandPsk, board::kBenchCommandPskLen);
+  g_challenge.setPsk(cmd_psk, cmd_psk_len);
+  memset(cmd_psk, 0, sizeof(cmd_psk));
 
   storage::FlightCheckpointData cp;
   if (g_checkpoint.loadActive(&cp)) {

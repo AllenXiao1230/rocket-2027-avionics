@@ -6,6 +6,10 @@
 #include <Arduino.h>
 #include <FS.h>
 #include <SD_MMC.h>
+#include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 // Standalone flight recorder + UART monitor endpoint for OV5640/ESP32-CAM.
 //
@@ -114,55 +118,48 @@ uint32_t framesCaptured = 0;
 uint32_t captureFailures = 0;
 uint32_t lastCaptureMs = 0;
 uint32_t lastFrameBytes = 0;
-String commandBuffer;
+char commandBuffer[96] = {0};
+size_t commandLen = 0;
 
-String jsonStatus() {
-  String json = "{";
-  json += "\"burst\":";
-  json += burstEnabled ? "true" : "false";
-  json += ",\"interval_ms\":";
-  json += burstIntervalMs;
-  json += ",\"frames\":";
-  json += framesCaptured;
-  json += ",\"failures\":";
-  json += captureFailures;
-  json += ",\"last_capture_ms\":";
-  json += lastCaptureMs;
-  json += ",\"last_frame_bytes\":";
-  json += lastFrameBytes;
-  json += ",\"sd_ready\":";
-  json += sdReady ? "true" : "false";
-  json += ",\"recording\":";
-  json += recordingActive ? "true" : "false";
-  json += ",\"auto_record\":";
-  json += autoRecordEnabled ? "true" : "false";
-  json += ",\"session\":";
-  json += sessionNumber;
-  json += ",\"segment\":";
-  json += segmentNumber;
-  json += ",\"rec_frames\":";
-  json += totalRecordedFrames;
-  json += ",\"segments_done\":";
-  json += totalSegmentsCompleted;
-  json += ",\"sd_errors\":";
-  json += sdWriteErrors;
-  json += ",\"sync_events\":";
-  json += syncEventsCount;
-  json += ",\"last_event\":\"";
-  json += lastSyncEvent;
-  json += "\",\"uptime_ms\":";
-  json += millis();
-  json += ",\"free_heap\":";
-  json += ESP.getFreeHeap();
-  json += ",\"psram\":";
-  json += psramFound() ? "true" : "false";
-  json += "}";
-  return json;
+void formatJsonStatus(char *buf, size_t cap) {
+  if (buf == nullptr || cap == 0) {
+    return;
+  }
+  snprintf(
+      buf,
+      cap,
+      "{\"burst\":%s,\"interval_ms\":%lu,\"frames\":%lu,\"failures\":%lu,"
+      "\"last_capture_ms\":%lu,\"last_frame_bytes\":%lu,\"sd_ready\":%s,"
+      "\"recording\":%s,\"auto_record\":%s,\"session\":%lu,\"segment\":%lu,"
+      "\"rec_frames\":%lu,\"segments_done\":%lu,\"sd_errors\":%lu,"
+      "\"sync_events\":%lu,\"last_event\":\"%s\",\"uptime_ms\":%lu,"
+      "\"free_heap\":%lu,\"psram\":%s}",
+      burstEnabled ? "true" : "false",
+      static_cast<unsigned long>(burstIntervalMs),
+      static_cast<unsigned long>(framesCaptured),
+      static_cast<unsigned long>(captureFailures),
+      static_cast<unsigned long>(lastCaptureMs),
+      static_cast<unsigned long>(lastFrameBytes),
+      sdReady ? "true" : "false",
+      recordingActive ? "true" : "false",
+      autoRecordEnabled ? "true" : "false",
+      static_cast<unsigned long>(sessionNumber),
+      static_cast<unsigned long>(segmentNumber),
+      static_cast<unsigned long>(totalRecordedFrames),
+      static_cast<unsigned long>(totalSegmentsCompleted),
+      static_cast<unsigned long>(sdWriteErrors),
+      static_cast<unsigned long>(syncEventsCount),
+      lastSyncEvent,
+      static_cast<unsigned long>(millis()),
+      static_cast<unsigned long>(ESP.getFreeHeap()),
+      psramFound() ? "true" : "false");
 }
 
 void sendStatus() {
+  char json[384];
+  formatJsonStatus(json, sizeof(json));
   Serial.print("CAM_STATUS ");
-  Serial.println(jsonStatus());
+  Serial.println(json);
 }
 
 void closeSegment(bool writeIndex) {
@@ -445,34 +442,44 @@ void recordOneFrame(uint32_t nowMs) {
   esp_camera_fb_return(fb);
 }
 
-void handleCommand(String command) {
-  command.trim();
-  command.toUpperCase();
-
-  if (command.length() == 0) {
+void handleCommand(char *command) {
+  if (command == nullptr) {
     return;
   }
+  while (*command != '\0' && isspace(static_cast<unsigned char>(*command))) {
+    command++;
+  }
+  size_t len = strlen(command);
+  while (len > 0 && isspace(static_cast<unsigned char>(command[len - 1]))) {
+    command[--len] = '\0';
+  }
+  if (len == 0) {
+    return;
+  }
+  for (size_t i = 0; i < len; ++i) {
+    command[i] = static_cast<char>(toupper(static_cast<unsigned char>(command[i])));
+  }
 
-  if (command == "STATUS") {
+  if (strcmp(command, "STATUS") == 0) {
     sendStatus();
     return;
   }
 
-  if (command == "CAPTURE") {
+  if (strcmp(command, "CAPTURE") == 0) {
     captureFrameForUart();
     return;
   }
 
-  if (command == "BURST STOP") {
+  if (strcmp(command, "BURST STOP") == 0) {
     burstEnabled = false;
     sendStatus();
     return;
   }
 
-  if (command.startsWith("BURST START")) {
-    int lastSpace = command.lastIndexOf(' ');
-    if (lastSpace > 0) {
-      uint32_t requested = command.substring(lastSpace + 1).toInt();
+  if (strncmp(command, "BURST START", 11) == 0) {
+    const char *lastSpace = strrchr(command, ' ');
+    if (lastSpace != nullptr && lastSpace[1] != '\0') {
+      const unsigned long requested = strtoul(lastSpace + 1, nullptr, 10);
       if (requested > 0) {
         burstIntervalMs = constrain(requested, 500UL, 60000UL);
       }
@@ -483,7 +490,7 @@ void handleCommand(String command) {
     return;
   }
 
-  if (command == "REC START") {
+  if (strcmp(command, "REC START") == 0) {
     autoRecordEnabled = true;
     if (!sdReady) {
       initSdCard();
@@ -495,14 +502,14 @@ void handleCommand(String command) {
     return;
   }
 
-  if (command == "REC STOP") {
+  if (strcmp(command, "REC STOP") == 0) {
     autoRecordEnabled = false;
     closeSegment(true);
     sendStatus();
     return;
   }
 
-  if (command == "REC ROTATE") {
+  if (strcmp(command, "REC ROTATE") == 0) {
     if (sdReady && autoRecordEnabled) {
       openNextSegment(millis());
     }
@@ -516,19 +523,22 @@ void handleCommand(String command) {
 
 void pollSerialCommands() {
   while (Serial.available() > 0) {
-    char ch = static_cast<char>(Serial.read());
+    const char ch = static_cast<char>(Serial.read());
     if (ch == '\n' || ch == '\r') {
-      if (commandBuffer.length() > 0) {
+      if (commandLen > 0) {
+        commandBuffer[commandLen] = '\0';
         handleCommand(commandBuffer);
-        commandBuffer = "";
+        commandLen = 0;
+        commandBuffer[0] = '\0';
       }
       continue;
     }
 
-    if (commandBuffer.length() < 96) {
-      commandBuffer += ch;
+    if (commandLen < sizeof(commandBuffer) - 1) {
+      commandBuffer[commandLen++] = ch;
     } else {
-      commandBuffer = "";
+      commandLen = 0;
+      commandBuffer[0] = '\0';
       Serial.println("CAM_ERROR command_too_long");
     }
   }
@@ -640,7 +650,8 @@ void setup() {
   pinMode(kSyncPulsePin, INPUT_PULLDOWN);
   attachInterrupt(digitalPinToInterrupt(kSyncPulsePin), onSyncPulseEdge, CHANGE);
 
-  commandBuffer.reserve(96);
+  commandLen = 0;
+  commandBuffer[0] = '\0';
   Serial.println("CAM_BOOT Rocket ESP32-CAM OV5640 SD+UART Recorder");
   setupCamera();
 

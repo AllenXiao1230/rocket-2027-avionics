@@ -24,6 +24,7 @@ class PlotPanel(QWidget):
         self._t_start: float | None = None
         self._last_elapsed = 0.0
         self._legend_shown = False
+        self._dirty = False
 
         self._init_ui()
 
@@ -66,10 +67,12 @@ class PlotPanel(QWidget):
             self._times.append(now)
             self._alts.append(altitude)
             self._last_elapsed = max(self._last_elapsed, now - self._t_start)
+            self._dirty = True
         if backup_altitude is not None:
             self._bkp_times.append(now)
             self._bkp_alts.append(backup_altitude)
             self._last_elapsed = max(self._last_elapsed, now - self._t_start)
+            self._dirty = True
 
     def reset(self):
         """Clear both curves on disconnect or session reset."""
@@ -80,6 +83,7 @@ class PlotPanel(QWidget):
         self._bkp_alts.clear()
         self._t_start = None
         self._last_elapsed = 0.0
+        self._dirty = False
         self._line.set_data([], [])
         self._bkp_line.set_data([], [])
         if self._legend_shown:
@@ -97,8 +101,9 @@ class PlotPanel(QWidget):
             alts.popleft()
 
     def _redraw(self):
-        if not self._times and not self._bkp_times:
+        if not self._dirty or (not self._times and not self._bkp_times):
             return
+        self._dirty = False
 
         t_last = max(
             self._times[-1] if self._times else 0.0,

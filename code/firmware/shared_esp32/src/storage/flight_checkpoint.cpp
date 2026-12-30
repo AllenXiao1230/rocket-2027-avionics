@@ -2,6 +2,7 @@
 
 #include <Preferences.h>
 #include <math.h>
+#include <stddef.h>
 #include <string.h>
 
 namespace rocket {
@@ -47,7 +48,6 @@ FlightCheckpointStore::FlightCheckpointStore(const char *nvs_namespace)
     : nvs_namespace_(nvs_namespace) {}
 
 uint32_t FlightCheckpointStore::computeChecksum(const uint8_t *data, size_t len) {
-  // Standard FNV-1a 32-bit integrity check.
   uint32_t hash = 2166136261U;
   for (size_t i = 0; i < len; ++i) {
     hash ^= data[i];

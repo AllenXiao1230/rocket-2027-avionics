@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
+import csv
+import struct
+import sys
 from dataclasses import dataclass
 from importlib.util import find_spec
 from pathlib import Path
-import struct
-import sys
-import csv
 
 if find_spec("rocket_protocol") is None:
     for parent in Path(__file__).resolve().parents:
@@ -23,13 +23,8 @@ from rocket_protocol import (
     CMD_V3_ACK_STATUS_TIMEOUT,
     CMD_V3_CMD_CODE_ARM_REQUEST,
     CMD_V3_CMD_CODE_CAL_READ,
-    CMD_V3_CMD_CODE_DISARM_REQUEST,
     CMD_V3_CMD_CODE_GNSS_CONFIG_WRITE,
-    CMD_V3_CMD_CODE_GROUND_TEST_ACTUATE,
-    CMD_V3_CMD_CODE_GROUND_TEST_ENTER,
-    CMD_V3_CMD_CODE_GROUND_TEST_EXIT,
     CMD_V3_CMD_CODE_MAINT_DIAG_PEEK,
-    CMD_V3_CMD_CODE_RTC_SYNC,
     CMD_V3_REJECT_BAD_CRC,
     CMD_V3_REJECT_BAD_MAC,
     CMD_V3_REJECT_BAD_SESSION,
@@ -68,7 +63,6 @@ from rocket_protocol import (
 )
 
 from .commands import CommandRejected, ConnectionMode, policy_for
-
 
 _REJECT_LABELS = (
     (CMD_V3_REJECT_BAD_CRC, "BAD_CRC"),
