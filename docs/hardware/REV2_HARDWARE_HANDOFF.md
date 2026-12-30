@@ -1,6 +1,6 @@
 # Rocket 2027 Rev2 航電硬體交接文件（`rocket_main_smd_Rev2`）
 
-> **交接結論（BLUF）**：4 塊 Rev2 板（`power_Rev2`、`Cam&Mos_Rev2`、`main_Rev2`、`Ground_Terminal_Rev2`）的 **4 項 P0 必改缺陷與所有可落地 P1 / P2 項目已於原理圖全數修正完成**，EasyEDA DRC 與 `.enet` 網表驗證皆為 **0 error / 0 fatalError / 0 short / 0 dangling / 0 single-pin named net**；`main_rev2_pins.h` 分壓常數已對齊實板為 `kBatteryDividerScale = 3.2667f`（含 `power:J_VBAT_SENSE` 串聯 `R26 = 1 kΩ`）。**2026-12-30 第二輪（`/grill-me` Category A 決議）已再補：`Cam&Mos` 雙獨立 Arming Key 斷開座 `J_ARM_M/B`、`main` `PWM_M` 下拉 `R84`、`power` `J_VBAT_SENSE` 與 `PG#/INT#` 上拉＋測試點（見 §2.6）。****目前僅完成原理圖修正與韌體編譯，不等於 PCB Layout 完成、台架驗證通過、HIL Pass 或飛行資格。**
+> **交接結論（BLUF）**：4 塊 Rev2 板（`power_Rev2`、`Cam&Mos_Rev2`、`main_Rev2`、`Ground_Terminal_Rev2`）的 **4 項 P0 必改缺陷與所有可落地 P1 / P2 項目已於原理圖全數修正完成**，EasyEDA DRC 與 `.enet` 網表驗證皆為 **0 error / 0 fatalError / 0 short / 0 dangling / 0 single-pin named net**；`main_rev2_pins.h` 分壓常數已對齊實板為 `kBatteryDividerScale = 3.2667f`（含 `power:J_VBAT_SENSE` 串聯 `R26 = 1 kΩ`）。**2026-12-30 第二輪（`/grill-me` Category A 決議）已再補：`Cam&Mos` 雙獨立 Arming Key 斷開座 `J_ARM_M/B`、`main` `PWM_M` 下拉 `R84`、`power` `J_VBAT_SENSE` 與 `PG#/INT#` 上拉＋測試點（見 §2.5）。**目前僅完成原理圖修正與韌體編譯，不等於 PCB Layout 完成、台架驗證通過、HIL Pass 或飛行資格。**
 
 ---
 
@@ -9,7 +9,7 @@
 | 項目 | 路徑／數值 | 備註 |
 | --- | --- | --- |
 | **已修正 EasyEDA 專案** | [rocket_main_smd_Rev2.eprj2](../../PCB/rocket_main_smd_Rev2.eprj2) | 僅修改 4 張原理圖，**未改動任何 PCB 走線** |
-| **修改前本機備份** | `PCB/rocket_main_smd_Rev2_backup_20261230.eprj2` | SHA-256 `777f8ab4b91fd9d6923a61321fa9bf25c8790e48219b61b95d10b51ed27b6fc8`（僅留本機不進 Git；Git 歷史點為 `2c583e3`） |
+| **修改前本機備份** | `PCB/rocket_main_smd_Rev2_backup_20261230.eprj2`（第一輪前）<br>`PCB/rocket_main_smd_Rev2_backup_pre_catA.eprj2`（第二輪前） | 第一輪前 SHA-256 `777f8ab4b91fd9d6923a61321fa9bf25c8790e48219b61b95d10b51ed27b6fc8`（僅留本機不進 Git；Git 歷史點：`2c583e3` → `1704fe1` → `f263abd`） |
 | **官方原廠 Datasheet** | [PCB/datasheet/](../../PCB/datasheet/)（**33 份 PDF**） | 含已歸檔 `E22-900M22S.pdf` v1.3 與 6 份新導入元件 PDF |
 | **IC 設計規則總典** | [IC_DESIGN_REFERENCE.md](IC_DESIGN_REFERENCE.md) | 原廠接線規則、公式、位址真值表與陷阱 |
 | **完整審查紀錄** | [REV2_SCHEMATIC_REVIEW.md](REV2_SCHEMATIC_REVIEW.md) | 分板 P0–P3、Power Tree、I²C 表與修正狀態 |
@@ -19,9 +19,9 @@
 
 | 板別 | 元件數 | 網路數 | EasyEDA DRC 結果 | 單腳懸空命名網路 |
 | --- | ---: | ---: | --- | ---: |
-| `power_Rev2` | 102 | —（第二輪未重計）| 0 error / 0 fatalError / 0 short / 4 warn (`ATTRMATCHCODE`)（第二輪後） | 0 |
+| `power_Rev2` | 102 | 60 | 0 error / 0 fatalError / 0 short / 4 warn (`ATTRMATCHCODE`) | 0 |
 | `Cam&Mos_Rev2` | 36 | 24 | 0 error / 0 fatalError / 0 short（warn 皆為既有 `OBJECTOUTSIDESHEET` / `CHECKFLOATPIN` / 10× `ATTRMATCHCODE`） | 0 |
-| `main_Rev2` | 211 | 139 | 0 error / 0 fatalError / 0 short / 20 warn（既有 `ONENETNAME` `SEN_3V3`、`ATTRMATCHCODE`、`CHECKFLOATPIN`） | 0 |
+| `main_Rev2` | 211 | 140 | 0 error / 0 fatalError / 0 short / 20 warn（既有 `ONENETNAME` `SEN_3V3`、`ATTRMATCHCODE`、`CHECKFLOATPIN`） | 0 |
 | `Ground_Terminal_Rev2` | 10 | 12 | 0 error / 0 short / 2 warn | 0 |
 
 ---
@@ -43,6 +43,7 @@
   - `BQ_REGN`：由 `U5.11` / `C14.2` 拉至 `R9.2`（`TS` 分壓頂端）。
   - `U5.24 (PSEL)`：脫離 `USB_5V`，改接 `GND`。
   - `U11.1` / `U14.1 (VINA)`：已斷開 `BAT_1S+` / `BAT_1S+_CAM`，僅接 `C42` / `C43` 至 `GND`（`EN` 與 `PS/SYNC` 仍保留接電池）。
+  - **第二輪新增元件／網路**：另見 §2.5（`J_VBAT_SENSE`、`R26–R28`、`TP_PG`、`TP_INT`）。
 
 ### 2.2 `Cam&Mos_Rev2`
 
@@ -57,21 +58,7 @@
   - `R11`、`R12`：新增 0603 `1 kΩ`（靠近 `CAM_1` / `CAM_2` 插座）。
   - `D3`：新增 **`SMBJ5.0A R5G`**（SMB TVS，靠近 `U15` `5V_CAM` 輸入）。
 - **異動網路**：兩路切換全面改為 **High-Side**（`VIN+_M/B → Q1/Q3.S`、`Q1/Q3.D → VOUT+_M/B → J3/J1.1`、`J3/J1.2` 與 `CN1/CN3.1` 改永久直連 `GND`）；`PWM_M/B` 經 `R8/R10` 輸出至 `PWM_M/B_OUT → J3/J1.3`。
-- **外觀清理（非電氣）**：舊 `D4184 N Channel Mosfet driver board` 內嵌參考圖已於第二輪（`sch_PrimitiveObject.delete`）刪除。
-
-### 2.6 第二輪（Category A）異動 — 2026-12-30
-
-| 板別 | 位號 | 操作 | 料號（LCSC） | 說明 |
-| --- | --- | --- | --- | --- |
-| `Cam&Mos` | `J_ARM_M`, `J_ARM_B` | 新增 (×2) | `XT30PW-M` (`C431092`) | 串於 `CN1.2→VIN+_M`、`CN3.2→VIN+_B`；網路 `VIN_RAW_M/B`（輸入側）→ `VIN+_M/B`（負載側） |
-| `Cam&Mos` | 內嵌圖 | 刪除 | — | `D4184` 舊參考圖 |
-| `main` | `R84` | 新增 | `0603WAF1003T5E` (`C25803`) | `PWM_M`(`U1.15 IO3`) → `GND` 100 kΩ 下拉 |
-| `power` | `J_VBAT_SENSE` | 新增 | `BM02B-GHS-TBT(LF)(SN)` (`C161690`) | `1:GND, 2:VBAT_SENSE`，與 `main:CN4` 1-to-1 對接 |
-| `power` | `R26` | 新增 | `0603WAF1001T5E` (`C21190`) | `BAT_2S+`→`J_VBAT_SENSE.2` 串聯 1 kΩ（線束短路限流 8.4 mA／70.6 mW） |
-| `power` | `R27`, `R28` | 新增 | `RC0402FR-0710KL` (`C60490`) | `PG#`/`INT#` 10 kΩ 上拉至 `3V3` |
-| `power` | `TP_PG`, `TP_INT` | 新增 | `Test-Point` (0.5 mm) | 測試點 |
-
-> **PCB 端須「從原理圖更新 PCB」**，並手動拉線／擺放新增元件。`J_ARM_M/B` 為高電流路徑（XT30，參考 `CN1/CN3` 銅寬）。第二輪 DRC：4 張圖 0 error / 0 fatalError；`.enet` 斷言通過（`CN1.2=J_ARM_M.1`、`J_ARM_M.2=VIN+_M`、`PWM_M={U1.15,CN2.3,R84.2}` 等）。
+- **外觀清理（非電氣）**：舊 `D4184 N Channel Mosfet driver board` 內嵌參考圖已於第二輪（`sch_PrimitiveObject.delete`）刪除；第二輪新增之 `J_ARM_M/B` 另見 §2.5。
 
 ### 2.3 `main_Rev2`
 
@@ -92,10 +79,26 @@
   - `GPS_TX → U31 → GPS_TX_ISO → R75 → GPS_TX_B → U15.25`
   - `U5.9`、`U18.9`（`ICM-42688-P` `INT2/FSYNC`）改接 `GND`；請同時確認先前的 **`U5.1 (AP_AD0) → SEN_3V3`** 飛線已完成鋪銅。
   - `U2 (E22-900M22S)` 佈線鐵律：**模組正下方禁止走任何高速／電源線**，僅使用郵票孔 `Pin 21 (ANT)` 至 `RF2`，嚴禁與 IPEX 雙接。
+  - **第二輪新增元件**：另見 §2.5（`R84` `100 kΩ` 下拉 `PWM_M`）。
 
 ### 2.4 `Ground_Terminal_Rev2`
 
 - `R2` 同封裝（0603）換為 `10 kΩ`（`0603WAF1002T5E`），統一與 `R3` 一致，無需重拉銅箔。
+
+### 2.5 第二輪（Category A）異動 — 2026-12-30（commit `f263abd`）
+
+| 板別 | 位號 | 操作 | 料號（LCSC） | 說明 |
+| --- | --- | --- | --- | --- |
+| `Cam&Mos` | `J_ARM_M`, `J_ARM_B` | 新增 (×2) | `XT30PW-M` (`C431092`) | 串於 `CN1.2→VIN+_M`、`CN3.2→VIN+_B`；網路 `VIN_RAW_M/B`（輸入側）→ `VIN+_M/B`（負載側） |
+| `Cam&Mos` | 內嵌圖 | 刪除 | — | `D4184` 舊參考圖 |
+| `main` | `R84` | 新增 | `0603WAF1003T5E` (`C25803`) | `PWM_M`(`U1.15 IO3`) → `GND` 100 kΩ 下拉 |
+| `power` | `J_VBAT_SENSE` | 新增 | `BM02B-GHS-TBT(LF)(SN)` (`C161690`) | `1:GND, 2:VBAT_SENSE`，與 `main:CN4` 1-to-1 對接 |
+| `power` | `R26` | 新增 | `0603WAF1001T5E` (`C21190`) | `BAT_2S+`→`J_VBAT_SENSE.2` 串聯 1 kΩ（線束短路限流 8.4 mA／70.6 mW） |
+| `power` | `R27`, `R28` | 新增 | `RC0402FR-0710KL` (`C60490`) | `PG#`/`INT#` 10 kΩ 上拉至 `3V3` |
+| `power` | `TP_PG`, `TP_INT` | 新增 | `Test-Point` (0.5 mm) | 測試點（已清除 `U5.1`/`U5.6` No-Connect 標記） |
+
+> **PCB 端須「從原理圖更新 PCB」**，並手動擺放／拉線上述新增元件。`J_ARM_M/B` 為高電流路徑（XT30，銅寬參考 `CN1/CN3`）。第二輪 DRC：4 張圖 0 error / 0 fatalError；`.enet` 斷言通過（`CN1.2=J_ARM_M.1`、`J_ARM_M.2=VIN+_M`、`CN3.2=J_ARM_B.1`、`J_ARM_B.2=VIN+_B`、`PWM_M={U1.15,CN2.3,R84.2}`、`BQ_PG_N={U5.1,R27.1,TP_PG.1}`、`BQ_INT_N={U5.6,R28.1,TP_INT.1}`）。
+> **外觀／目視備註**：`Cam&Mos` 的 `J_ARM_M/B` 周圍標籤略擠、`power` 的 `R28` 位於 `M_Power` 框外（皆為純外觀問題，電氣連線已由網表確認）；`main:R84` 放大截圖未拍到正確區域，僅靠 `.enet` 網表驗證，建議開圖時順手目視確認。
 
 ---
 
@@ -130,6 +133,12 @@
 | `main` | `U12, U13, U27, U28` | 移除 (×4) | 原 `LESD5D5.0CT1G` | SOD-523 |
 | `main` | `U11, U26` | 替換 (×2) | `USBLC6-2SC6` (`C7519`) | SOT-23-6L |
 | `Ground_Terminal` | `R2` | 替換 | `0603WAF1002T5E` (`C25804`) | R0603 |
+| `Cam&Mos`（第二輪） | `J_ARM_M, J_ARM_B` | 新增 (×2) | `XT30PW-M` (`C431092`) | CONN-TH_XT30PW-M |
+| `main`（第二輪） | `R84` | 新增 | `0603WAF1003T5E` (`C25803`) | R0603 |
+| `power`（第二輪） | `J_VBAT_SENSE` | 新增 | `BM02B-GHS-TBT(LF)(SN)` (`C161690`) | CONN-SMD_2P-P1.25 |
+| `power`（第二輪） | `R26` | 新增 | `0603WAF1001T5E` (`C21190`) | R0603 |
+| `power`（第二輪） | `R27, R28` | 新增 (×2) | `RC0402FR-0710KL` (`C60490`) | R0402 |
+| `power`（第二輪） | `TP_PG, TP_INT` | 新增 (×2) | `Test-Point` | Test-Point-0.5mm |
 
 > **採購防呆提醒**：LoRa 模組務必鎖定 **22-pin `E22-900M22S`（`C411293`, `20×14 mm`）**，嚴禁誤購 20-pin 不相容之 `E22-900MM22S`；天線須選 **915 MHz**（`E22-900M22S v1.3` p.11 原廠表誤植為 433/490 MHz）。
 
@@ -143,7 +152,7 @@
 | --- | --- | --- | --- |
 | `power↔main` | **已決議** | `J_BQI2C` / `BQ25887` | **Rev2 不做跨板 I²C**：`power:J_BQI2C`（含 `R17/R18`）定調為純台架除錯座；電池電壓改由 `power:J_VBAT_SENSE` → `main:CN4` → `ADC_IN`（`3.2667×`）。`0x6A`/`0x6B` 衝突僅影響台架使用，實板 I²C Scan 後再定。 |
 | `M-P2-06` | **硬體已補／待 PCB** | `Cam&Mos:J_ARM_M/B` / `main:R84` | 已加雙獨立 XT30 Arming Key 斷開座 `J_ARM_M`（`CN1→VIN+_M`）、`J_ARM_B`（`CN3→VIN+_B`），SAFE 時實體切斷回收能量（對齊 ADR-0019 / ADR-0018）；`PWM_M`(`IO3`) 補 `R84=100 kΩ` 下拉。**尚待**：eFuse `EFUSE_STRAP_JTAG_SEL=0` 確認、`main:CN5` 僅保留狀態回讀之文件化。 |
-| `ADR-0025` / `ADR-0010` | **P1（已決議延後）** | 系統架構 | Rev2 維持單板雙 MCU、**不加硬體 Authority Latch**（決議：落差明列為 Rev3／ADR 修訂追蹤項，見 [FIRMWARE_V3_ARCHITECTURE_PLAN.md](../FIRMWARE_V3_ARCHITECTURE_PLAN.md) §10）。 |
+| `ADR-0025` / `ADR-0010` | **P1（待隊長回覆）** | 系統架構 | Rev2 維持單板雙 MCU、**不加硬體 Authority Latch**。已開立 [Issue #29](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/29)（指派 `@Jack6Zheng`）詢問「雙向互監 vs. 單向硬體 Authority Latch」及 Rev2/Rev3 分板規劃；追蹤見 [FIRMWARE_V3_ARCHITECTURE_PLAN.md](../FIRMWARE_V3_ARCHITECTURE_PLAN.md) §10。 |
 | `P-P2-03` | **已修（原理圖）** | `power:U5` | `PG#`→`R27 10 kΩ`↑`3V3`＋`TP_PG`；`INT#`→`R28 10 kΩ`↑`3V3`＋`TP_INT`（已清除 `U5.1/U5.6` 的 No-Connect 標記）。 |
 | `M-P3-03` | **已結案（文件）** | `main:U10` | 網表確認為 `BS-0601-SK-4W` **CR2032** 座（ESR ~10–20 Ω，`650 µA` 脈衝壓降 ~`13 mV`）符合需求；僅留 BOM 實裝核對。 |
 | `BOM/外部` | **P3** | 第三方模組 | `ESP32-CAM` 與 `ESP32-S3 SuperMini` 無原廠 PDF，須留存採購批次實板照片與 LDO 型號紀錄。 |

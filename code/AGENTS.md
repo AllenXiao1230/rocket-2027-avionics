@@ -266,4 +266,5 @@ git diff --check
 
 - **原理圖（僅原理圖，不動 PCB 走線）**：`Cam&Mos_Rev2` 新增 `J_ARM_M`/`J_ARM_B`（`XT30PW-M` `C431092`）串入 `CN1→VIN+_M`、`CN3→VIN+_B` 作實體 Arming Key 斷開（ADR-0019/0018），並刪除舊 `D4184` 參考圖；`main_Rev2` 新增 `R84=100 kΩ` 下拉 `PWM_M`(`IO3` strapping)；`power_Rev2` 新增 `J_VBAT_SENSE`＋`R26=1 kΩ`（供 `main:CN4`）、`R27/R28=10 kΩ` 上拉與 `TP_PG/TP_INT`（清除 `U5.1/U5.6` No-Connect）。決議：Rev2 不做跨板 I²C（`J_BQI2C` 僅台架除錯）、不加硬體 Authority Latch（`ADR-0010/0025` 列 Rev3 追蹤）。
 - **韌體**：`main_rev2_pins.h` `kBatteryDividerScale = 3.2667f`（`(1+33+15)/15`）；`BQ25887` 探測維持選配且缺席時靜默。
+- **追蹤**：已開立 [Issue #29](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/29)（指派 `@Jack6Zheng`）確認 ADR-0010（雙向互監 vs. 單向硬體 Authority Latch）與 ADR-0025 Rev2/Rev3 分板規劃。
 - **驗證**：4 張原理圖 EasyEDA DRC 0 error / 0 fatalError，`.enet` 斷言通過；不等於 PCB Layout 完成、台架量測、HIL Pass 或飛行資格。

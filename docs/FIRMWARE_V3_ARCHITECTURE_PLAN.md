@@ -485,7 +485,7 @@ stateDiagram-v2
 2. **[上板必驗] `main_Rev2` 雙機 Peer UART 交叉線序**：`U1` 設 `TX=GPIO5, RX=GPIO6`；`U15` 必須設 `RX=GPIO13, TX=GPIO14`。首次上電須以示波器確認無雙輸出端對撞。
 3. **[上板必驗] `U4 MAX-M10S` UART 極性**：已從網表確認 `U4.2 TXD` 連至 `U1.GPIO48` 與 `U15.GPIO48`（`R4/R75`），`U4.3 RXD` 連至 `U1.GPIO47`（`R5`）；軟體初始化務必使用 Main `RX=48, TX=47`、Backup `RX=48, TX=-1`。
 4. **[上板必驗] `Ground_Terminal_Rev2` SuperMini 腳號映射**：核對實購 `ESP32-S3 SuperMini` 的 `p1..p9` 絲印與真實 GPIO 對應後，才可填入 `ground_receiver` 腳位檔並燒錄。
-5. **[架構差異備忘] Rev2 與 ADR-0010 / 0025 / 0072 之差異**：本規劃依決議純針對現有 `main_Rev2` 單板雙 MCU 簡化實作，不含硬體獨立 Authority Latch、雙飛控分板與異頻 Backup RF；在正式進入 2027 FRR／`Flight Configuration Release Gate` 前，若決定改版至最終分板硬體，屆時須另案補齊上述硬體與對應韌體抽象層。
+5. **[架構差異備忘] Rev2 與 ADR-0010 / 0025 / 0072 之差異**：本規劃依決議純針對現有 `main_Rev2` 單板雙 MCU 簡化實作，不含硬體獨立 Authority Latch、雙飛控分板與異頻 Backup RF；關於「雙向互監 vs. 單向硬體 Authority Latch」與 Rev2/Rev3 分板規劃，已開立 [Issue #29](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/29) 待 `@Jack6Zheng` 回覆。在正式進入 2027 FRR／`Flight Configuration Release Gate` 前，若決定改版至最終分板硬體，屆時須另案補齊上述硬體與對應韌體抽象層。
 
 ### 10.1 Stage 2 待辦清單（實板 Bring-Up 與 HIL 前升級）
 
