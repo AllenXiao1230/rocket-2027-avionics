@@ -1030,6 +1030,7 @@
               <tr><td>尾翼模態（12-30 ACP）</td><td colspan="2">一彎 <strong>275.7 Hz</strong> · 一扭 <strong>825.3 Hz</strong> · 二彎 <strong>1,323.5 Hz</strong>（顫振暫用 1,040 m/s, SF 3.26）</td></tr>
               <tr><td>發動機外壁溫度</td><td colspan="2">平均最高 <strong>80.5 °C</strong>（+2σ 約 <strong>127.6 °C</strong>，附件 16 V2）</td></tr>
               <tr><td>2026-12-29 關鍵決議</td><td colspan="2">POF 板只噴防水膠不裝盒 · 酬載插電即待機不裝開關 · Backup 不裝無線電 · 阻力傘門檻 <strong>2,500 m</strong></td></tr>
+              <tr><td>2026-12-31 最新更新</td><td colspan="2">兩組 CO₂ <strong>正常同時釋放</strong>（取代 0.8 s 間隔）· CO₂ 伺服電池與飛控電池<strong>分開</strong>（≤6.8 V）· 飛控 ESP-NOW 改為<strong>確認升空後關閉</strong> · 隔板 4.70 kN 候選（前 <strong>100.7 g</strong> / 後 <strong>104.9 g</strong>，SF 2.05；定案前仍以 139 g / 4.50 kN 為準）· 新增 Issue <strong>#30–#32</strong></td></tr>
             </tbody>
           </table>
         </div>
@@ -1206,10 +1207,10 @@ const sysDetails = {
     'Command v3：Challenge-Response / HMAC-SHA256 MAC64 / Dual Acceptance（雙飛控確認）。',
     '預設處於 downlink-only 模式，避免誤發指令。'
   ]},
-  'sys-payload': { title: 'Additional Mission Payload（尾翼振動酬載）', meta: 'ADR-0030 · 完全隔離零 RF', items: [
-    '錐形 POF 光纖消逝波強度調變（非 FBG）量測尾翼振動（50 Hz / 4 kHz + 32 KB 預觸發 + CRC-32）。',
-    '獨立 1S2P 18650 電池與 microSD，開機呼叫 btStop()，與航電零電源線／零資料線連接。',
-    '注意：rocket_payload 獨立圖頁目前尚有 27 個 OVERLAPPIN 待凍結處理。'
+  'sys-payload': { title: 'Additional Mission Payload（尾翼振動酬載）', meta: '12-30/31 規格更新 · ADS8353IPW / 12 kS/s', items: [
+    '錐形 POF 光纖消逝波強度調變（非 FBG）量測尾翼振動；12-30 拍板 ADC 改 ADS8353IPW、每通道 12 kS/s（取代 4 kHz）。',
+    'ESP-NOW Ch 1 僅用於地面切換狀態與檢測，起飛後（IMU 判定）關閉 RF 且重啟不得自開（須通過 VP-26，取代 ADR-0030 零 RF）。',
+    '獨立 18650 電池與 microSD（續航不足可加第 3 顆）；與飛控/熔斷板互不接線。'
   ]},
   'sys-tracker': { title: 'Official GPS Tracker（公版定位器）', meta: '附件 18 · LRR-F02 強制設備', items: [
     'Meshtastic / LoRa 923.75–924 MHz（中心 923.875 MHz），每 5 秒回報位置。',
