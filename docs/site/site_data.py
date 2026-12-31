@@ -28,6 +28,7 @@ PAGES = {
 }
 REQUIRED = ("id", "name", "owner", "status", "summary")
 LIST_FIELDS = ("stage", "specs", "issues", "tests", "todos", "docs", "pages", "links")
+ID_RE = re.compile(r"^[a-z0-9-]+$")
 ISSUE_RE = re.compile(r"^(av|str|rec)#\d+$")
 
 
@@ -50,6 +51,8 @@ def _check_item(item: dict, where: str, errors: list[str]) -> None:
         if not isinstance(item.get(key, []), list):
             errors.append(f"{where}：{key} 要用 [ ] 包起來")
             return
+    if _is_text(item.get("id")) and not ID_RE.match(item["id"]):
+        errors.append(f"{where}：id 只能用小寫英文、數字和 -")
     if item.get("status") not in STATUSES:
         errors.append(f"{where}：status 只能填 {'、'.join(STATUSES)}")
     if not isinstance(item.get("blocked", ""), str):

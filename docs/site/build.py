@@ -236,7 +236,8 @@ def main() -> int:
     }
 
     tpl = TEMPLATE.read_text(encoding="utf-8")
-    data_json = json.dumps(payload, ensure_ascii=False).replace("</script>", "<\\/script>")
+    # Issue 標題是外部輸入，跳脫 < 才不會提早結束 <script>
+    data_json = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
     marker = "/*__ROCKET_DATA__*/"
     if marker not in tpl:
         print(f"ERROR: marker {marker} missing in template", file=sys.stderr)

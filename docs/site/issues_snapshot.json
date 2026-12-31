@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-31T20:45:15+00:00",
+  "fetched_at": "2026-12-31T20:47:50+00:00",
   "issues": [
     {
       "key": "av#39",
@@ -435,76 +435,6 @@
       "updatedAt": "2026-12-26T10:27:18Z"
     },
     {
-      "key": "rec#14",
-      "repo": "rec",
-      "number": 14,
-      "title": "回收組 → 隊長：熔斷板改用 ESP-NOW、不用光耦合器，請更正文件並確認飛行中能不能開（1/7 前）",
-      "state": "CLOSED",
-      "assignees": [
-        "pohan511"
-      ],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/14",
-      "updatedAt": "2026-12-31T16:55:13Z"
-    },
-    {
-      "key": "rec#13",
-      "repo": "rec",
-      "number": 13,
-      "title": "系統工程組 → 回收組：12/29 會議決定，與熔斷器、傘色、測試日期（1/7 前）",
-      "state": "CLOSED",
-      "assignees": [
-        "pohan511"
-      ],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/13",
-      "updatedAt": "2026-12-31T08:09:07Z"
-    },
-    {
-      "key": "rec#12",
-      "repo": "rec",
-      "number": 12,
-      "title": "【最優先】請將隊長帳號 Jack6Zheng 加入協作者（Collaborators），以便指派 Issue",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/12",
-      "updatedAt": "2026-12-27T23:47:43Z"
-    },
-    {
-      "key": "rec#11",
-      "repo": "rec",
-      "number": 11,
-      "title": "全箭基準已升至 V11（27.827 kg / 回收重 18.827 kg / 最高點 3,170.0 m），請勿改寫成 V10",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/11",
-      "updatedAt": "2026-12-27T23:47:41Z"
-    },
-    {
-      "key": "rec#10",
-      "repo": "rec",
-      "number": 10,
-      "title": "通知：CO₂ 釋放機構改用金屬齒輪（林立謙採購處理中，取消 KHK POM）",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/10",
-      "updatedAt": "2026-12-27T23:47:40Z"
-    },
-    {
-      "key": "rec#9",
-      "repo": "rec",
-      "number": 9,
-      "title": "公關行政組 → 回收組：D 類回收五金是否需要廠商贊助？（第三輪贊助信）",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/9",
-      "updatedAt": "2026-12-26T14:58:09Z"
-    },
-    {
       "key": "rec#8",
       "repo": "rec",
       "number": 8,
@@ -516,83 +446,6 @@
       "due": "2027-01-07",
       "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/8",
       "updatedAt": "2026-12-31T20:42:33Z"
-    },
-    {
-      "key": "rec#7",
-      "repo": "rec",
-      "number": 7,
-      "title": "請提供扁帶車縫環的縫法，並先給靜載測試約 3 m 扁帶（2027-01-07 前回覆）",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/7",
-      "updatedAt": "2026-12-26T10:27:25Z"
-    },
-    {
-      "key": "rec#6",
-      "repo": "rec",
-      "number": 6,
-      "title": "請回覆主傘重量與 PDR 要用的回收數據（2027-01-07 前）",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/6",
-      "updatedAt": "2026-12-26T10:27:23Z"
-    },
-    {
-      "key": "rec#5",
-      "repo": "rec",
-      "number": 5,
-      "title": "請確認主傘熔斷元件與安全開關：0.127 mm 電阻絲、每套各一個開關（2027-01-07 前）",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/5",
-      "updatedAt": "2026-12-26T10:27:20Z"
-    },
-    {
-      "key": "rec#4",
-      "repo": "rec",
-      "number": 4,
-      "title": "請畫出承力繩走法、熔斷時的鬆開方式與主傘出傘力量（2027-01-07 前）",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/4",
-      "updatedAt": "2026-12-26T10:27:17Z"
-    },
-    {
-      "key": "rec#3",
-      "repo": "rec",
-      "number": 3,
-      "title": "請確認傘繩材質與五金強度：尼龍、每條 ≥ 1.2 kN，五金 MBS ≥ 9.0 kN",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/3",
-      "updatedAt": "2026-12-26T10:27:15Z"
-    },
-    {
-      "key": "rec#2",
-      "repo": "rec",
-      "number": 2,
-      "title": "主傘備援不可只看時間：刪掉約 130 s，改為偵測阻力傘沒有減速就提早開主傘",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/2",
-      "updatedAt": "2026-12-26T10:27:13Z"
-    },
-    {
-      "key": "rec#1",
-      "repo": "rec",
-      "number": 1,
-      "title": "主傘開傘高度 450 m 與團隊最新規格 300 m 不符，請確認",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/1",
-      "updatedAt": "2026-12-26T14:23:52Z"
     },
     {
       "key": "str#27",
@@ -632,17 +485,6 @@
       "updatedAt": "2026-12-31T20:42:28Z"
     },
     {
-      "key": "str#24",
-      "repo": "str",
-      "number": 24,
-      "title": "回收組 → 結構組：請接手 VP-14 浮力計算與浮水測試（1/7 前回覆）",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/24",
-      "updatedAt": "2026-12-31T16:55:17Z"
-    },
-    {
       "key": "str#23",
       "repo": "str",
       "number": 23,
@@ -670,32 +512,6 @@
       "updatedAt": "2026-12-31T20:42:30Z"
     },
     {
-      "key": "str#21",
-      "repo": "str",
-      "number": 21,
-      "title": "系統工程組 → 結構組：採購塑膠光纖用的耦合器 4 個（配合 #19）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/21",
-      "updatedAt": "2026-12-31T00:18:16Z"
-    },
-    {
-      "key": "str#20",
-      "repo": "str",
-      "number": 20,
-      "title": "系統工程組 → 結構組：準備應變規與加速規，並跟教官對接（配合 #19）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/20",
-      "updatedAt": "2026-12-31T00:18:16Z"
-    },
-    {
       "key": "str#19",
       "repo": "str",
       "number": 19,
@@ -707,19 +523,6 @@
       "due": "2027-01-07",
       "url": "https://github.com/skskj1/structure-team/issues/19",
       "updatedAt": "2026-12-31T20:42:30Z"
-    },
-    {
-      "key": "str#18",
-      "repo": "str",
-      "number": 18,
-      "title": "系統工程組 → 結構組：12/29 會議決定，與反力架日期、代理人（1/7、1/8 前）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/18",
-      "updatedAt": "2026-12-31T00:18:16Z"
     },
     {
       "key": "str#16",
@@ -746,173 +549,6 @@
       "due": "2027-01-03",
       "url": "https://github.com/skskj1/structure-team/issues/15",
       "updatedAt": "2026-12-31T20:42:30Z"
-    },
-    {
-      "key": "str#14",
-      "repo": "str",
-      "number": 14,
-      "title": "發泡 AB 膠：看有效期限，灌試塊量密度與吸水量（1/17 做完，當天交）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/14",
-      "updatedAt": "2026-12-26T14:44:40Z"
-    },
-    {
-      "key": "str#13",
-      "repo": "str",
-      "number": 13,
-      "title": "尾翼壓製、敲擊測試、全箭實秤（等材料，到貨後 3 天內回報日期）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/13",
-      "updatedAt": "2026-12-26T14:44:38Z"
-    },
-    {
-      "key": "str#12",
-      "repo": "str",
-      "number": 12,
-      "title": "測試與組裝治具（2/26 做完，2/28 交）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/12",
-      "updatedAt": "2026-12-26T14:44:36Z"
-    },
-    {
-      "key": "str#11",
-      "repo": "str",
-      "number": 11,
-      "title": "下隔板膠層整串靜載到 4.50 kN（3/13 做完，3/14 交）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/11",
-      "updatedAt": "2026-12-26T14:44:34Z"
-    },
-    {
-      "key": "str#10",
-      "repo": "str",
-      "number": 10,
-      "title": "新下隔板加工（2/26 做完，2/28 交）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/10",
-      "updatedAt": "2026-12-26T14:44:32Z"
-    },
-    {
-      "key": "str#9",
-      "repo": "str",
-      "number": 9,
-      "title": "DP490 剪切與剝離試片（1/22 固化完，1/24 交）",
-      "state": "CLOSED",
-      "assignees": [],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/9",
-      "updatedAt": "2026-12-26T03:33:11Z"
-    },
-    {
-      "key": "str#8",
-      "repo": "str",
-      "number": 8,
-      "title": "PDR 前把結構圖面和強度計算看過一遍（1/14 做完，當天交）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/8",
-      "updatedAt": "2026-12-26T14:44:30Z"
-    },
-    {
-      "key": "str#7",
-      "repo": "str",
-      "number": 7,
-      "title": "箭身三個開孔的位置，和公版 GPS 尺寸（1/14 做完，當天交）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/7",
-      "updatedAt": "2026-12-26T14:44:28Z"
-    },
-    {
-      "key": "str#6",
-      "repo": "str",
-      "number": 6,
-      "title": "鼻錐自印：定印製日期、間隙與配重固定方式（1/14 做完，當天交）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/6",
-      "updatedAt": "2026-12-26T14:44:26Z"
-    },
-    {
-      "key": "str#5",
-      "repo": "str",
-      "number": 5,
-      "title": "尾翼上 311 的標示圖（1/7 做完，當天交）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/5",
-      "updatedAt": "2026-12-26T14:44:24Z"
-    },
-    {
-      "key": "str#4",
-      "repo": "str",
-      "number": 4,
-      "title": "前段扁帶固定在哪裡、從哪裡分離（1/7 做完，當天交）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/4",
-      "updatedAt": "2026-12-26T14:44:22Z"
-    },
-    {
-      "key": "str#3",
-      "repo": "str",
-      "number": 3,
-      "title": "三個防水盒怎麼擺、怎麼固定（1/7 做完，當天交）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/3",
-      "updatedAt": "2026-12-26T14:44:21Z"
-    },
-    {
-      "key": "str#2",
-      "repo": "str",
-      "number": 2,
-      "title": "靜載反力架：做出來並通過空架試拉（1/30 做完，1/31 交）",
-      "state": "CLOSED",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": null,
-      "url": "https://github.com/skskj1/structure-team/issues/2",
-      "updatedAt": "2026-12-26T14:44:19Z"
     }
   ]
 }
