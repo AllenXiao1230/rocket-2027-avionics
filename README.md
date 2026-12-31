@@ -33,6 +33,7 @@ rocket-2027-avionics/
 │   └── recovery-channel-selection-matrix.md  # 回收通道選型與 HIL 資格矩陣
 ├── PCB/                            # EasyEDA 專案檔（原版 + Rev2）、備份與歷史 Gerber
 ├── BOM/                            # 各板物料表（2026-10-05）
+├── website/                        # RAPTOR 對外官網（純靜態；與 docs/site 的隊內工程手冊分開）
 ├── Rocket_gerber/                  # 三塊板製造檔（main / power / Cam&Mos，2026-10-06）
 └── code/                           # 可建置之韌體、地面站、共用協定與測試
     ├── firmware/

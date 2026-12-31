@@ -1,0 +1,265 @@
+/* RAPTOR 官網。色票取自火箭塗裝：粉 F5A1A0、白 F6F4F2、深藍 14203D；天空是旭海白天。 */
+@font-face {
+  font-family: "Noto Sans TC Site";
+  src: url("../fonts/notosanstc-site.woff") format("woff");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --sky: #c9e0ef;
+  --sky-high: #86b9dc;
+  --pink: #f5a1a0;
+  --white: #f6f4f2;
+  --navy: #14203d;
+  --ink: #2c3a5a;
+  --line: rgb(20 32 61 / 22%);
+  --gutter: clamp(1.25rem, 5vw, 5rem);
+  --header: 4.25rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: var(--header); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--white);
+  color: var(--navy);
+  font: 400 1.0625rem/1.8 "Noto Sans TC Site", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  line-break: strict;
+}
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h3 { font-size: 1.375rem; font-weight: 800; line-height: 1.4; }
+p { text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 0.25em; }
+:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
+
+.skip { position: fixed; left: 1rem; top: -4rem; z-index: 30; padding: 0.5rem 1rem; background: var(--navy); color: var(--white); }
+.skip:focus { top: 1rem; }
+
+.button {
+  display: inline-flex; align-items: center; min-height: 3rem; padding: 0.5rem 1.5rem;
+  background: var(--navy); color: var(--white); font-weight: 700; text-decoration: none; border-radius: 0.25rem;
+}
+.button:hover { background: #24365f; }
+.text-link { padding-block: 0.5rem; font-weight: 700; }
+.note { margin-top: 1.5rem; font-size: 0.875rem; color: var(--ink); }
+
+/* 頁首 */
+.site-header {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
+  min-height: var(--header); padding: 0.5rem var(--gutter); background: var(--white);
+}
+.brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 800; text-decoration: none; }
+.brand img { border-radius: 50%; background: #000; }
+.site-nav { display: flex; align-items: center; gap: clamp(1rem, 2.4vw, 2.25rem); }
+.site-nav a { padding: 0.5rem 0; font-weight: 500; text-decoration: none; }
+.site-nav a:hover { text-decoration: underline; }
+.site-nav .nav-cta { padding: 0.375rem 1.125rem; background: var(--pink); font-weight: 700; border-radius: 0.25rem; }
+.menu-button { display: none; min-height: 2.75rem; padding: 0 1rem; border: 2px solid var(--navy); border-radius: 0.25rem; background: none; color: inherit; font: inherit; font-weight: 700; }
+
+/* 開場 */
+.hero {
+  position: relative; display: grid; align-content: space-between; overflow: hidden;
+  min-height: max(38rem, calc(100svh - var(--header))); padding: clamp(1.5rem, 4vh, 3rem) var(--gutter) clamp(2.5rem, 7vh, 5rem);
+  background: var(--sky);
+}
+.hero-title img { width: min(100%, 86rem, 165vh); }
+.hero-rocket { position: absolute; right: clamp(1rem, 7vw, 9rem); top: 3%; height: 94%; width: auto; max-width: none; }
+.hero-copy { position: relative; max-width: 30rem; }
+.hero-lead { margin-bottom: 1rem; font-size: clamp(1.5rem, 2.3vw, 2.125rem); font-weight: 800; line-height: 1.45; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; margin-top: 1.75rem; }
+
+/* 飛行 */
+.flight { position: relative; background: var(--sky); }
+.flight-stage {
+  position: sticky; top: var(--header); height: calc(100svh - var(--header)); overflow: hidden; background: var(--sky);
+  transition: background-color 900ms ease;
+}
+.flight[data-step="1"] .flight-stage { background: var(--sky-high); }
+.scene {
+  position: absolute; left: 62%; top: 50%; height: 88%; width: auto; max-width: none;
+  translate: -50% -50%; opacity: 0; transition: opacity 600ms ease;
+}
+.scene-sea { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; translate: none; }
+.flight[data-step="0"] .scene:nth-child(2),
+.flight[data-step="1"] .scene:nth-child(3),
+.flight[data-step="2"] .scene:nth-child(4),
+.flight[data-step="3"] .scene:nth-child(1) { opacity: 1; }
+.altitude { position: absolute; right: var(--gutter); top: 10%; bottom: 10%; width: 6rem; border-right: 2px solid var(--navy); font-size: 0.875rem; font-weight: 700; }
+.tick { position: absolute; right: 1.25rem; translate: 0 50%; white-space: nowrap; }
+.tick::after { content: ""; position: absolute; right: -1.25rem; top: 50%; width: 0.625rem; border-top: 2px solid var(--navy); }
+.tick-top { bottom: 100%; }
+.tick-main { bottom: 10%; }
+.tick-sea { bottom: 0; }
+.marker {
+  position: absolute; right: -0.5625rem; bottom: 0; width: 1rem; height: 1rem; translate: 0 50%;
+  border: 2px solid var(--navy); border-radius: 50%; background: var(--pink); transition: bottom 900ms ease;
+}
+.flight[data-step="1"] .marker { bottom: 100%; }
+.flight[data-step="2"] .marker { bottom: 10%; }
+.altitude { transition: opacity 400ms ease; }
+.flight[data-step="3"] .altitude { opacity: 0; }
+.flight-steps li:last-child { justify-content: flex-start; padding-top: 12svh; }
+.flight-text { position: relative; margin-top: calc(var(--header) - 100svh); padding-left: var(--gutter); pointer-events: none; }
+.flight-text > h2 { position: absolute; top: 9svh; font-size: clamp(2.5rem, 5vw, 4.5rem); font-weight: 900; line-height: 1.1; }
+.flight-steps li { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: calc(100svh - var(--header)); }
+.flight-steps h3, .flight-steps p { width: min(24rem, 100%); padding-inline: 1.5rem; background: var(--white); pointer-events: auto; }
+.flight-steps h3 { padding-top: 1.25rem; font-size: 1.75rem; font-weight: 900; border-radius: 0.25rem 0.25rem 0 0; }
+.flight-steps small { display: block; margin-top: 0.5rem; font-size: 0.8125rem; color: var(--ink); }
+.flight-steps p { margin-top: -1px; padding-top: 0.25rem; padding-bottom: 1.375rem; border-radius: 0 0 0.25rem 0.25rem; }
+
+/* 一般段落：標題直排，跟箭身上的字一樣由上往下 */
+.rocket, .team, .tests, .schedule, .partner {
+  display: grid; grid-template-columns: clamp(5rem, 11vw, 10rem) minmax(0, 1fr);
+  padding: clamp(4.5rem, 11vh, 8rem) var(--gutter);
+}
+.rocket > h2, .team > h2, .tests > h2, .schedule > h2, .partner > h2 {
+  position: sticky; top: calc(var(--header) + 2rem); align-self: start; justify-self: start;
+  writing-mode: vertical-rl; font-size: clamp(3rem, 5.6vw, 5.25rem); font-weight: 900; line-height: 1; letter-spacing: 0.02em;
+}
+.section-intro { max-width: 38rem; margin-bottom: 2.5rem; font-size: 1.25rem; line-height: 1.75; }
+
+/* 火箭分段：以全長 2,872 mm 換算 */
+.side-rocket { display: flex; width: 100%; aspect-ratio: 3774 / 506; }
+.seg { background-image: url("../images/rocket-side.webp"); background-repeat: no-repeat; transition: translate 450ms cubic-bezier(.2, .7, .2, 1); }
+.seg-1 { width: 6.233%; background-size: 1604.5% 100%; background-position: 0 0; }
+.seg-2 { width: 15.077%; background-size: 663.3% 100%; background-position: 7.34% 0; }
+.seg-3 { width: 10.446%; background-size: 957.3% 100%; background-position: 23.79% 0; }
+.seg-4 { width: 34.819%; background-size: 287.2% 100%; background-position: 48.72% 0; }
+.seg-5 { width: 33.426%; background-size: 299.2% 100%; background-position: 100% 0; }
+.side-view { padding-inline: 1.5%; }
+.side-view[data-open="1"] .seg-1,
+.side-view[data-open="2"] :is(.seg-1),
+.side-view[data-open="3"] :is(.seg-1, .seg-2),
+.side-view[data-open="4"] :is(.seg-1, .seg-2, .seg-3),
+.side-view[data-open="5"] :is(.seg-1, .seg-2, .seg-3, .seg-4) { translate: -1.1vw 0; }
+.side-view[data-open="1"] :is(.seg-2, .seg-3, .seg-4, .seg-5),
+.side-view[data-open="2"] :is(.seg-3, .seg-4, .seg-5),
+.side-view[data-open="3"] :is(.seg-4, .seg-5),
+.side-view[data-open="4"] .seg-5 { translate: 1.1vw 0; }
+.seg-buttons { display: flex; flex-wrap: wrap; gap: 0.625rem; margin-top: 2rem; }
+.seg-buttons button {
+  min-height: 2.75rem; padding: 0.25rem 1.125rem; border: 2px solid var(--navy); border-radius: 0.25rem;
+  background: transparent; color: var(--navy); font: inherit; font-weight: 700; cursor: pointer;
+}
+.seg-buttons button:hover { background: var(--sky); }
+.seg-buttons button[aria-pressed="true"] { background: var(--navy); color: var(--white); }
+.seg-details { min-height: 7.5rem; margin-top: 1.75rem; max-width: 38rem; }
+html:not(.js) .seg-buttons { display: none; }
+html:not(.js) .seg-details > div { margin-top: 1rem; }
+
+/* 團隊 */
+.team { background: var(--sky); }
+.groups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3rem clamp(1.25rem, 2.5vw, 2.5rem); }
+.groups li { grid-column: span 2; }
+.groups li:nth-child(-n+2) { grid-column: span 3; display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-items: end; }
+.groups img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 0.25rem; }
+.groups li:nth-child(n+3) img { aspect-ratio: 5 / 4; margin-bottom: 1.25rem; }
+.names { margin-top: 0.75rem; font-weight: 700; }
+
+/* 測試 */
+.test-strip {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: 1.5rem;
+  margin-right: calc(var(--gutter) * -1); padding: 0.25rem var(--gutter) 1.25rem 0.25rem; overflow-x: auto; scroll-snap-type: x proximity;
+}
+.test-strip li { scroll-snap-align: start; }
+.test-strip img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; margin-bottom: 1rem; border-radius: 0.25rem; }
+.questions { max-width: 44rem; margin-top: 4rem; }
+.questions h3 { margin-bottom: 0.75rem; }
+details { border-top: 2px solid var(--navy); }
+details:last-child { border-bottom: 2px solid var(--navy); }
+summary { padding: 1rem 0; font-size: 1.125rem; font-weight: 700; cursor: pointer; }
+details p { padding-bottom: 1.25rem; }
+
+/* 賽程 */
+.schedule { background: var(--navy); color: var(--white); }
+.schedule :focus-visible { outline-color: var(--pink); }
+.schedule .section-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(2rem, 6vw, 6rem); align-items: start; }
+.dates { border-left: 4px solid rgb(246 244 242 / 30%); }
+.dates li { position: relative; padding: 0 0 2rem 2rem; }
+.dates li:last-child { padding-bottom: 0; }
+.dates li::before {
+  content: ""; position: absolute; left: -0.75rem; top: 0.375rem; width: 1.25rem; height: 1.25rem;
+  border: 4px solid var(--white); border-radius: 50%; background: var(--navy);
+}
+.dates .is-done::before { background: var(--white); }
+.dates .is-next::before { border-color: var(--pink); background: var(--pink); }
+.dates time { display: block; font-size: 1.25rem; font-weight: 800; line-height: 1.5; }
+.dates .is-next time { color: var(--pink); }
+.schedule figure { max-width: 26rem; }
+.schedule figure img { width: 100%; height: min(40rem, 80svh); padding: 1.5rem; object-fit: contain; background: var(--sky); border-radius: 0.25rem; }
+figcaption { margin-top: 0.625rem; font-size: 0.875rem; }
+
+/* 合作 */
+.partner { background: var(--pink); }
+.partner .note { color: var(--navy); }
+.try-rocket { position: relative; container-type: inline-size; margin-right: calc(var(--gutter) * -0.5); }
+.try-rocket img { width: 100%; }
+.try-name {
+  position: absolute; left: 45.6%; width: 40%; top: 50%; translate: 0 -50%; text-align: center; white-space: nowrap; overflow: hidden;
+  font-size: 2.7cqi; font-weight: 900; line-height: 1.5; letter-spacing: 0.04em; color: var(--navy);
+}
+.try-form { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1rem; margin-top: 2.25rem; }
+.try-form label { flex-basis: 100%; font-weight: 700; }
+.try-form input {
+  width: min(22rem, 100%); min-height: 3rem; padding: 0.5rem 1rem; border: 2px solid var(--navy); border-radius: 0.25rem;
+  background: var(--white); color: var(--navy); font: inherit;
+}
+.try-form input::placeholder { color: #5c6780; }
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; margin-top: 3.5rem; }
+.ways dt { font-size: 1.375rem; font-weight: 800; }
+
+/* 頁尾 */
+.site-footer { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: center; padding: clamp(3rem, 8vh, 5rem) var(--gutter); background: #000; color: var(--white); }
+.site-footer img { width: clamp(9rem, 17vw, 15rem); }
+.site-footer :focus-visible { outline-color: var(--pink); }
+.slogan { font-size: clamp(1.5rem, 3vw, 2.5rem); font-weight: 900; line-height: 1.3; }
+.contact { display: flex; flex-wrap: wrap; gap: 0.5rem 1.75rem; margin-block: 1rem; font-weight: 700; }
+.contact a { padding-block: 0.375rem; }
+.fine { max-width: 40rem; font-size: 0.875rem; }
+
+@media (max-width: 60rem) {
+  .menu-button { display: block; }
+  .js .site-nav { display: none; position: absolute; inset: 100% 0 auto; flex-direction: column; align-items: stretch; gap: 0; padding: 0.5rem var(--gutter) 1.5rem; background: var(--white); border-bottom: 2px solid var(--navy); }
+  .js .site-nav.is-open { display: flex; }
+  .js .site-nav a { padding: 0.75rem 0; font-size: 1.125rem; }
+  .js .site-nav .nav-cta { margin-top: 0.5rem; padding-inline: 1rem; }
+  html:not(.js) .menu-button { display: none; }
+  html:not(.js) .site-header { flex-wrap: wrap; }
+  .hero-rocket { right: 2rem; top: 4%; height: 62%; }
+  .groups li, .groups li:nth-child(-n+2) { grid-column: span 3; display: block; }
+  .groups img, .groups li:nth-child(n+3) img { aspect-ratio: 5 / 4; margin-bottom: 1rem; }
+  .schedule .section-body { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 45rem) {
+  .hero { min-height: calc(100svh - var(--header)); }
+  .hero-title img { width: 100%; }
+  .hero-rocket { right: 0.5rem; top: 4.75rem; height: 25rem; }
+  .hero-copy { max-width: none; padding-top: 21.5rem; }
+  .scene { left: 42%; top: 38%; height: 58%; }
+  .scene-sea { left: 0; top: 0; height: 100%; object-position: 50% 50%; }
+  .altitude { top: 12%; bottom: 36%; width: 5rem; }
+  .flight-text { padding-right: var(--gutter); }
+  .flight-text > h2 { top: 1rem; font-size: 2rem; }
+  .flight-steps li, .flight-steps li:last-child { justify-content: flex-end; padding-top: 0; padding-bottom: 7svh; }
+  .rocket, .team, .tests, .schedule, .partner { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; padding-block: 4rem; }
+  .rocket > h2, .team > h2, .tests > h2, .schedule > h2, .partner > h2 { position: static; writing-mode: horizontal-tb; font-size: 2.75rem; }
+  .section-intro { font-size: 1.125rem; margin-bottom: 2rem; }
+  .side-view { padding: 0; }
+  .partner { overflow: clip; }
+  .try-rocket { width: 175%; margin: 0 0 0 -75%; }
+  .groups li, .groups li:nth-child(-n+2) { grid-column: span 6; }
+  .test-strip { grid-auto-columns: 74%; }
+  .ways { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .try-form .button { width: 100%; justify-content: center; }
+  .try-form input { width: 100%; }
+  .site-footer { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; }
+}
