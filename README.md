@@ -26,6 +26,7 @@ rocket-2027-avionics/
 ├── docs/
 │   ├── adr/                        # 架構決策紀錄（0001–0077）
 │   ├── hardware/                   # Rev2 IC 設計總典、原理圖審查與硬體交接文件
+│   ├── site/                       # 隊內工程手冊網站（五組資料在 site/data/，改法見 site/README.md）
 │   ├── research/                   # RF 頻段比較、ESP-NOW 共存、ICM42688+LIS3MDL AHRS 研究
 │   ├── agents/                     # Agent 工作規範設定
 │   ├── ATTITUDE_ESTIMATION_PLAN.md # 九軸姿態解算 V1 規劃草案

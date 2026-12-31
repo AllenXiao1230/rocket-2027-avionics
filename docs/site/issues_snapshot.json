@@ -1,1 +1,918 @@
-[{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":32,"state":"OPEN","title":"系統工程組 → 航電組：請評估用飛控代收熔斷板與酬載狀態，經 LoRa 傳回並做地面警報（構想）","updatedAt":"2026-12-31T10:21:56Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/32"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":31,"state":"OPEN","title":"【安全】系統工程組 → 航電組：Main 低電壓時會擋住阻力傘，而且放傘指令被擋後不會重試","updatedAt":"2026-12-31T03:27:27Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/31"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":30,"state":"OPEN","title":"系統工程組 → 航電組：POF 酬載韌體改 12 kS/s 與 ADS8353，麵包板版移植後封存（接續主 repo #60）","updatedAt":"2026-12-31T01:04:04Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/30"},{"author":{"id":"MDQ6VXNlcjg1MDg1ODI0","is_bot":false,"login":"AllenXiao1230","name":"Allen is coding"},"labels":[],"number":29,"state":"OPEN","title":"航電組 → 系統工程組：ADR-0010 接管仲裁規則確認（雙向互監 vs. 硬體 Authority Latch）與 Rev2/Rev3 分板規劃","updatedAt":"2026-12-31T00:53:20Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/29"},{"author":{"id":"MDQ6VXNlcjg1MDg1ODI0","is_bot":false,"login":"AllenXiao1230","name":"Allen is coding"},"labels":[{"id":"LA_kwDOTuOquM8AAAACu15jQA","name":"enhancement","description":"New feature or request","color":"a2eeef"}],"number":28,"state":"OPEN","title":"[Stage 2 / TBD] Rev2 實板 Bring-Up、感測器 FIFO / Fusion AHRS 與 HIL 前待辦清單","updatedAt":"2026-12-30T06:30:47Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/28"},{"author":{"id":"U_kgDOD1w14w","is_bot":false,"login":"pohan511","name":""},"labels":[],"number":27,"state":"CLOSED","title":"回收組 → 航電組：熔斷板 Rev 0.6b 已加兩板互傳高度，請確認干擾測試與傘艙走線（1/7 前）","updatedAt":"2026-12-31T00:18:16Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/27"},{"author":{"id":"U_kgDOD1w14w","is_bot":false,"login":"pohan511","name":""},"labels":[],"number":26,"state":"CLOSED","title":"回收組 → 航電組：熔斷板改到 Rev 0.6，請確認 VP-06 日期、時間基準與干擾測試（1/7 前）","updatedAt":"2026-12-30T08:18:54Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/26"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":25,"state":"CLOSED","title":"系統工程組 → 航電組：12/29 會議決定，與要回覆的問題和測試日期（1/7 前）","updatedAt":"2026-12-31T00:18:16Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/25"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":24,"state":"CLOSED","title":"【最優先】請將隊長帳號 Jack6Zheng 加入協作者（Collaborators），以便指派 Issue","updatedAt":"2026-12-29T10:55:01Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/24"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":23,"state":"OPEN","title":"系統工程組 → 航電暨酬載組：酬載小零件請下單（1/5 前）","updatedAt":"2026-12-31T01:04:04Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/23"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":22,"state":"CLOSED","title":"請移除孤立的子模組指標 .agents/skills/easyeda-api（會讓母倉子模組指令報錯）","updatedAt":"2026-12-29T10:26:43Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/22"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":21,"state":"CLOSED","title":"全箭基準已升至 V11（27.827 kg / 最高點 3,170.0 m），取代 #16、#18 的 V10 數值","updatedAt":"2026-12-29T10:26:48Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/21"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":20,"state":"CLOSED","title":"回收組 → 航電組：釋放機構介面確認（BOM、開傘邏輯、電路圖與新下隔板走線間隙）","updatedAt":"2026-12-31T00:18:16Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/20"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":19,"state":"OPEN","title":"系統工程組 → 航電組：PDR 前待回覆、測試設備與日期、阻力傘時序、防水盒與文件對齊（1/3 起）","updatedAt":"2026-12-31T01:04:30Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/19"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":18,"state":"CLOSED","title":"阻力傘時序：建議值與請航電組回覆的事項（01-07 前）","updatedAt":"2026-12-26T10:27:36Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/18"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":17,"state":"CLOSED","title":"請設計並試印 POF 板與酬載電池的防水盒（01-08 前開始印）","updatedAt":"2026-12-26T10:27:33Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/17"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":16,"state":"CLOSED","title":"模擬結果給航電組：落點距離、飛行時間、航電重量與伺服線間隙","updatedAt":"2026-12-26T10:27:40Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/16"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":15,"state":"CLOSED","title":"阻力傘釋放太晚：主迴圈被 LoRa 阻塞，另有備援時間、重開機與地面誤判問題","updatedAt":"2026-12-26T10:27:31Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/15"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":14,"state":"CLOSED","title":"主傘備援不可只看時間：移除 125 s，改為偵測阻力傘沒有減速就提早開主傘","updatedAt":"2026-12-26T10:27:38Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/14"},{"author":{"id":"MDQ6VXNlcjg1MDg1ODI0","is_bot":false,"login":"AllenXiao1230","name":"Allen is coding"},"labels":[{"id":"LA_kwDOTuOquM8AAAACu15jMA","name":"bug","description":"Something isn't working","color":"d73a4a"}],"number":13,"state":"OPEN","title":"PCB 硬體網路表檢核缺陷：RXEN 浮空、VCC_3V3_B 電源對打、Cam&Mos 低邊 MOS 反灌與共享 GNSS 未分接","updatedAt":"2026-12-30T05:58:03Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/13"},{"author":{"id":"MDQ6VXNlcjg1MDg1ODI0","is_bot":false,"login":"AllenXiao1230","name":"Allen is coding"},"labels":[{"id":"LA_kwDOTuOquM8AAAACu15jUA","name":"question","description":"Further information is requested","color":"d876e3"}],"number":12,"state":"CLOSED","title":"跨 repo 介面邊界定案：LoRa 單／雙向指令、主傘雙板氣壓計失效互知與伺服電源口徑","updatedAt":"2026-12-29T10:26:44Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/12"},{"author":{"id":"MDQ6VXNlcjg1MDg1ODI0","is_bot":false,"login":"AllenXiao1230","name":"Allen is coding"},"labels":[{"id":"LA_kwDOTuOquM8AAAACu15jNQ","name":"documentation","description":"Improvements or additions to documentation","color":"0075ca"}],"number":11,"state":"CLOSED","title":"同步殘留舊版酬載供電與競賽文件措辭（ADR-0039、ADR-0049、CONTEXT.md、Document/）","updatedAt":"2026-12-23T12:16:25Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/11"},{"author":{"id":"MDQ6VXNlcjg1MDg1ODI0","is_bot":false,"login":"AllenXiao1230","name":"Allen is coding"},"labels":[{"id":"LA_kwDOTuOquM8AAAACu15jQA","name":"enhancement","description":"New feature or request","color":"a2eeef"}],"number":10,"state":"OPEN","title":"相機韌體（code/firmware/camera）缺乏本地錄影存卡功能，與 5 小時飛行錄影規劃不符","updatedAt":"2026-12-30T05:58:00Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/10"},{"author":{"id":"MDQ6VXNlcjg1MDg1ODI0","is_bot":false,"login":"AllenXiao1230","name":"Allen is coding"},"labels":[{"id":"LA_kwDOTuOquM8AAAACu15jMA","name":"bug","description":"Something isn't working","color":"d73a4a"}],"number":9,"state":"OPEN","title":"RF 驅動與晶片不符（SX127x vs SX126x/SX1280）暨 NCC LP0002 ≥ 500 kHz 頻寬合規風險","updatedAt":"2026-12-30T05:57:57Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/9"},{"author":{"id":"MDQ6VXNlcjg1MDg1ODI0","is_bot":false,"login":"AllenXiao1230","name":"Allen is coding"},"labels":[{"id":"LA_kwDOTuOquM8AAAACu15jMA","name":"bug","description":"Something isn't working","color":"d73a4a"}],"number":8,"state":"OPEN","title":"電源板設計與續航衝突：Backup 1S vs ADR-0020 2S、相機 3.3 V 供電與 Main 續航不足","updatedAt":"2026-12-31T02:34:25Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/8"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":7,"state":"CLOSED","title":"系統規格書與 PDR 定案值對齊：主傘計時備援、開傘門檻、遙測速率、感測器","updatedAt":"2026-12-26T10:27:29Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/7"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":6,"state":"CLOSED","title":"ARMED 後取消發射如何回到 SAFE（決賽日 SOP 需要）","updatedAt":"2026-12-26T10:27:27Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/6"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":5,"state":"CLOSED","title":"請說明 LoRa 設計：Main 參數、v3 幀長與速率、Backup 選型、天線與落海回傳","updatedAt":"2026-12-26T10:27:24Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/5"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":4,"state":"CLOSED","title":"`code/` 仍是單飛控與 433 MHz／v2，與 ADR-0002、0003、0005、0021 不一致","updatedAt":"2026-12-26T10:27:22Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/4"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":3,"state":"CLOSED","title":"ADR-0022 的「未找到 2027 規則」已過時","updatedAt":"2026-12-23T12:16:28Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/3"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":2,"state":"CLOSED","title":"回收致動器已選定，請更新 ADR-0026","updatedAt":"2026-12-26T10:27:20Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/2"},{"author":{"id":"U_kgDODxGyMw","is_bot":false,"login":"Jack6Zheng","name":"Jack6Zheng"},"labels":[],"number":1,"state":"CLOSED","title":"PCB 檔與 ADR-0025、ADR-0021 不一致，送廠的 3 種板是哪 3 塊？","updatedAt":"2026-12-26T10:27:18Z","url":"https://github.com/AllenXiao1230/rocket-2027-avionics/issues/1"}]
+{
+  "fetched_at": "2026-12-31T20:45:15+00:00",
+  "issues": [
+    {
+      "key": "av#39",
+      "repo": "av",
+      "number": 39,
+      "title": "系統工程組 → 航電組：主傘熔斷板太佔位置，請評估一塊板放兩套（1/7 前回覆）",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-01-07",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/39",
+      "updatedAt": "2026-12-31T20:42:23Z"
+    },
+    {
+      "key": "av#36",
+      "repo": "av",
+      "number": 36,
+      "title": "系統工程組 → 航電暨酬載組：POF 光纖製作步驟與試片，請先看過（1/10 前回覆）",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-01-10",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/36",
+      "updatedAt": "2026-12-31T20:42:23Z"
+    },
+    {
+      "key": "av#35",
+      "repo": "av",
+      "number": 35,
+      "title": "鼻錐要放金屬配重，請確認天線空間",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-01-10",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/35",
+      "updatedAt": "2026-12-31T20:42:23Z"
+    },
+    {
+      "key": "av#34",
+      "repo": "av",
+      "number": 34,
+      "title": "航電段洩壓孔貼透氣防水膜：請確認膜的尺寸和透氣量",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-01-10",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/34",
+      "updatedAt": "2026-12-31T20:42:23Z"
+    },
+    {
+      "key": "av#32",
+      "repo": "av",
+      "number": 32,
+      "title": "系統工程組 → 航電組：請評估用飛控代收熔斷板與酬載狀態，經 LoRa 傳回並做地面警報（構想）",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/32",
+      "updatedAt": "2026-12-31T16:55:32Z"
+    },
+    {
+      "key": "av#31",
+      "repo": "av",
+      "number": 31,
+      "title": "【安全】系統工程組 → 航電組：Main 低電壓時會擋住阻力傘，而且放傘指令被擋後不會重試",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/31",
+      "updatedAt": "2026-12-31T16:55:31Z"
+    },
+    {
+      "key": "av#30",
+      "repo": "av",
+      "number": 30,
+      "title": "系統工程組 → 航電組：POF 酬載韌體改 12 kS/s 與 ADS8353，麵包板版移植後封存（接續主 repo #60）",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-01-03",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/30",
+      "updatedAt": "2026-12-31T20:42:25Z"
+    },
+    {
+      "key": "av#29",
+      "repo": "av",
+      "number": 29,
+      "title": "航電組 → 系統工程組：ADR-0010 接管仲裁規則確認（雙向互監 vs. 硬體 Authority Latch）與 Rev2/Rev3 分板規劃",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230",
+        "Jack6Zheng"
+      ],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/29",
+      "updatedAt": "2026-12-31T00:53:20Z"
+    },
+    {
+      "key": "av#28",
+      "repo": "av",
+      "number": 28,
+      "title": "[Stage 2 / TBD] Rev2 送廠前檢核、實板 Bring-Up、射頻與相機實測、HIL 前待辦清單",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-02-26",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/28",
+      "updatedAt": "2026-12-31T20:42:25Z"
+    },
+    {
+      "key": "av#27",
+      "repo": "av",
+      "number": 27,
+      "title": "回收組 → 航電組：熔斷板 Rev 0.6b 已加兩板互傳高度，請確認干擾測試與傘艙走線（1/7 前）",
+      "state": "CLOSED",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/27",
+      "updatedAt": "2026-12-31T00:18:16Z"
+    },
+    {
+      "key": "av#26",
+      "repo": "av",
+      "number": 26,
+      "title": "回收組 → 航電組：熔斷板改到 Rev 0.6，請確認 VP-06 日期、時間基準與干擾測試（1/7 前）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/26",
+      "updatedAt": "2026-12-30T08:18:54Z"
+    },
+    {
+      "key": "av#25",
+      "repo": "av",
+      "number": 25,
+      "title": "系統工程組 → 航電組：12/29 會議決定，與要回覆的問題和測試日期（1/7 前）",
+      "state": "CLOSED",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/25",
+      "updatedAt": "2026-12-31T00:18:16Z"
+    },
+    {
+      "key": "av#24",
+      "repo": "av",
+      "number": 24,
+      "title": "【最優先】請將隊長帳號 Jack6Zheng 加入協作者（Collaborators），以便指派 Issue",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/24",
+      "updatedAt": "2026-12-29T10:55:01Z"
+    },
+    {
+      "key": "av#23",
+      "repo": "av",
+      "number": 23,
+      "title": "系統工程組 → 航電暨酬載組：酬載小零件請下單（1/5 前）",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-01-05",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/23",
+      "updatedAt": "2026-12-31T20:42:25Z"
+    },
+    {
+      "key": "av#22",
+      "repo": "av",
+      "number": 22,
+      "title": "請移除孤立的子模組指標 .agents/skills/easyeda-api（會讓母倉子模組指令報錯）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/22",
+      "updatedAt": "2026-12-29T10:26:43Z"
+    },
+    {
+      "key": "av#21",
+      "repo": "av",
+      "number": 21,
+      "title": "全箭基準已升至 V11（27.827 kg / 最高點 3,170.0 m），取代 #16、#18 的 V10 數值",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/21",
+      "updatedAt": "2026-12-29T10:26:48Z"
+    },
+    {
+      "key": "av#20",
+      "repo": "av",
+      "number": 20,
+      "title": "回收組 → 航電組：釋放機構介面確認（BOM、開傘邏輯、電路圖與新下隔板走線間隙）",
+      "state": "CLOSED",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/20",
+      "updatedAt": "2026-12-31T00:18:16Z"
+    },
+    {
+      "key": "av#19",
+      "repo": "av",
+      "number": 19,
+      "title": "系統工程組 → 航電組：PDR 前待回覆、測試設備與日期、阻力傘時序、防水盒與文件對齊（1/3 起）",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-01-03",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/19",
+      "updatedAt": "2026-12-31T20:42:25Z"
+    },
+    {
+      "key": "av#18",
+      "repo": "av",
+      "number": 18,
+      "title": "阻力傘時序：建議值與請航電組回覆的事項（01-07 前）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/18",
+      "updatedAt": "2026-12-26T10:27:36Z"
+    },
+    {
+      "key": "av#17",
+      "repo": "av",
+      "number": 17,
+      "title": "請設計並試印 POF 板與酬載電池的防水盒（01-08 前開始印）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/17",
+      "updatedAt": "2026-12-26T10:27:33Z"
+    },
+    {
+      "key": "av#16",
+      "repo": "av",
+      "number": 16,
+      "title": "模擬結果給航電組：落點距離、飛行時間、航電重量與伺服線間隙",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/16",
+      "updatedAt": "2026-12-26T10:27:40Z"
+    },
+    {
+      "key": "av#15",
+      "repo": "av",
+      "number": 15,
+      "title": "阻力傘釋放太晚：主迴圈被 LoRa 阻塞，另有備援時間、重開機與地面誤判問題",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/15",
+      "updatedAt": "2026-12-26T10:27:31Z"
+    },
+    {
+      "key": "av#14",
+      "repo": "av",
+      "number": 14,
+      "title": "主傘備援不可只看時間：移除 125 s，改為偵測阻力傘沒有減速就提早開主傘",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/14",
+      "updatedAt": "2026-12-26T10:27:38Z"
+    },
+    {
+      "key": "av#13",
+      "repo": "av",
+      "number": 13,
+      "title": "PCB 硬體網路表檢核缺陷：RXEN 浮空、VCC_3V3_B 電源對打、Cam&Mos 低邊 MOS 反灌與共享 GNSS 未分接",
+      "state": "CLOSED",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/13",
+      "updatedAt": "2026-12-31T16:55:28Z"
+    },
+    {
+      "key": "av#12",
+      "repo": "av",
+      "number": 12,
+      "title": "跨 repo 介面邊界定案：LoRa 單／雙向指令、主傘雙板氣壓計失效互知與伺服電源口徑",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/12",
+      "updatedAt": "2026-12-29T10:26:44Z"
+    },
+    {
+      "key": "av#11",
+      "repo": "av",
+      "number": 11,
+      "title": "同步殘留舊版酬載供電與競賽文件措辭（ADR-0039、ADR-0049、CONTEXT.md、Document/）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/11",
+      "updatedAt": "2026-12-23T12:16:25Z"
+    },
+    {
+      "key": "av#10",
+      "repo": "av",
+      "number": 10,
+      "title": "相機韌體（code/firmware/camera）缺乏本地錄影存卡功能，與 5 小時飛行錄影規劃不符",
+      "state": "CLOSED",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/10",
+      "updatedAt": "2026-12-31T16:55:26Z"
+    },
+    {
+      "key": "av#9",
+      "repo": "av",
+      "number": 9,
+      "title": "RF 驅動與晶片不符（SX127x vs SX126x/SX1280）暨 NCC LP0002 ≥ 500 kHz 頻寬合規風險",
+      "state": "CLOSED",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/9",
+      "updatedAt": "2026-12-31T16:55:22Z"
+    },
+    {
+      "key": "av#8",
+      "repo": "av",
+      "number": 8,
+      "title": "電源板設計與續航衝突：Backup 1S vs ADR-0020 2S、相機 3.3 V 供電與 Main 續航不足",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/8",
+      "updatedAt": "2026-12-31T02:34:25Z"
+    },
+    {
+      "key": "av#7",
+      "repo": "av",
+      "number": 7,
+      "title": "系統規格書與 PDR 定案值對齊：主傘計時備援、開傘門檻、遙測速率、感測器",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/7",
+      "updatedAt": "2026-12-26T10:27:29Z"
+    },
+    {
+      "key": "av#6",
+      "repo": "av",
+      "number": 6,
+      "title": "ARMED 後取消發射如何回到 SAFE（決賽日 SOP 需要）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/6",
+      "updatedAt": "2026-12-26T10:27:27Z"
+    },
+    {
+      "key": "av#5",
+      "repo": "av",
+      "number": 5,
+      "title": "請說明 LoRa 設計：Main 參數、v3 幀長與速率、Backup 選型、天線與落海回傳",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/5",
+      "updatedAt": "2026-12-26T10:27:24Z"
+    },
+    {
+      "key": "av#4",
+      "repo": "av",
+      "number": 4,
+      "title": "`code/` 仍是單飛控與 433 MHz／v2，與 ADR-0002、0003、0005、0021 不一致",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/4",
+      "updatedAt": "2026-12-26T10:27:22Z"
+    },
+    {
+      "key": "av#3",
+      "repo": "av",
+      "number": 3,
+      "title": "ADR-0022 的「未找到 2027 規則」已過時",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/3",
+      "updatedAt": "2026-12-23T12:16:28Z"
+    },
+    {
+      "key": "av#2",
+      "repo": "av",
+      "number": 2,
+      "title": "回收致動器已選定，請更新 ADR-0026",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/2",
+      "updatedAt": "2026-12-26T10:27:20Z"
+    },
+    {
+      "key": "av#1",
+      "repo": "av",
+      "number": 1,
+      "title": "PCB 檔與 ADR-0025、ADR-0021 不一致，送廠的 3 種板是哪 3 塊？",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/1",
+      "updatedAt": "2026-12-26T10:27:18Z"
+    },
+    {
+      "key": "rec#14",
+      "repo": "rec",
+      "number": 14,
+      "title": "回收組 → 隊長：熔斷板改用 ESP-NOW、不用光耦合器，請更正文件並確認飛行中能不能開（1/7 前）",
+      "state": "CLOSED",
+      "assignees": [
+        "pohan511"
+      ],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/14",
+      "updatedAt": "2026-12-31T16:55:13Z"
+    },
+    {
+      "key": "rec#13",
+      "repo": "rec",
+      "number": 13,
+      "title": "系統工程組 → 回收組：12/29 會議決定，與熔斷器、傘色、測試日期（1/7 前）",
+      "state": "CLOSED",
+      "assignees": [
+        "pohan511"
+      ],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/13",
+      "updatedAt": "2026-12-31T08:09:07Z"
+    },
+    {
+      "key": "rec#12",
+      "repo": "rec",
+      "number": 12,
+      "title": "【最優先】請將隊長帳號 Jack6Zheng 加入協作者（Collaborators），以便指派 Issue",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/12",
+      "updatedAt": "2026-12-27T23:47:43Z"
+    },
+    {
+      "key": "rec#11",
+      "repo": "rec",
+      "number": 11,
+      "title": "全箭基準已升至 V11（27.827 kg / 回收重 18.827 kg / 最高點 3,170.0 m），請勿改寫成 V10",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/11",
+      "updatedAt": "2026-12-27T23:47:41Z"
+    },
+    {
+      "key": "rec#10",
+      "repo": "rec",
+      "number": 10,
+      "title": "通知：CO₂ 釋放機構改用金屬齒輪（林立謙採購處理中，取消 KHK POM）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/10",
+      "updatedAt": "2026-12-27T23:47:40Z"
+    },
+    {
+      "key": "rec#9",
+      "repo": "rec",
+      "number": 9,
+      "title": "公關行政組 → 回收組：D 類回收五金是否需要廠商贊助？（第三輪贊助信）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/9",
+      "updatedAt": "2026-12-26T14:58:09Z"
+    },
+    {
+      "key": "rec#8",
+      "repo": "rec",
+      "number": 8,
+      "title": "系統工程組 → 回收組：PDR 前待補數據、測試設備、扁帶縫法、熔斷板與規格書（1/3 起）",
+      "state": "OPEN",
+      "assignees": [
+        "pohan511"
+      ],
+      "due": "2027-01-07",
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/8",
+      "updatedAt": "2026-12-31T20:42:33Z"
+    },
+    {
+      "key": "rec#7",
+      "repo": "rec",
+      "number": 7,
+      "title": "請提供扁帶車縫環的縫法，並先給靜載測試約 3 m 扁帶（2027-01-07 前回覆）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/7",
+      "updatedAt": "2026-12-26T10:27:25Z"
+    },
+    {
+      "key": "rec#6",
+      "repo": "rec",
+      "number": 6,
+      "title": "請回覆主傘重量與 PDR 要用的回收數據（2027-01-07 前）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/6",
+      "updatedAt": "2026-12-26T10:27:23Z"
+    },
+    {
+      "key": "rec#5",
+      "repo": "rec",
+      "number": 5,
+      "title": "請確認主傘熔斷元件與安全開關：0.127 mm 電阻絲、每套各一個開關（2027-01-07 前）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/5",
+      "updatedAt": "2026-12-26T10:27:20Z"
+    },
+    {
+      "key": "rec#4",
+      "repo": "rec",
+      "number": 4,
+      "title": "請畫出承力繩走法、熔斷時的鬆開方式與主傘出傘力量（2027-01-07 前）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/4",
+      "updatedAt": "2026-12-26T10:27:17Z"
+    },
+    {
+      "key": "rec#3",
+      "repo": "rec",
+      "number": 3,
+      "title": "請確認傘繩材質與五金強度：尼龍、每條 ≥ 1.2 kN，五金 MBS ≥ 9.0 kN",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/3",
+      "updatedAt": "2026-12-26T10:27:15Z"
+    },
+    {
+      "key": "rec#2",
+      "repo": "rec",
+      "number": 2,
+      "title": "主傘備援不可只看時間：刪掉約 130 s，改為偵測阻力傘沒有減速就提早開主傘",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/2",
+      "updatedAt": "2026-12-26T10:27:13Z"
+    },
+    {
+      "key": "rec#1",
+      "repo": "rec",
+      "number": 1,
+      "title": "主傘開傘高度 450 m 與團隊最新規格 300 m 不符，請確認",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/1",
+      "updatedAt": "2026-12-26T14:23:52Z"
+    },
+    {
+      "key": "str#27",
+      "repo": "str",
+      "number": 27,
+      "title": "四項測試的零件和步驟：靜載定位環、尾翼敲擊架、全箭秤重、浮水（1/10 前回覆）",
+      "state": "OPEN",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": "2027-01-10",
+      "url": "https://github.com/skskj1/structure-team/issues/27",
+      "updatedAt": "2026-12-31T20:42:27Z"
+    },
+    {
+      "key": "str#26",
+      "repo": "str",
+      "number": 26,
+      "title": "做尾翼測試座（量頻率用）",
+      "state": "OPEN",
+      "assignees": [],
+      "due": "2027-01-08",
+      "url": "https://github.com/skskj1/structure-team/issues/26",
+      "updatedAt": "2026-12-31T20:42:27Z"
+    },
+    {
+      "key": "str#25",
+      "repo": "str",
+      "number": 25,
+      "title": "全箭 3D 改版：尾翼夾法、定心環、可拆耦合管、鼻錐配重請核可",
+      "state": "OPEN",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": "2027-01-10",
+      "url": "https://github.com/skskj1/structure-team/issues/25",
+      "updatedAt": "2026-12-31T20:42:28Z"
+    },
+    {
+      "key": "str#24",
+      "repo": "str",
+      "number": 24,
+      "title": "回收組 → 結構組：請接手 VP-14 浮力計算與浮水測試（1/7 前回覆）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/24",
+      "updatedAt": "2026-12-31T16:55:17Z"
+    },
+    {
+      "key": "str#23",
+      "repo": "str",
+      "number": 23,
+      "title": "系統工程組 → 結構組：重算尾翼顫振速度，改用含非定常氣動力的方法（1/3 回覆做法、1/10 交結果）",
+      "state": "OPEN",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": "2027-01-03",
+      "url": "https://github.com/skskj1/structure-team/issues/23",
+      "updatedAt": "2026-12-31T20:42:28Z"
+    },
+    {
+      "key": "str#22",
+      "repo": "str",
+      "number": 22,
+      "title": "回收組 → 結構組：請確認傘艙放不放得下兩個主傘熔斷盒（每盒 198.5 × 70 × 29.6 mm，削角）",
+      "state": "OPEN",
+      "assignees": [
+        "skskj1",
+        "pohan511"
+      ],
+      "due": "2027-01-07",
+      "url": "https://github.com/skskj1/structure-team/issues/22",
+      "updatedAt": "2026-12-31T20:42:30Z"
+    },
+    {
+      "key": "str#21",
+      "repo": "str",
+      "number": 21,
+      "title": "系統工程組 → 結構組：採購塑膠光纖用的耦合器 4 個（配合 #19）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/21",
+      "updatedAt": "2026-12-31T00:18:16Z"
+    },
+    {
+      "key": "str#20",
+      "repo": "str",
+      "number": 20,
+      "title": "系統工程組 → 結構組：準備應變規與加速規，並跟教官對接（配合 #19）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/20",
+      "updatedAt": "2026-12-31T00:18:16Z"
+    },
+    {
+      "key": "str#19",
+      "repo": "str",
+      "number": 19,
+      "title": "系統工程組 → 結構組：POF 量尾翼震顫的做法（1/7 前）、耦合器、應變規與加速規",
+      "state": "OPEN",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": "2027-01-07",
+      "url": "https://github.com/skskj1/structure-team/issues/19",
+      "updatedAt": "2026-12-31T20:42:30Z"
+    },
+    {
+      "key": "str#18",
+      "repo": "str",
+      "number": 18,
+      "title": "系統工程組 → 結構組：12/29 會議決定，與反力架日期、代理人（1/7、1/8 前）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/18",
+      "updatedAt": "2026-12-31T00:18:16Z"
+    },
+    {
+      "key": "str#16",
+      "repo": "str",
+      "number": 16,
+      "title": "系統工程組 → 結構組：反力架與吊秤、新下隔板加工、治具、靜載測試與尾翼壓製（1/3–4/2）",
+      "state": "OPEN",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": "2027-01-03",
+      "url": "https://github.com/skskj1/structure-team/issues/16",
+      "updatedAt": "2026-12-31T20:42:30Z"
+    },
+    {
+      "key": "str#15",
+      "repo": "str",
+      "number": 15,
+      "title": "系統工程組 → 結構組：PDR 前設計定案、代理人、鼻錐配重、開孔與發泡試塊（1/3 起）",
+      "state": "OPEN",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": "2027-01-03",
+      "url": "https://github.com/skskj1/structure-team/issues/15",
+      "updatedAt": "2026-12-31T20:42:30Z"
+    },
+    {
+      "key": "str#14",
+      "repo": "str",
+      "number": 14,
+      "title": "發泡 AB 膠：看有效期限，灌試塊量密度與吸水量（1/17 做完，當天交）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/14",
+      "updatedAt": "2026-12-26T14:44:40Z"
+    },
+    {
+      "key": "str#13",
+      "repo": "str",
+      "number": 13,
+      "title": "尾翼壓製、敲擊測試、全箭實秤（等材料，到貨後 3 天內回報日期）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/13",
+      "updatedAt": "2026-12-26T14:44:38Z"
+    },
+    {
+      "key": "str#12",
+      "repo": "str",
+      "number": 12,
+      "title": "測試與組裝治具（2/26 做完，2/28 交）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/12",
+      "updatedAt": "2026-12-26T14:44:36Z"
+    },
+    {
+      "key": "str#11",
+      "repo": "str",
+      "number": 11,
+      "title": "下隔板膠層整串靜載到 4.50 kN（3/13 做完，3/14 交）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/11",
+      "updatedAt": "2026-12-26T14:44:34Z"
+    },
+    {
+      "key": "str#10",
+      "repo": "str",
+      "number": 10,
+      "title": "新下隔板加工（2/26 做完，2/28 交）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/10",
+      "updatedAt": "2026-12-26T14:44:32Z"
+    },
+    {
+      "key": "str#9",
+      "repo": "str",
+      "number": 9,
+      "title": "DP490 剪切與剝離試片（1/22 固化完，1/24 交）",
+      "state": "CLOSED",
+      "assignees": [],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/9",
+      "updatedAt": "2026-12-26T03:33:11Z"
+    },
+    {
+      "key": "str#8",
+      "repo": "str",
+      "number": 8,
+      "title": "PDR 前把結構圖面和強度計算看過一遍（1/14 做完，當天交）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/8",
+      "updatedAt": "2026-12-26T14:44:30Z"
+    },
+    {
+      "key": "str#7",
+      "repo": "str",
+      "number": 7,
+      "title": "箭身三個開孔的位置，和公版 GPS 尺寸（1/14 做完，當天交）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/7",
+      "updatedAt": "2026-12-26T14:44:28Z"
+    },
+    {
+      "key": "str#6",
+      "repo": "str",
+      "number": 6,
+      "title": "鼻錐自印：定印製日期、間隙與配重固定方式（1/14 做完，當天交）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/6",
+      "updatedAt": "2026-12-26T14:44:26Z"
+    },
+    {
+      "key": "str#5",
+      "repo": "str",
+      "number": 5,
+      "title": "尾翼上 311 的標示圖（1/7 做完，當天交）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/5",
+      "updatedAt": "2026-12-26T14:44:24Z"
+    },
+    {
+      "key": "str#4",
+      "repo": "str",
+      "number": 4,
+      "title": "前段扁帶固定在哪裡、從哪裡分離（1/7 做完，當天交）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/4",
+      "updatedAt": "2026-12-26T14:44:22Z"
+    },
+    {
+      "key": "str#3",
+      "repo": "str",
+      "number": 3,
+      "title": "三個防水盒怎麼擺、怎麼固定（1/7 做完，當天交）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/3",
+      "updatedAt": "2026-12-26T14:44:21Z"
+    },
+    {
+      "key": "str#2",
+      "repo": "str",
+      "number": 2,
+      "title": "靜載反力架：做出來並通過空架試拉（1/30 做完，1/31 交）",
+      "state": "CLOSED",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": null,
+      "url": "https://github.com/skskj1/structure-team/issues/2",
+      "updatedAt": "2026-12-26T14:44:19Z"
+    }
+  ]
+}

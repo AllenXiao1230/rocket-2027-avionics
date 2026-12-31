@@ -3,409 +3,321 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Rocket 2027 — Student 3K 航電與任務互動總覽</title>
+<title>RAPTOR 工程手冊</title>
 <style>
+  /* 藍色管層級，紅色只給卡住、逾期和安全警告。 */
   :root {
-    --bg: #070b14;
-    --bg-elev: #0f172a;
-    --bg-card: #111c33;
-    --bg-hover: #172544;
-    --border: rgba(148, 163, 184, 0.16);
-    --border-bright: rgba(56, 189, 248, 0.45);
-    --text: #e2e8f0;
-    --muted: #94a3b8;
-    --cyan: #38bdf8;
-    --blue: #60a5fa;
-    --emerald: #10b981;
-    --amber: #f59e0b;
-    --rose: #f43f5e;
-    --violet: #a78bfa;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    --page: #F7F9FC; --card: #FFFFFF; --soft: #EEF2F7; --tint: #E3ECF5;
+    --ink: #12304D; --ink2: #3B526A; --muted: #56697D;
+    --line: #C9D6E4; --line2: #E1E8F0; --pri: #1F4E79; --bar: #2E5F8A;
+    --red: #B3261E; --red-soft: #FBEEED;
+    --green: #2B6A5B; --green-soft: #EAF4F1; --amber: #7A5200; --amber-soft: #FBF4E6;
+    --violet: #4E4A86; --violet-soft: #F1F0F8;
+    --border: var(--line); --bg-elev: var(--card); --cyan: var(--pri); --emerald: var(--green);
+    --mono: ui-monospace, Consolas, "SFMono-Regular", Menlo, monospace;
+    --sans: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", "Segoe UI", system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
-  ::selection { background: rgba(56, 189, 248, 0.28); color: #f8fafc; }
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-track { background: #070b14; }
-  ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 99px; border: 2px solid #070b14; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.42); }
-  html, body {
-    margin: 0; padding: 0;
-    background: var(--bg);
-    color: var(--text);
-    font-family: var(--sans);
-    font-size: 14px;
-    line-height: 1.58;
-    caret-color: var(--cyan);
-    font-variant-numeric: tabular-nums;
-    -webkit-font-smoothing: antialiased;
-  }
+  html { scroll-padding-top: 116px; }
   body {
-    background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(56, 189, 248, 0.09), transparent 60%);
-    background-repeat: no-repeat;
-    min-height: 100vh;
+    margin: 0; background: var(--page); color: var(--ink);
+    font-family: var(--sans); font-size: 14px; line-height: 1.6;
+    font-variant-numeric: tabular-nums;
   }
-  .shell {
-    display: grid;
-    grid-template-columns: 248px minmax(0, 1fr);
-    min-height: 100vh;
-  }
-  .sidebar {
-    position: sticky; top: 0; height: 100vh; overflow-y: auto;
-    background: #0c1322;
-    border-right: 1px solid var(--border);
-    padding: 18px 14px 24px;
-    display: flex; flex-direction: column; gap: 18px;
-    z-index: 50;
-  }
-  .brand { display: flex; align-items: center; gap: 11px; padding: 0 4px; }
-  .brand-badge {
-    height: 30px; padding: 0 9px; border-radius: 7px; flex: 0 0 auto;
-    background: linear-gradient(135deg, #0369a1, #4338ca);
-    display: grid; place-items: center; font-weight: 800; font-size: 12px; color: #f8fafc;
-    box-shadow: 0 4px 12px rgba(2, 6, 23, 0.5);
-    letter-spacing: 0.5px;
-  }
-  .brand h1 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
-  .brand small { color: var(--muted); font-size: 12px; display: block; margin-top: 2px; }
-  .nav-group { display: flex; flex-direction: column; gap: 2px; }
-  .nav-group-label {
-    font-size: 12px; font-weight: 600; color: #94a3b8;
-    padding: 6px 10px 4px;
-  }
-  .tabs { display: flex; flex-direction: column; gap: 2px; padding: 0; margin: 0; }
-  .tab-btn {
-    border: 1px solid transparent; background: transparent; color: #cbd5e1;
-    padding: 8px 11px; border-radius: 8px; font-size: 13.5px; font-weight: 500;
-    cursor: pointer; white-space: nowrap; text-align: left;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
-  }
-  .tab-btn:hover { color: #f8fafc; background: rgba(255,255,255,0.05); }
-  .tab-btn.active {
-    color: #e0f2fe; background: rgba(56,189,248,0.14);
-    border-color: rgba(56,189,248,0.34); font-weight: 600;
-  }
-  .nav-count { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-  .tab-btn.active .nav-count { color: #7dd3fc; }
-  .sidebar-foot {
-    margin-top: auto; padding: 12px 10px 0; border-top: 1px solid var(--border);
-    font-size: 12px; color: var(--muted); line-height: 1.5;
-  }
-  .sidebar-foot a { color: var(--cyan); text-underline-offset: 3px; text-decoration: none; }
-  .sidebar-foot a:hover { text-decoration: underline; }
+  a { color: var(--pri); text-underline-offset: 3px; }
+  h1, h2, h3, p { margin: 0; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--bar); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .red { color: var(--red); }
 
-  .workspace { display: flex; flex-direction: column; min-width: 0; }
-  .topbar {
-    position: sticky; top: 0; z-index: 40;
-    background: rgba(8, 13, 22, 0.9);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border);
-  }
-  .topbar-inner {
-    max-width: 1280px; margin: 0 auto; padding: 12px 24px;
-    display: flex; align-items: center; gap: 14px; justify-content: space-between;
-  }
-  .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
-  .menu-btn {
-    display: none; border: 1px solid var(--border); background: var(--bg-elev);
-    color: var(--text); border-radius: 6px; height: 32px; padding: 0 10px; gap: 6px;
-    align-items: center; justify-content: center; cursor: pointer; flex: 0 0 auto;
-    font-size: 13px; font-weight: 600;
-  }
-  .page-title { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .search-wrap { display: flex; align-items: center; gap: 8px; flex: 1; max-width: 340px; min-width: 160px; }
-  .search-wrap input {
-    width: 100%; padding: 8px 13px; border-radius: 8px;
-    background: var(--bg-elev); border: 1px solid var(--border);
-    color: var(--text); font-size: 13px; outline: none;
-    transition: border-color 0.15s ease;
-  }
-  .search-wrap input::placeholder { color: #94a3b8; }
-  .search-wrap input:focus { border-color: var(--cyan); }
-  .search-wrap input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-  .drawer-backdrop {
-    display: none; position: fixed; inset: 0; background: rgba(2, 6, 23, 0.65); z-index: 45;
-  }
-  .drawer-backdrop.open { display: block; }
+  /* 頁首 */
+  .site-head { position: sticky; top: 0; z-index: 40; background: var(--card); border-bottom: 1px solid var(--line); }
+  .head-row { display: flex; align-items: center; gap: 24px; padding-top: 12px; padding-bottom: 8px; }
+  .wordmark { font-size: 18px; font-weight: 700; color: var(--ink); text-decoration: none; white-space: nowrap; }
+  .head-row .stamp { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .search { position: relative; width: 320px; }
+  .search input { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--page); }
+  .search input::placeholder { color: var(--muted); }
+  .hits { position: absolute; top: 40px; left: 0; width: min(480px, 92vw); max-height: 60vh; overflow: auto; background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+  .hits a { display: flex; gap: 12px; justify-content: space-between; padding: 8px 12px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line2); }
+  .hits a:hover, .hits a:focus { background: var(--soft); }
+  .hits span { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .hits p { padding: 12px; }
+  .main-nav { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .main-nav a { padding: 8px 14px; color: var(--ink2); text-decoration: none; white-space: nowrap; border-bottom: 3px solid transparent; }
+  .main-nav a:hover { color: var(--ink); background: var(--soft); }
+  .main-nav a[aria-current] { color: var(--ink); font-weight: 700; border-bottom-color: var(--pri); }
+  .main-nav .gap { flex: 0 0 1px; margin: 8px 8px; background: var(--line); }
 
-  .container { max-width: 1280px; width: 100%; margin: 0 auto; padding: 22px 24px 12px; }
-  .kpi-strip {
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-    border: 1px solid var(--border); border-radius: 14px;
-    background: rgba(16, 25, 43, 0.9);
-    overflow: hidden; margin-bottom: 18px;
-  }
-  .kpi-strip .kpi {
-    border: none; border-radius: 0; background: transparent;
-    padding: 16px 20px; border-right: 1px solid var(--border);
-  }
-  .kpi-strip .kpi:last-child { border-right: none; }
-  .warn-banner {
-    background: rgba(245, 158, 11, 0.08);
-    border: 1px solid rgba(245, 158, 11, 0.28);
-    color: #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 13px;
-    margin-bottom: 18px; display: flex; gap: 10px; align-items: center;
-  }
-  .warn-icon { flex: 0 0 auto; color: #fbbf24; }
-  .tab-panel { display: none; animation: fadeIn 0.16s ease-out; }
-  .tab-btn:focus-visible, .node:focus-visible, button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  main.wrap { padding-top: 24px; padding-bottom: 48px; }
+  .view-head { margin-bottom: 16px; }
+  .view-head h1 { font-size: 22px; line-height: 1.35; }
+  .view-head p { color: var(--ink2); margin-top: 4px; max-width: 70ch; }
+  .crumb { font-size: 13px; margin-bottom: 4px; }
+  .sec { margin-top: 32px; }
+  .sec > h2 { font-size: 16px; margin-bottom: 8px; }
+  .sec > h2 small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 8px; }
+
+  /* 總覽 */
+  .nums { display: grid; grid-template-columns: repeat(4, 1fr); background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+  .nums > div { padding: 14px 20px 16px; border-left: 1px solid var(--line2); }
+  .nums > div:first-child { border-left: 0; }
+  .nums b { display: block; font-size: 28px; line-height: 1.3; font-weight: 700; }
+  .nums dt, .nums .cap { color: var(--ink2); font-size: 13px; }
+  .nums small { color: var(--muted); font-size: 12px; }
+  .rocket { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 20px 20px 16px; }
+  .rocket svg { display: block; width: 100%; height: auto; }
+  .rocket .seg { cursor: pointer; }
+  .rocket .seg path, .rocket .seg rect { fill: var(--tint); stroke: var(--bar); stroke-width: 1.2; }
+  .rocket .seg:hover path, .rocket .seg:hover rect { fill: #CFDDEB; }
+  .rocket .seg.on path, .rocket .seg.on rect { fill: var(--pri); }
+  .seg-names { display: grid; margin-top: 8px; }
+  .seg-names button { background: none; border: 0; border-top: 3px solid transparent; padding: 6px 0; cursor: pointer; color: var(--ink2); white-space: nowrap; min-width: 0; }
+  .seg-names button:hover { color: var(--ink); background: var(--soft); }
+  .seg-names button[aria-pressed=true] { color: var(--ink); font-weight: 700; border-top-color: var(--pri); }
+  .seg-items { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line2); display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 24px; }
+  .seg-items a { display: flex; gap: 8px; justify-content: space-between; padding: 6px 0; text-decoration: none; color: var(--ink); border-bottom: 1px solid var(--line2); }
+  .seg-items a:hover b { text-decoration: underline; }
+  .teams { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+  .teams a { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 14px 16px; text-decoration: none; color: var(--ink); }
+  .teams a:hover { border-color: var(--bar); background: #FBFDFF; }
+  .teams b { font-size: 17px; }
+  .teams p { color: var(--ink2); font-size: 13px; margin: 2px 0 12px; }
+  .teams .foot { margin-top: auto; font-size: 13px; color: var(--ink2); border-top: 1px solid var(--line2); padding-top: 8px; }
+  .days { background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+  .day { display: grid; grid-template-columns: 116px 1fr; border-top: 1px solid var(--line2); }
+  .day:first-child { border-top: 0; }
+  .day > div:first-child { padding: 10px 16px; font-weight: 700; }
+  .day > div:first-child small { display: block; font-weight: 400; color: var(--muted); }
+  .day.late > div:first-child, .day.late > div:first-child small { color: var(--red); }
+  .day ul { list-style: none; margin: 0; padding: 0; }
+  .day li { display: grid; grid-template-columns: 1fr 130px; gap: 16px; padding: 10px 16px 10px 0; border-top: 1px solid var(--line2); }
+  .day li:first-child { border-top: 0; }
+  .day li > span { color: var(--ink2); font-size: 13px; }
+
+  /* 項目列、狀態 */
+  .st { display: inline-block; white-space: nowrap; font-size: 13px; color: var(--ink2); }
+  .st::before { content: ""; display: inline-block; width: 28px; height: 5px; margin-right: 8px; vertical-align: middle; border: 1px solid var(--bar); border-radius: 1px; background: linear-gradient(90deg, var(--bar) var(--p, 0%), transparent var(--p, 0%)); }
+  .st[data-s="設計中"] { --p: 25%; } .st[data-s="製作中"] { --p: 50%; } .st[data-s="測試中"] { --p: 75%; } .st[data-s="完成"] { --p: 100%; }
+  .st.stuck { color: var(--red); font-weight: 700; }
+  .st.stuck::before { border-color: var(--red); background: var(--red); }
+  .tag { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-radius: 2px; font-size: 12px; color: var(--ink2); background: var(--card); }
+  .rows { background: var(--card); border: 1px solid var(--line); border-radius: 4px; }
+  .rows .r { display: grid; grid-template-columns: minmax(0, 1fr) 124px 100px 150px; gap: 16px; align-items: center; padding: 10px 16px; }
+  .rows .hd { background: var(--soft); color: var(--ink2); font-size: 13px; font-weight: 700; }
+  .rows > :not(:first-child) { border-top: 1px solid var(--line2); }
+  .rows a.r { color: var(--ink); text-decoration: none; }
+  .rows a.r:hover, .rows summary.r:hover { background: #F4F8FC; }
+  .rows .nm b { display: block; }
+  .rows .nm span { color: var(--ink2); font-size: 13px; }
+  .rows summary { cursor: pointer; list-style: none; }
+  .rows summary::-webkit-details-marker { display: none; }
+  .rows summary .nm b::before { content: "+"; display: inline-block; width: 18px; color: var(--bar); font-weight: 400; }
+  .rows details[open] summary .nm b::before { content: "−"; }
+  .rows details[open] { background: #FBFDFF; }
+  .more { padding: 4px 16px 16px 34px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 32px; }
+  .more > a { grid-column: 1 / -1; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; }
+  .seg-ctl { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; background: var(--card); }
+  .seg-ctl button { border: 0; border-left: 1px solid var(--line); background: none; padding: 6px 14px; cursor: pointer; }
+  .seg-ctl button:first-child { border-left: 0; }
+  .seg-ctl button:hover { background: var(--soft); }
+  .seg-ctl button[aria-pressed=true] { background: var(--pri); color: #fff; }
+  select { height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
+
+  /* 單一項目 */
+  .facts { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 12px; align-items: center; font-size: 13px; color: var(--ink2); }
+  .alert { margin-top: 12px; border-left: 4px solid var(--red); background: var(--red-soft); padding: 8px 14px; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 14px 18px 16px; }
+  .box + .box { margin-top: 16px; }
+  .box h2 { font-size: 15px; margin-bottom: 8px; }
+  .kv { margin: 0; }
+  .kv > div { display: grid; grid-template-columns: 128px 1fr; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line2); }
+  .kv > div:first-child { border-top: 0; }
+  .kv dt { color: var(--ink2); }
+  .kv dd { margin: 0; }
+  .plain { list-style: none; margin: 0; padding: 0; }
+  .plain li { padding: 7px 0; border-top: 1px solid var(--line2); }
+  .plain li:first-child { border-top: 0; }
+  .plain small { display: block; color: var(--muted); font-size: 12px; }
+  .chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+  .chapters a { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 10px 14px; text-decoration: none; }
+  .chapters a:hover { border-color: var(--bar); }
+  .chapters small { display: block; color: var(--muted); }
+
+  /* 關係圖 */
+  .graph { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+  .graph-map { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 12px; }
+  .graph-map svg { display: block; width: 100%; height: auto; }
+  .graph-map .n { cursor: pointer; }
+  .graph-map .n rect { fill: var(--card); stroke: var(--line); }
+  .graph-map .n text { font-size: 13px; fill: var(--ink); text-anchor: middle; }
+  .graph-map .n:hover rect { stroke: var(--bar); }
+  .graph-map .n.near rect { fill: var(--tint); stroke: var(--bar); }
+  .graph-map .n.on rect { fill: var(--pri); stroke: var(--pri); }
+  .graph-map .n.on text { fill: #fff; font-weight: 700; }
+  .graph-map .n.dim text { fill: #9AABBC; }
+  .graph-map .n.dim rect { stroke: var(--line2); }
+  .graph-map .e { fill: none; stroke: #B4C4D4; stroke-width: 1.2; }
+  .graph-map .e.on { stroke: var(--pri); stroke-width: 2; }
+  .graph-map .e.dim { opacity: .3; }
+  .graph-map .gh { font-size: 14px; font-weight: 700; fill: var(--ink2); text-anchor: middle; }
+  .graph-side { position: sticky; top: 116px; }
+  .graph-side h2 { font-size: 17px; }
+  .graph-side h3 { font-size: 13px; color: var(--ink2); margin: 16px 0 0; }
+  .graph-pick { display: none; }
+
+  .site-foot { border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; padding: 16px 0 32px; }
+  .site-foot .wrap { display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; }
+
+  /* 原有章節 */
+  .tab-panel { display: none; }
   .tab-panel.active { display: block; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
-  @media (prefers-reduced-motion: reduce) {
-    .tab-panel, * { animation: none !important; transition: none !important; }
-  }
-
+  .notice { border: 1px solid var(--line); border-left: 4px solid var(--bar); background: var(--card); border-radius: 2px; padding: 10px 14px; font-size: 13px; color: var(--ink2); margin-bottom: 16px; }
+  .notice strong { color: var(--ink); }
   .grid { display: grid; gap: 16px; }
   .g-4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
   .g-3 { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
-  .g-2 { grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); }
-  .card {
-    background: var(--bg-card); border: 1px solid var(--border);
-    border-radius: 14px; padding: 20px 22px;
-  }
-  .card h2 {
-    margin: 0 0 12px; font-size: 17px; font-weight: 700; letter-spacing: -0.015em;
-    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  }
-  .card h3 { margin: 18px 0 8px; font-size: 14.5px; font-weight: 600; color: #e2e8f0; }
-  .kpi { background: linear-gradient(180deg, rgba(17,28,51,0.96), rgba(11,18,34,0.96)); padding: 18px; }
-  .kpi .label { color: var(--muted); font-size: 12px; font-weight: 500; }
-  .kpi .val { font-size: 24px; font-weight: 800; margin: 5px 0 3px; font-family: var(--mono); color: #f8fafc; letter-spacing: -0.025em; }
+  .g-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 16px 20px; min-width: 0; }
+  .card h2 { font-size: 16px; margin-bottom: 12px; display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; }
+  .card h3 { margin: 16px 0 8px; font-size: 14px; }
+  .kpi-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 4px; background: var(--card); margin-bottom: 16px; }
+  .kpi-strip .kpi { padding: 14px 20px; border-left: 1px solid var(--line2); }
+  .kpi-strip .kpi:first-child { border-left: 0; }
+  .kpi .label { color: var(--ink2); font-size: 13px; }
+  .kpi .val { font-size: 24px; font-weight: 700; line-height: 1.4; }
   .kpi .sub { color: var(--muted); font-size: 12px; }
-  .pill {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
-    font-family: var(--mono); border: 1px solid transparent; white-space: nowrap;
-  }
-  .p-ok { background: rgba(16,185,129,0.14); color: #6ee7b7; border-color: rgba(16,185,129,0.35); }
-  .p-warn { background: rgba(245,158,11,0.14); color: #fcd34d; border-color: rgba(245,158,11,0.35); }
-  .p-err { background: rgba(244,63,94,0.14); color: #fda4af; border-color: rgba(244,63,94,0.35); }
-  .p-info { background: rgba(56,189,248,0.14); color: #7dd3fc; border-color: rgba(56,189,248,0.35); }
-  .p-vio { background: rgba(167,139,250,0.14); color: #c4b5fd; border-color: rgba(167,139,250,0.35); }
-
+  .pill { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 2px; font-size: 12px; font-weight: 600; border: 1px solid transparent; white-space: nowrap; }
+  .p-ok { background: var(--green-soft); color: var(--green); border-color: #BFDCD4; }
+  .p-warn { background: var(--amber-soft); color: var(--amber); border-color: #E6D3A8; }
+  .p-err { background: var(--red-soft); color: var(--red); border-color: #E8C3C0; }
+  .p-info { background: var(--soft); color: var(--pri); border-color: var(--line); }
+  .p-vio { background: var(--violet-soft); color: var(--violet); border-color: #D2CFE6; }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th:first-child, td:first-child { padding-left: 16px; }
-  th:last-child, td:last-child { padding-right: 16px; }
-  tbody tr:last-child td { border-bottom: none; }
-  th { color: #e2e8f0; font-weight: 600; background: rgba(255,255,255,0.03); position: sticky; top: 0; }
-  tr:hover td { background: rgba(56,189,248,0.05); }
-  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; padding: 6px 8px; background: rgba(9, 15, 29, 0.55); }
-  code, .mono { font-family: var(--mono); font-size: 12.5px; color: #bae6fd; background: rgba(56,189,248,0.09); padding: 1px 6px; border-radius: 4px; }
-
-  .svg-stage {
-    background-color: #090f1d;
-    background-image:
-      linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-    background-size: 24px 24px;
-    border: 1px solid var(--border); border-radius: 12px;
-    padding: 16px; overflow-x: auto;
-  }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line2); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: 0; }
+  th { background: var(--soft); color: var(--ink2); font-weight: 700; position: sticky; top: 0; }
+  tbody tr:hover td { background: #F7FAFD; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 2px; }
+  code, .mono { font-family: var(--mono); font-size: 12.5px; color: var(--pri); background: var(--soft); padding: 1px 5px; border-radius: 2px; overflow-wrap: anywhere; }
+  .svg-stage { background: var(--card); border: 1px solid var(--line2); border-radius: 2px; padding: 12px; overflow-x: auto; }
   .svg-stage svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
-  .node { cursor: pointer; transition: filter 0.15s ease; }
-  .node:hover rect, .node:hover ellipse { filter: brightness(1.16); stroke-width: 2.2; }
-  .node.selected rect { stroke: #38bdf8 !important; stroke-width: 2.5; }
-
-  .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-  .subbtn {
-    background: var(--bg-elev); color: var(--muted); border: 1px solid var(--border);
-    padding: 7px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .subbtn:hover { color: var(--text); border-color: rgba(148, 163, 184, 0.35); }
-  .subbtn.active { background: rgba(56,189,248,0.16); color: #e0f2fe; border-color: var(--border-bright); }
-
+  .node { cursor: pointer; }
+  .node:hover rect, .node:hover ellipse { stroke-width: 2.4; }
+  .node.selected rect { stroke: var(--pri) !important; stroke-width: 2.6; }
+  .subtabs, .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+  .subbtn, .sim-btn { background: var(--card); color: var(--ink2); border: 1px solid var(--line); padding: 6px 12px; border-radius: 4px; font-size: 13px; cursor: pointer; }
+  .subbtn:hover, .sim-btn:hover { border-color: var(--bar); color: var(--ink); }
+  .subbtn.active, .sim-btn.active { background: var(--pri); border-color: var(--pri); color: #fff; }
+  .sim-btn.primary { border-color: var(--green); color: var(--green); }
+  .sim-btn.danger { border-color: var(--red); color: var(--red); }
   .split { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
-  @media (max-width: 1120px) {
-    .split { grid-template-columns: 1fr; }
-    .inspector { position: static; }
-    .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .kpi-strip .kpi:nth-child(2) { border-right: none; }
-    .kpi-strip .kpi:nth-child(1), .kpi-strip .kpi:nth-child(2) { border-bottom: 1px solid var(--border); }
-  }
-  @media (max-width: 900px) {
-    .shell { grid-template-columns: 1fr; }
-    .sidebar {
-      position: fixed; left: 0; top: 0; bottom: 0; width: 268px;
-      transform: translateX(-100%); transition: transform 0.2s ease;
-    }
-    .sidebar.open { transform: translateX(0); }
-    .menu-btn { display: inline-flex; }
-    .g-2 { grid-template-columns: 1fr; }
-  }
-  @media (max-width: 600px) {
-    .container { padding: 14px; }
-    .topbar-inner { padding: 10px 14px; }
-    .card { padding: 16px; }
-    .kpi-strip { grid-template-columns: 1fr; }
-    .kpi-strip .kpi { border-right: none; border-bottom: 1px solid var(--border); }
-    .kpi-strip .kpi:last-child { border-bottom: none; }
-    .page-title { font-size: 16px; }
-    .search-wrap { max-width: 180px; }
-  }
-
-  .inspector {
-    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
-    position: sticky; top: 118px;
-  }
-  .inspector h3 { margin: 0 0 6px; font-size: 16px; color: #f8fafc; }
-  .inspector .meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
-  .inspector ul { padding-left: 18px; margin: 8px 0; font-size: 13.5px; color: #cbd5e1; }
+  .inspector { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 16px 18px; position: sticky; top: 116px; }
+  .inspector h3 { font-size: 16px; }
+  .inspector .meta { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .inspector ul { padding-left: 18px; margin: 8px 0; font-size: 13.5px; color: var(--ink2); }
   .inspector li { margin-bottom: 6px; }
-
-  .timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
-  .tl-item {
-    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px;
-    padding: 13px; cursor: pointer; transition: all 0.15s ease;
-  }
-  .tl-item:hover, .tl-item.active { border-color: var(--cyan); background: var(--bg-hover); }
-  .tl-date { font-family: var(--mono); font-size: 12px; color: var(--cyan); }
-  .tl-title { font-size: 14.5px; font-weight: 700; margin: 4px 0; }
-  .tl-w { font-size: 12px; color: var(--amber); }
-
-  .sim-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
-  .sim-btn {
-    padding: 8px 13px; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--bg-elev); color: var(--text); font-size: 12.5px; font-weight: 600; cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .sim-btn:hover { background: var(--bg-hover); border-color: var(--border-bright); }
-  .sim-btn.primary { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.45); color: #6ee7b7; }
-  .sim-btn.danger { background: rgba(244,63,94,0.14); border-color: rgba(244,63,94,0.4); color: #fda4af; }
-  .sim-btn.active { background: rgba(56,189,248,0.22); border-color: var(--cyan); color: #e0f2fe; }
-  .sim-log {
-    background: #050811; border: 1px solid var(--border); border-radius: 8px;
-    padding: 12px; font-family: var(--mono); font-size: 12.5px; max-height: 160px; overflow-y: auto;
-    color: #93c5fd;
-  }
-
+  .timeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; }
+  .tl-item { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 12px; cursor: pointer; }
+  .tl-item:hover, .tl-item.active { border-color: var(--pri); background: var(--soft); }
+  .tl-date { font-size: 13px; color: var(--pri); }
+  .tl-title { font-size: 14px; font-weight: 700; margin: 2px 0; }
+  .tl-w { font-size: 12px; color: var(--muted); }
+  .sim-controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .sim-log { background: var(--page); border: 1px solid var(--line); border-radius: 2px; padding: 12px; font-family: var(--mono); font-size: 12.5px; max-height: 160px; overflow-y: auto; color: var(--ink2); }
   .pkt-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
-  .pkt-seg {
-    padding: 10px 12px; border-radius: 8px; font-size: 12px; font-family: var(--mono);
-    border: 1px solid var(--border); background: var(--bg-elev); cursor: pointer; text-align: center;
-    transition: background 0.15s ease, transform 0.12s ease;
-  }
-  .pkt-seg:hover { background: var(--bg-hover); transform: translateY(-1px); }
-  .pkt-seg strong { display: block; color: #f8fafc; font-size: 12.5px; margin-bottom: 2px; }
-  .pkt-seg.s1 { border-color: rgba(56,189,248,0.45); }
-  .pkt-seg.s2 { border-color: rgba(16,185,129,0.45); }
-  .pkt-seg.s3 { border-color: rgba(167,139,250,0.45); }
-  .pkt-seg.s4 { border-color: rgba(245,158,11,0.45); }
-  .pkt-seg.s5 { border-color: rgba(244,63,94,0.45); }
-
-  .chk-row {
-    display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
-    border-bottom: 1px solid var(--border); cursor: pointer; border-radius: 6px;
-  }
-  .chk-row:hover { background: rgba(255,255,255,0.03); }
-  .chk-row input { margin-top: 4px; accent-color: var(--emerald); width: 16px; height: 16px; flex: 0 0 auto; }
+  .pkt-seg { padding: 8px 12px; border-radius: 2px; font-size: 12px; border: 1px solid var(--line); background: var(--soft); cursor: pointer; text-align: center; }
+  .pkt-seg:hover { border-color: var(--bar); }
+  .pkt-seg strong { display: block; font-size: 13px; }
+  .chk-row { display: flex; align-items: flex-start; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--line2); cursor: pointer; }
+  .chk-row:hover { background: #F7FAFD; }
+  .chk-row input { margin-top: 3px; accent-color: var(--pri); width: 16px; height: 16px; flex: 0 0 auto; }
   .chk-row.done .chk-text { text-decoration: line-through; color: var(--muted); }
-  .progress { height: 8px; background: #090f1d; border-radius: 99px; overflow: hidden; margin: 10px 0 14px; border: 1px solid var(--border); }
-  .progress > div { height: 100%; background: linear-gradient(90deg, #0284c7, #10b981); width: 0%; transition: width 0.25s ease; }
-
-  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
-  .muted { color: var(--muted); font-size: 13px; }
-  .empty-state { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13.5px; }
-  .adr-item { border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev); margin-bottom: 8px; overflow: hidden; }
-  .adr-item summary {
-    padding: 11px 14px; cursor: pointer; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
-    font-size: 13.5px; font-weight: 600; list-style: none;
-  }
+  .progress { height: 6px; background: var(--soft); border-radius: 2px; overflow: hidden; margin: 8px 0 12px; }
+  .progress > div { height: 100%; background: var(--bar); width: 0%; }
+  .empty-state { text-align: center; padding: 24px 12px; color: var(--muted); }
+  .adr-item { border: 1px solid var(--line); border-radius: 2px; background: var(--card); margin-bottom: 6px; }
+  .adr-item summary { padding: 10px 14px; cursor: pointer; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-weight: 600; list-style: none; }
   .adr-item summary::-webkit-details-marker { display: none; }
-  .adr-item summary:hover { background: var(--bg-hover); }
-  .adr-body {
-    padding: 12px 16px; border-top: 1px solid var(--border); background: #090f1d;
-    font-size: 13px; color: #cbd5e1; white-space: pre-wrap; line-height: 1.65;
+  .adr-item summary:hover { background: #F4F8FC; }
+  .adr-body { padding: 12px 16px; border-top: 1px solid var(--line2); background: var(--page); font-size: 13px; color: var(--ink2); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .avoid-tag { color: var(--muted); font-size: 12px; margin-top: 3px; display: block; }
+  .num-chip { color: var(--pri); font-weight: 700; min-width: 74px; }
+
+  @media (max-width: 1000px) {
+    .teams { grid-template-columns: repeat(2, 1fr); }
+    .nums, .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    .nums > div:nth-child(3), .kpi-strip .kpi:nth-child(3) { border-left: 0; }
+    .nums > div:nth-child(n+3), .kpi-strip .kpi:nth-child(n+3) { border-top: 1px solid var(--line2); }
+    .split, .graph { grid-template-columns: minmax(0, 1fr); }
+    .inspector, .graph-side { position: static; }
   }
-  .site-footer {
-    max-width: 1400px; margin: 24px auto 32px; padding: 14px 20px 0;
-    border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between;
-    gap: 8px; color: var(--muted); font-size: 12px;
+  @media (max-width: 700px) {
+    html { scroll-padding-top: 150px; }
+    .wrap { padding: 0 14px; }
+    .head-row { flex-wrap: wrap; gap: 8px; }
+    .head-row .stamp { font-size: 11px; }
+    .search { order: 3; width: 100%; }
+    .search input { height: 40px; font-size: 16px; }
+    .main-nav { gap: 0; justify-content: space-between; }
+    .main-nav a { padding: 10px 7px; }
+    .main-nav .gap { margin: 10px 2px; }
+    .nums > div { padding: 10px 14px; }
+    .nums b { font-size: 22px; }
+    .rocket { padding: 14px; }
+    .seg-names { display: flex; flex-wrap: wrap; gap: 6px; }
+    .seg-names button { border: 1px solid var(--line); border-radius: 4px; padding: 8px 12px; }
+    .seg-names button[aria-pressed=true] { background: var(--pri); color: #fff; border-color: var(--pri); }
+    .teams { grid-template-columns: 1fr; gap: 8px; }
+    .teams a { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; padding: 10px 14px; }
+    .teams p { margin: 0; grid-column: 1 / -1; order: 3; }
+    .teams .foot { border: 0; padding: 0; margin: 0; }
+    .teams .foot br { display: none; }
+    .day { grid-template-columns: 76px 1fr; }
+    .day > div:first-child { padding: 10px 0 10px 12px; }
+    .day li { grid-template-columns: 1fr; gap: 0; }
+    .rows .hd { display: none !important; }
+    .rows .r { grid-template-columns: 1fr auto; gap: 2px 12px; }
+    .rows .nm { grid-column: 1 / -1; }
+    .rows .c-g { display: none; }
+    .more { grid-template-columns: 1fr; padding-left: 16px; }
+    .cols { grid-template-columns: minmax(0, 1fr); }
+    .kv > div { grid-template-columns: 104px 1fr; }
+    .graph-map { display: none; }
+    .graph-pick { display: block; margin-bottom: 12px; }
+    .graph-pick select { width: 100%; height: 42px; font-size: 16px; }
+    .card { padding: 14px; }
+    .svg-stage svg { max-width: none; }
   }
-  .site-footer a { color: var(--cyan); text-underline-offset: 3px; }
-  .avoid-tag { color: #fda4af; font-size: 12px; margin-top: 3px; display: block; }
-  .num-chip { font-family: var(--mono); color: #7dd3fc; font-weight: 700; min-width: 74px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .teams a, .chapters a { transition: border-color .15s; }
+  }
 </style>
 </head>
 <body>
-
-<div class="drawer-backdrop" id="drawerBackdrop"></div>
-<div class="shell">
-  <aside class="sidebar" id="sidebar" aria-label="章節側邊導覽">
-    <div class="brand">
-      <div class="brand-badge">R27</div>
-      <div>
-        <h1>RAPTOR 2027</h1>
-        <small>Student 3K 工程手冊</small>
-      </div>
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="wordmark" href="#home">RAPTOR 工程手冊</a>
+    <div class="search">
+      <input id="globalSearch" type="search" placeholder="搜尋零件、Issue、ADR、晶片" aria-label="搜尋整個手冊" autocomplete="off" />
+      <div class="hits" id="hits" hidden></div>
     </div>
-
-    <nav class="tabs" id="mainTabs" role="tablist" aria-label="專案章節導覽">
-      <div class="nav-group">
-        <div class="nav-group-label">任務與全箭</div>
-        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="overview"><span>全系統總覽</span></button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="competition"><span>競賽與時程</span></button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="parent"><span>全箭系統（V12）</span><span class="nav-count" id="navParentCnt"></span></button>
-      </div>
-      <div class="nav-group">
-        <div class="nav-group-label">航電與硬體</div>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="power"><span>電源拓樸</span></button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="ic"><span>電路與 IC</span><span class="nav-count">26</span></button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="recovery"><span>回收組</span></button>
-      </div>
-      <div class="nav-group">
-        <div class="nav-group-label">韌體與驗證</div>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="fsm"><span>狀態機模擬</span></button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="firmware"><span>韌體與通訊</span></button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="checklist"><span>Bring-Up 與 Issues</span><span class="nav-count" id="navIssueCnt"></span></button>
-      </div>
-      <div class="nav-group">
-        <div class="nav-group-label">文件與規範</div>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="adrs"><span>ADR 決策庫</span><span class="nav-count" id="navAdrCnt"></span></button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="glossary"><span>詞彙表</span><span class="nav-count" id="navGlossCnt"></span></button>
-        <button class="tab-btn" role="tab" aria-selected="false" data-tab="library"><span>文件與製造庫</span></button>
-      </div>
-    </nav>
-
-    <div class="sidebar-foot">
-      <div>按 <code>/</code> 快速搜尋全站</div>
-      <div style="margin-top:6px"><a href="https://github.com/AllenXiao1230/rocket-2027-avionics" target="_blank" rel="noopener">rocket-2027-avionics</a></div>
-    </div>
-  </aside>
-
-  <div class="workspace">
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="topbar-left">
-          <button class="menu-btn" id="menuBtn" type="button" aria-label="開啟導覽選單" aria-expanded="false">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
-          </button>
-          <h2 class="page-title" id="activeSectionTitle">全系統總覽</h2>
-        </div>
-        <div class="search-wrap">
-          <input id="globalSearch" type="search" placeholder="搜尋晶片、ADR、術語、文件（/）..." aria-label="全域搜尋" />
-        </div>
-      </div>
-    </header>
-
-    <main class="container">
-  <div class="warn-banner" role="note">
-    <svg class="warn-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-      <line x1="12" y1="9" x2="12" y2="13"/>
-      <line x1="12" y1="17" x2="12.01" y2="17"/>
-    </svg>
-    <div>
-      <strong>工程放行聲明：</strong>本頁彙整截至 <code>2026-12-31</code> 之競賽文件、ADR 與 Rev2 原理圖即時網表。
-      <strong>原理圖 DRC 0 error、韌體編譯或單元測試通過，皆不等於 PCB Layout 完成、台架量測通過、HIL Pass 或飛行資格。</strong>
-      <code>Rev2</code> 與 <code>ADR-0010</code>（硬體 Authority Latch）／<code>ADR-0025</code>（雙飛控分板）之差異正透過 <span class="pill p-warn">Issue #29</span> 與隊長確認中。
-    </div>
+    <span class="stamp" id="stamp"></span>
   </div>
+  <nav class="wrap main-nav" id="mainNav" aria-label="主選單"></nav>
+</header>
+
+<main class="wrap">
+  <div id="view"></div>
+  <div id="chapterHead" hidden></div>
 
   <!-- TAB 1: OVERVIEW -->
-  <section class="tab-panel active" id="tab-overview">
+  <section class="tab-panel" id="tab-avsys">
     <div class="kpi-strip">
       <div class="kpi">
         <div class="label">現行全箭構型（12-29 拍板）</div>
@@ -436,110 +348,110 @@
           <svg viewBox="0 0 860 400" width="860" height="400">
             <defs>
               <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#8096AB"/>
               </marker>
               <marker id="arrC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#2E5F8A"/>
               </marker>
               <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f43f5e"/>
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#8096AB"/>
               </marker>
             </defs>
             <!-- Enclosures -->
-            <rect x="14" y="16" width="520" height="270" rx="14" fill="rgba(56,189,248,0.03)" stroke="rgba(56,189,248,0.22)" stroke-dasharray="6 4"/>
-            <text x="28" y="36" fill="#7dd3fc" font-size="11" font-family="var(--mono)">箭內航電艙（Rev2 現行 4 板架構）</text>
+            <rect x="14" y="16" width="520" height="270" rx="14" fill="rgba(56,189,248,0.03)" stroke="#8FB0CC" stroke-dasharray="6 4"/>
+            <text x="28" y="36" fill="#1F4E79" font-size="11" font-family="var(--mono)">箭內航電艙（Rev2 現行 4 板架構）</text>
 
-            <rect x="14" y="302" width="520" height="84" rx="14" fill="rgba(244,63,94,0.04)" stroke="rgba(244,63,94,0.3)" stroke-dasharray="5 4"/>
-            <text x="28" y="321" fill="#fda4af" font-size="11" font-family="var(--mono)">完全獨立／零電氣連線邊界（ADR-0030 &amp; LRR-F02）</text>
+            <rect x="14" y="302" width="520" height="84" rx="14" fill="#F7F9FC" stroke="#8096AB" stroke-dasharray="5 4"/>
+            <text x="28" y="321" fill="#56697D" font-size="11" font-family="var(--mono)">完全獨立／零電氣連線邊界（ADR-0030 &amp; LRR-F02）</text>
 
             <!-- Connectors -->
-            <line x1="174" y1="100" x2="230" y2="100" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrC)"/>
-            <line x1="174" y1="190" x2="230" y2="190" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrC)"/>
-            <line x1="174" y1="242" x2="230" y2="242" stroke="#f59e0b" stroke-width="2" marker-end="url(#arr)"/>
-            <line x1="395" y1="100" x2="430" y2="100" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
-            <line x1="312" y1="138" x2="312" y2="156" stroke="#a78bfa" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)"/>
-            <line x1="395" y1="190" x2="430" y2="190" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
-            <path d="M 395 82 C 560 82, 560 95, 608 95" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrC)"/>
-            <line x1="766" y1="95" x2="766" y2="155" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrC)"/>
-            <path d="M 608 195 L 555 195 L 555 242 L 520 242" fill="none" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.5"/>
+            <line x1="174" y1="100" x2="230" y2="100" stroke="#2E5F8A" stroke-width="2" marker-end="url(#arrC)"/>
+            <line x1="174" y1="190" x2="230" y2="190" stroke="#2E5F8A" stroke-width="2" marker-end="url(#arrC)"/>
+            <line x1="174" y1="242" x2="230" y2="242" stroke="#A87B33" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="395" y1="100" x2="430" y2="100" stroke="#8096AB" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="312" y1="138" x2="312" y2="156" stroke="#7A76B3" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)"/>
+            <line x1="395" y1="190" x2="430" y2="190" stroke="#8096AB" stroke-width="2" marker-end="url(#arr)"/>
+            <path d="M 395 82 C 560 82, 560 95, 608 95" fill="none" stroke="#2E5F8A" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrC)"/>
+            <line x1="766" y1="95" x2="766" y2="155" stroke="#2E5F8A" stroke-width="2" marker-end="url(#arrC)"/>
+            <path d="M 608 195 L 555 195 L 555 242 L 520 242" fill="none" stroke="#8096AB" stroke-width="1.5" stroke-dasharray="3 3" opacity="0.5"/>
 
             <!-- Nodes -->
             <g class="node selected" data-detail="sys-power">
-              <rect x="30" y="60" width="144" height="205" rx="10" fill="#11223d" stroke="#f59e0b"/>
-              <text x="102" y="88" text-anchor="middle" fill="#fde68a" font-weight="700" font-size="13">power_Rev2</text>
-              <text x="102" y="108" text-anchor="middle" fill="#94a3b8" font-size="11">BQ25887 (2S 主電)</text>
-              <text x="102" y="126" text-anchor="middle" fill="#94a3b8" font-size="11">TPS62133 → 5V_MAIN</text>
-              <text x="102" y="144" text-anchor="middle" fill="#94a3b8" font-size="11">R26 1k → J_VBAT_SENSE</text>
-              <line x1="46" y1="160" x2="158" y2="160" stroke="rgba(148,163,184,0.2)"/>
-              <text x="102" y="182" text-anchor="middle" fill="#cbd5e1" font-size="11">1S 備援 → 5V_BACKUP</text>
-              <text x="102" y="200" text-anchor="middle" fill="#94a3b8" font-size="10">MCP73831 + TPS63020</text>
-              <text x="102" y="232" text-anchor="middle" fill="#cbd5e1" font-size="11">1S 相機 → 5V_CAM</text>
-              <text x="102" y="250" text-anchor="middle" fill="#6ee7b7" font-size="10" font-family="var(--mono)">102 元件 · 60 網路</text>
+              <rect x="30" y="60" width="144" height="205" rx="10" fill="#EEF4FA" stroke="#A87B33"/>
+              <text x="102" y="88" text-anchor="middle" fill="#7A5200" font-weight="700" font-size="13">power_Rev2</text>
+              <text x="102" y="108" text-anchor="middle" fill="#56697D" font-size="11">BQ25887 (2S 主電)</text>
+              <text x="102" y="126" text-anchor="middle" fill="#56697D" font-size="11">TPS62133 → 5V_MAIN</text>
+              <text x="102" y="144" text-anchor="middle" fill="#56697D" font-size="11">R26 1k → J_VBAT_SENSE</text>
+              <line x1="46" y1="160" x2="158" y2="160" stroke="#C9D6E4"/>
+              <text x="102" y="182" text-anchor="middle" fill="#56697D" font-size="11">1S 備援 → 5V_BACKUP</text>
+              <text x="102" y="200" text-anchor="middle" fill="#56697D" font-size="10">MCP73831 + TPS63020</text>
+              <text x="102" y="232" text-anchor="middle" fill="#56697D" font-size="11">1S 相機 → 5V_CAM</text>
+              <text x="102" y="250" text-anchor="middle" fill="#2B6A5B" font-size="10" font-family="var(--mono)">102 元件 · 60 網路</text>
             </g>
 
             <g class="node" data-detail="sys-main">
-              <rect x="230" y="60" width="165" height="78" rx="10" fill="#102542" stroke="#38bdf8"/>
-              <text x="312" y="84" text-anchor="middle" fill="#e0f2fe" font-weight="700" font-size="13">Main FC (U1)</text>
-              <text x="312" y="102" text-anchor="middle" fill="#94a3b8" font-size="11">ESP32-S3-N16R2 · 200Hz IMU</text>
-              <text x="312" y="119" text-anchor="middle" fill="#7dd3fc" font-size="10" font-family="var(--mono)">ICM42688 / BMP580 / LIS3MDL / GNSS</text>
+              <rect x="230" y="60" width="165" height="78" rx="10" fill="#EEF4FA" stroke="#2E5F8A"/>
+              <text x="312" y="84" text-anchor="middle" fill="#12304D" font-weight="700" font-size="13">Main FC (U1)</text>
+              <text x="312" y="102" text-anchor="middle" fill="#56697D" font-size="11">ESP32-S3-N16R2 · 200Hz IMU</text>
+              <text x="312" y="119" text-anchor="middle" fill="#1F4E79" font-size="10" font-family="var(--mono)">ICM42688 / BMP580 / LIS3MDL / GNSS</text>
             </g>
 
             <g class="node" data-detail="sys-backup">
-              <rect x="230" y="156" width="165" height="66" rx="10" fill="#17203a" stroke="#a78bfa"/>
-              <text x="312" y="180" text-anchor="middle" fill="#ede9fe" font-weight="700" font-size="13">Backup FC (U15)</text>
-              <text x="312" y="198" text-anchor="middle" fill="#94a3b8" font-size="11">ESP32-S3-N16R2 · RX-Only GNSS</text>
-              <text x="312" y="213" text-anchor="middle" fill="#c4b5fd" font-size="10" font-family="var(--mono)">Peer UART 隔離 (SN74LVC1G125)</text>
+              <rect x="230" y="156" width="165" height="66" rx="10" fill="#F2F1F9" stroke="#7A76B3"/>
+              <text x="312" y="180" text-anchor="middle" fill="#12304D" font-weight="700" font-size="13">Backup FC (U15)</text>
+              <text x="312" y="198" text-anchor="middle" fill="#56697D" font-size="11">ESP32-S3-N16R2 · RX-Only GNSS</text>
+              <text x="312" y="213" text-anchor="middle" fill="#4E4A86" font-size="10" font-family="var(--mono)">Peer UART 隔離 (SN74LVC1G125)</text>
             </g>
 
             <g class="node" data-detail="sys-cammos">
-              <rect x="430" y="60" width="92" height="162" rx="10" fill="#1a1d35" stroke="#10b981"/>
-              <text x="476" y="88" text-anchor="middle" fill="#a7f3d0" font-weight="700" font-size="12">Cam&amp;Mos</text>
-              <text x="476" y="108" text-anchor="middle" fill="#94a3b8" font-size="10">J_ARM_M/B</text>
-              <text x="476" y="124" text-anchor="middle" fill="#94a3b8" font-size="10">實體 Arming</text>
-              <line x1="440" y1="138" x2="512" y2="138" stroke="rgba(148,163,184,0.2)"/>
-              <text x="476" y="158" text-anchor="middle" fill="#cbd5e1" font-size="10">AOD4185 x2</text>
-              <text x="476" y="174" text-anchor="middle" fill="#94a3b8" font-size="10">High-Side 驅動</text>
-              <text x="476" y="192" text-anchor="middle" fill="#cbd5e1" font-size="10">ESP32-CAM x2</text>
-              <text x="476" y="210" text-anchor="middle" fill="#6ee7b7" font-size="9" font-family="var(--mono)">36 元件 · 24 網</text>
+              <rect x="430" y="60" width="92" height="162" rx="10" fill="#F2F1F9" stroke="#3B8573"/>
+              <text x="476" y="88" text-anchor="middle" fill="#12304D" font-weight="700" font-size="12">Cam&amp;Mos</text>
+              <text x="476" y="108" text-anchor="middle" fill="#56697D" font-size="10">J_ARM_M/B</text>
+              <text x="476" y="124" text-anchor="middle" fill="#56697D" font-size="10">實體 Arming</text>
+              <line x1="440" y1="138" x2="512" y2="138" stroke="#C9D6E4"/>
+              <text x="476" y="158" text-anchor="middle" fill="#56697D" font-size="10">AOD4185 x2</text>
+              <text x="476" y="174" text-anchor="middle" fill="#56697D" font-size="10">High-Side 驅動</text>
+              <text x="476" y="192" text-anchor="middle" fill="#56697D" font-size="10">ESP32-CAM x2</text>
+              <text x="476" y="210" text-anchor="middle" fill="#2B6A5B" font-size="9" font-family="var(--mono)">36 元件 · 24 網</text>
             </g>
 
             <g class="node" data-detail="sys-main">
-              <rect x="230" y="232" width="292" height="33" rx="8" fill="#111c33" stroke="rgba(245,158,11,0.4)"/>
-              <text x="376" y="252" text-anchor="middle" fill="#fde68a" font-size="11">main:CN5 狀態回讀 · R84 (100k) 下拉 PWM_M · U11/U26 USBLC6</text>
+              <rect x="230" y="232" width="292" height="33" rx="8" fill="#EEF4FA" stroke="#A87B33"/>
+              <text x="376" y="252" text-anchor="middle" fill="#7A5200" font-size="11">main:CN5 狀態回讀 · R84 (100k) 下拉 PWM_M · U11/U26 USBLC6</text>
             </g>
 
             <g class="node" data-detail="sys-grx">
-              <rect x="608" y="58" width="234" height="74" rx="10" fill="#11223d" stroke="#38bdf8"/>
-              <text x="725" y="84" text-anchor="middle" fill="#e0f2fe" font-weight="700" font-size="13">Ground_Terminal_Rev2</text>
-              <text x="725" y="102" text-anchor="middle" fill="#94a3b8" font-size="11">ESP32-S3 SuperMini + E22-900M22S</text>
-              <text x="725" y="119" text-anchor="middle" fill="#7dd3fc" font-size="10" font-family="var(--mono)">fail-closed 閘控半雙工 · 921.5 MHz</text>
+              <rect x="608" y="58" width="234" height="74" rx="10" fill="#EEF4FA" stroke="#2E5F8A"/>
+              <text x="725" y="84" text-anchor="middle" fill="#12304D" font-weight="700" font-size="13">Ground_Terminal_Rev2</text>
+              <text x="725" y="102" text-anchor="middle" fill="#56697D" font-size="11">ESP32-S3 SuperMini + E22-900M22S</text>
+              <text x="725" y="119" text-anchor="middle" fill="#1F4E79" font-size="10" font-family="var(--mono)">fail-closed 閘控半雙工 · 921.5 MHz</text>
             </g>
 
             <g class="node" data-detail="sys-gs">
-              <rect x="608" y="158" width="234" height="84" rx="10" fill="#141e38" stroke="#60a5fa"/>
-              <text x="725" y="186" text-anchor="middle" fill="#dbeafe" font-weight="700" font-size="13">PyQt5 雙機地面站</text>
-              <text x="725" y="205" text-anchor="middle" fill="#94a3b8" font-size="11">Telemetry v3 (104 B, 5 Hz)</text>
-              <text x="725" y="222" text-anchor="middle" fill="#93c5fd" font-size="10" font-family="var(--mono)">HMAC-SHA256 Command v3 / Dual Accept</text>
+              <rect x="608" y="158" width="234" height="84" rx="10" fill="#EEF4FA" stroke="#2E5F8A"/>
+              <text x="725" y="186" text-anchor="middle" fill="#12304D" font-weight="700" font-size="13">PyQt5 雙機地面站</text>
+              <text x="725" y="205" text-anchor="middle" fill="#56697D" font-size="11">Telemetry v3 (104 B, 5 Hz)</text>
+              <text x="725" y="222" text-anchor="middle" fill="#1F4E79" font-size="10" font-family="var(--mono)">HMAC-SHA256 Command v3 / Dual Accept</text>
             </g>
 
             <g class="node" data-detail="sys-payload">
-              <rect x="30" y="330" width="242" height="44" rx="8" fill="#231426" stroke="#f43f5e"/>
-              <text x="151" y="350" text-anchor="middle" fill="#fecdd3" font-weight="700" font-size="12">Additional Mission Payload</text>
-              <text x="151" y="366" text-anchor="middle" fill="#fda4af" font-size="10">錐形 POF 消逝波強度調變 · 零 RF · 1S2P 18650</text>
+              <rect x="30" y="330" width="242" height="44" rx="8" fill="#F3F6F9" stroke="#8096AB"/>
+              <text x="151" y="350" text-anchor="middle" fill="#12304D" font-weight="700" font-size="12">Additional Mission Payload</text>
+              <text x="151" y="366" text-anchor="middle" fill="#56697D" font-size="10">錐形 POF 消逝波強度調變 · 零 RF · 1S2P 18650</text>
             </g>
 
             <g class="node" data-detail="sys-tracker">
-              <rect x="288" y="330" width="234" height="44" rx="8" fill="#231c14" stroke="#f59e0b"/>
-              <text x="405" y="350" text-anchor="middle" fill="#fde68a" font-weight="700" font-size="12">Official GPS Tracker (公版)</text>
-              <text x="405" y="366" text-anchor="middle" fill="#fcd34d" font-size="10">923.75–924 MHz · 每 5s 回報 · 獨立電源</text>
+              <rect x="288" y="330" width="234" height="44" rx="8" fill="#FBF5EA" stroke="#A87B33"/>
+              <text x="405" y="350" text-anchor="middle" fill="#7A5200" font-weight="700" font-size="12">Official GPS Tracker (公版)</text>
+              <text x="405" y="366" text-anchor="middle" fill="#7A5200" font-size="10">923.75–924 MHz · 每 5s 回報 · 獨立電源</text>
             </g>
 
             <g class="node" data-detail="sys-fuse">
-              <rect x="608" y="268" width="234" height="106" rx="10" fill="#171928" stroke="#64748b" stroke-dasharray="4 3"/>
-              <text x="725" y="295" text-anchor="middle" fill="#e2e8f0" font-weight="700" font-size="12">主傘獨立熔斷板（回收組）</text>
-              <text x="725" y="314" text-anchor="middle" fill="#94a3b8" font-size="11">主傘於 300 m AGL 獨立開啟</text>
-              <text x="725" y="332" text-anchor="middle" fill="#94a3b8" font-size="10">飛控對主傘僅做遙測觀測</text>
-              <text x="725" y="354" text-anchor="middle" fill="#cbd5e1" font-size="10" font-family="var(--mono)">減速傘 (CO2 #1/#2) ≥ 2500 m AGL</text>
+              <rect x="608" y="268" width="234" height="106" rx="10" fill="#F3F6F9" stroke="#8096AB" stroke-dasharray="4 3"/>
+              <text x="725" y="295" text-anchor="middle" fill="#12304D" font-weight="700" font-size="12">主傘獨立熔斷板（回收組）</text>
+              <text x="725" y="314" text-anchor="middle" fill="#56697D" font-size="11">主傘於 300 m AGL 獨立開啟</text>
+              <text x="725" y="332" text-anchor="middle" fill="#56697D" font-size="10">飛控對主傘僅做遙測觀測</text>
+              <text x="725" y="354" text-anchor="middle" fill="#56697D" font-size="10" font-family="var(--mono)">減速傘 (CO2 #1/#2) ≥ 2500 m AGL</text>
             </g>
           </svg>
         </div>
@@ -611,25 +523,25 @@
         <h2>任務飛行階段與安全邊界</h2>
         <div class="svg-stage">
           <svg viewBox="0 0 540 280" width="540" height="280">
-            <line x1="20" y1="245" x2="520" y2="245" stroke="#334155" stroke-width="2"/>
-            <path d="M 40 245 Q 200 -20 310 75 Q 375 130 415 190 L 490 245" fill="none" stroke="#38bdf8" stroke-width="3"/>
-            <line x1="40" y1="190" x2="495" y2="190" stroke="#f59e0b" stroke-width="1" stroke-dasharray="4 4"/>
-            <text x="48" y="184" fill="#fcd34d" font-size="10" font-family="var(--mono)">300 m AGL 主傘門檻（獨立熔斷板）</text>
-            <line x1="40" y1="75" x2="495" y2="75" stroke="#10b981" stroke-width="1" stroke-dasharray="4 4"/>
-            <text x="48" y="69" fill="#6ee7b7" font-size="10" font-family="var(--mono)">≥ 2500 m AGL 減速傘門檻（CO2 #1/#2）</text>
+            <line x1="20" y1="245" x2="520" y2="245" stroke="#C9D6E4" stroke-width="2"/>
+            <path d="M 40 245 Q 200 -20 310 75 Q 375 130 415 190 L 490 245" fill="none" stroke="#2E5F8A" stroke-width="3"/>
+            <line x1="40" y1="190" x2="495" y2="190" stroke="#A87B33" stroke-width="1" stroke-dasharray="4 4"/>
+            <text x="48" y="184" fill="#7A5200" font-size="10" font-family="var(--mono)">300 m AGL 主傘門檻（獨立熔斷板）</text>
+            <line x1="40" y1="75" x2="495" y2="75" stroke="#3B8573" stroke-width="1" stroke-dasharray="4 4"/>
+            <text x="48" y="69" fill="#2B6A5B" font-size="10" font-family="var(--mono)">≥ 2500 m AGL 減速傘門檻（CO2 #1/#2）</text>
 
-            <circle cx="40" cy="245" r="6" fill="#f59e0b"/>
-            <text x="32" y="264" fill="#fde68a" font-size="10">起飛 &gt;3g/100ms</text>
-            <circle cx="105" cy="145" r="5" fill="#38bdf8"/>
-            <text x="115" y="148" fill="#bae6fd" font-size="10">40m/5s 確認起飛</text>
-            <circle cx="242" cy="40" r="6" fill="#a78bfa"/>
-            <text x="206" y="27" fill="#ddd6fe" font-size="10">頂點 (vz &lt; -0.5 m/s)</text>
-            <circle cx="310" cy="75" r="6" fill="#10b981"/>
-            <text x="318" y="71" fill="#6ee7b7" font-size="10">開減速傘 (1.10m)</text>
-            <circle cx="415" cy="190" r="6" fill="#f59e0b"/>
-            <text x="424" y="187" fill="#fcd34d" font-size="10">開主傘 (觀測)</text>
-            <circle cx="490" cy="245" r="6" fill="#10b981"/>
-            <text x="456" y="264" fill="#6ee7b7" font-size="10">著陸/落海 &lt;12m/s</text>
+            <circle cx="40" cy="245" r="6" fill="#A87B33"/>
+            <text x="32" y="264" fill="#7A5200" font-size="10">起飛 &gt;3g/100ms</text>
+            <circle cx="105" cy="145" r="5" fill="#2E5F8A"/>
+            <text x="115" y="148" fill="#1F4E79" font-size="10">40m/5s 確認起飛</text>
+            <circle cx="242" cy="40" r="6" fill="#7A76B3"/>
+            <text x="206" y="27" fill="#12304D" font-size="10">頂點 (vz &lt; -0.5 m/s)</text>
+            <circle cx="310" cy="75" r="6" fill="#3B8573"/>
+            <text x="318" y="71" fill="#2B6A5B" font-size="10">開減速傘 (1.10m)</text>
+            <circle cx="415" cy="190" r="6" fill="#A87B33"/>
+            <text x="424" y="187" fill="#7A5200" font-size="10">開主傘 (觀測)</text>
+            <circle cx="490" cy="245" r="6" fill="#3B8573"/>
+            <text x="456" y="264" fill="#2B6A5B" font-size="10">著陸/落海 &lt;12m/s</text>
           </svg>
         </div>
         <h3>放行目標與關鍵數字</h3>
@@ -657,7 +569,7 @@
         <button class="subbtn" data-pwr="ground">Ground_Terminal_Rev2</button>
       </div>
       <div class="svg-stage" id="powerSvgWrap"></div>
-      <div id="powerNote" style="margin-top:10px;font-size:13px;color:#cbd5e1;padding:10px 12px;background:var(--bg-elev);border-radius:8px;border:1px solid var(--border);"></div>
+      <div id="powerNote" style="margin-top:10px;font-size:13px;color:#56697D;padding:10px 12px;background:var(--bg-elev);border-radius:8px;border:1px solid var(--border);"></div>
     </div>
   </section>
 
@@ -703,7 +615,7 @@
 
       <div class="card">
         <h2>原理圖重點修正紀錄（Round 1 + Round 2 + 斷線補全）</h2>
-        <ul style="font-size:13px;color:#cbd5e1;padding-left:18px;margin:6px 0">
+        <ul style="font-size:13px;color:#56697D;padding-left:18px;margin:6px 0">
           <li><strong>power_Rev2</strong>：<code>R7=33 Ω 1 W</code>、<code>TS→BQ_REGN</code>、<code>PSEL→GND</code>、<code>R3=750 Ω</code>、<code>R10/R24=4.7 kΩ</code>、<code>F1=1812L260</code>、<code>L1/L2=FXL0420-1R5-M</code>、10× <code>22 µF 25 V</code>、<code>C42/C43</code> 接 <code>VINA</code>、<code>J_VBAT_SENSE+R26 1 kΩ</code>、<code>PG#/INT#</code> 上拉＋測試點。</li>
           <li><strong>Cam&amp;Mos_Rev2</strong>：改為 <strong>High-Side <code>AOD4185</code> + <code>L8050</code></strong>、<code>D1/D2 B340A-13-F</code> 續流、<code>R8/R10=330 Ω</code>、<code>R11/R12=1 kΩ</code>、<code>D3 SMBJ5.0A</code>、新增雙獨立實體 Arming Key <code>J_ARM_M/B</code>（<code>XT30PW-M</code>）、清除 <code>Q1/Q3</code> Gate-Drain 舊跨接短路。</li>
           <li><strong>main_Rev2</strong>：<code>C5</code> 移至 <code>VCC_5V</code> 並控 <code>SGM2212</code> 輸出電容於 <code>1–10 µF</code>、<code>R8</code> 升 <code>1206 10 Ω</code>、<code>C63/C64</code> 補 <code>GPS_VDD_FILT</code>、<code>Q6 AO3400A + R78 1 MΩ</code> 緩衝 <code>LED2</code>、<code>U29–U31 SN74LVC1G125</code> 隔離、<code>U11/U26 USBLC6-2SC6</code>、<code>R79/R80/R84</code>、<code>U5.9/U18.9 → GND</code>。</li>
@@ -731,32 +643,32 @@
         <svg viewBox="0 0 880 235" width="880" height="235" id="fsmSvg">
           <defs>
             <marker id="fa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#8096AB"/>
             </marker>
           </defs>
           <!-- Edges -->
-          <path d="M 105 95 L 155 95" stroke="#64748b" stroke-width="1.8" marker-end="url(#fa)"/>
-          <path d="M 245 95 L 295 95" stroke="#64748b" stroke-width="1.8" marker-end="url(#fa)"/>
-          <path d="M 385 95 L 435 95" stroke="#64748b" stroke-width="1.8" marker-end="url(#fa)"/>
-          <path d="M 525 95 L 575 95" stroke="#64748b" stroke-width="1.8" marker-end="url(#fa)"/>
-          <path d="M 665 95 L 715 95" stroke="#64748b" stroke-width="1.8" marker-end="url(#fa)"/>
-          <path d="M 805 95 L 820 95 L 820 155 L 760 155" stroke="#64748b" stroke-width="1.8" fill="none" marker-end="url(#fa)"/>
-          <path d="M 60 120 L 60 165" stroke="#64748b" stroke-width="1.5" marker-end="url(#fa)" marker-start="url(#fa)"/>
-          <path d="M 480 120 C 480 165, 200 165, 200 120" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3" fill="none" marker-end="url(#fa)"/>
-          <text x="340" y="160" text-anchor="middle" fill="#fcd34d" font-size="10">未達 40m / 12s 誤觸退回</text>
-          <path d="M 200 120 L 200 198 L 320 198" stroke="#f43f5e" stroke-width="1.4" stroke-dasharray="4 3" fill="none" marker-end="url(#fa)"/>
-          <text x="255" y="192" text-anchor="middle" fill="#fda4af" font-size="10">fatal_fault</text>
+          <path d="M 105 95 L 155 95" stroke="#8096AB" stroke-width="1.8" marker-end="url(#fa)"/>
+          <path d="M 245 95 L 295 95" stroke="#8096AB" stroke-width="1.8" marker-end="url(#fa)"/>
+          <path d="M 385 95 L 435 95" stroke="#8096AB" stroke-width="1.8" marker-end="url(#fa)"/>
+          <path d="M 525 95 L 575 95" stroke="#8096AB" stroke-width="1.8" marker-end="url(#fa)"/>
+          <path d="M 665 95 L 715 95" stroke="#8096AB" stroke-width="1.8" marker-end="url(#fa)"/>
+          <path d="M 805 95 L 820 95 L 820 155 L 760 155" stroke="#8096AB" stroke-width="1.8" fill="none" marker-end="url(#fa)"/>
+          <path d="M 60 120 L 60 165" stroke="#8096AB" stroke-width="1.5" marker-end="url(#fa)" marker-start="url(#fa)"/>
+          <path d="M 480 120 C 480 165, 200 165, 200 120" stroke="#A87B33" stroke-width="1.5" stroke-dasharray="4 3" fill="none" marker-end="url(#fa)"/>
+          <text x="340" y="160" text-anchor="middle" fill="#7A5200" font-size="10">未達 40m / 12s 誤觸退回</text>
+          <path d="M 200 120 L 200 198 L 320 198" stroke="#B3261E" stroke-width="1.4" stroke-dasharray="4 3" fill="none" marker-end="url(#fa)"/>
+          <text x="255" y="192" text-anchor="middle" fill="#B3261E" font-size="10">fatal_fault</text>
 
           <!-- State Nodes -->
-          <g id="st-kSafe" class="node"><rect x="15" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="60" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kSafe</text></g>
-          <g id="st-kTest" class="node"><rect x="15" y="165" width="90" height="44" rx="10" fill="#111c33" stroke="#64748b"/><text x="60" y="191" text-anchor="middle" fill="#cbd5e1" font-size="12">kTest</text></g>
-          <g id="st-kReady" class="node"><rect x="155" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="200" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kReady</text></g>
-          <g id="st-kArmed" class="node"><rect x="295" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="340" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kArmed</text></g>
-          <g id="st-kAscent" class="node"><rect x="435" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="480" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kAscent</text></g>
-          <g id="st-kApogee" class="node"><rect x="575" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="620" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kApogee</text></g>
-          <g id="st-kDescent" class="node"><rect x="715" y="70" width="90" height="50" rx="10" fill="#111c33" stroke="#64748b"/><text x="760" y="99" text-anchor="middle" fill="#e2e8f0" font-size="12" font-weight="700">kDescent</text></g>
-          <g id="st-kLanded" class="node"><rect x="665" y="135" width="95" height="44" rx="10" fill="#111c33" stroke="#10b981"/><text x="712" y="161" text-anchor="middle" fill="#6ee7b7" font-size="12" font-weight="700">kLanded</text></g>
-          <g id="st-kAbort" class="node"><rect x="320" y="176" width="95" height="44" rx="10" fill="#231218" stroke="#f43f5e"/><text x="367" y="202" text-anchor="middle" fill="#fda4af" font-size="12" font-weight="700">kAbort</text></g>
+          <g id="st-kSafe" class="node"><rect x="15" y="70" width="90" height="50" rx="10" fill="#EEF4FA" stroke="#8096AB"/><text x="60" y="99" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">kSafe</text></g>
+          <g id="st-kTest" class="node"><rect x="15" y="165" width="90" height="44" rx="10" fill="#EEF4FA" stroke="#8096AB"/><text x="60" y="191" text-anchor="middle" fill="#56697D" font-size="12">kTest</text></g>
+          <g id="st-kReady" class="node"><rect x="155" y="70" width="90" height="50" rx="10" fill="#EEF4FA" stroke="#8096AB"/><text x="200" y="99" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">kReady</text></g>
+          <g id="st-kArmed" class="node"><rect x="295" y="70" width="90" height="50" rx="10" fill="#EEF4FA" stroke="#8096AB"/><text x="340" y="99" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">kArmed</text></g>
+          <g id="st-kAscent" class="node"><rect x="435" y="70" width="90" height="50" rx="10" fill="#EEF4FA" stroke="#8096AB"/><text x="480" y="99" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">kAscent</text></g>
+          <g id="st-kApogee" class="node"><rect x="575" y="70" width="90" height="50" rx="10" fill="#EEF4FA" stroke="#8096AB"/><text x="620" y="99" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">kApogee</text></g>
+          <g id="st-kDescent" class="node"><rect x="715" y="70" width="90" height="50" rx="10" fill="#EEF4FA" stroke="#8096AB"/><text x="760" y="99" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">kDescent</text></g>
+          <g id="st-kLanded" class="node"><rect x="665" y="135" width="95" height="44" rx="10" fill="#EEF4FA" stroke="#3B8573"/><text x="712" y="161" text-anchor="middle" fill="#2B6A5B" font-size="12" font-weight="700">kLanded</text></g>
+          <g id="st-kAbort" class="node"><rect x="320" y="176" width="95" height="44" rx="10" fill="#FBEEED" stroke="#B3261E"/><text x="367" y="202" text-anchor="middle" fill="#B3261E" font-size="12" font-weight="700">kAbort</text></g>
         </svg>
       </div>
       <h3>轉移紀錄</h3>
@@ -766,7 +678,7 @@
     <div class="grid g-2">
       <div class="card">
         <h2><code>AuthorityState</code>（<code>PeerEvaluator</code>）</h2>
-        <ul style="font-size:13px;color:#cbd5e1;padding-left:18px;margin:6px 0">
+        <ul style="font-size:13px;color:#56697D;padding-left:18px;margin:6px 0">
           <li><strong>Main</strong>：恆為 <code>kMainPrimary</code>。</li>
           <li><strong>Backup</strong>：本地設定無效 → <code>kNone</code>；正常待機 → <code>kBackupCo2Standby</code>。</li>
           <li><strong>接管觸發（單向軟體鎖定）</strong>：僅於飛行中（<code>kAscent/kApogee/kDescent</code>）且 <code>peer_stale ≥ 1000 ms</code> 或 Main 回報 <code>kAbort / Brownout</code> 才鎖定 <code>kBackupTakeover</code>。</li>
@@ -775,7 +687,7 @@
       </div>
       <div class="card">
         <h2><code>RecoveryManager</code>（CO2 #1 / #2 通道）</h2>
-        <ul style="font-size:13px;color:#cbd5e1;padding-left:18px;margin:6px 0">
+        <ul style="font-size:13px;color:#56697D;padding-left:18px;margin:6px 0">
           <li>生命週期：<code>kInhibited → kAvailable → kRequested → kCommandExecuted → kLockedOut</code>。</li>
           <li><strong>堵轉保護</strong>：<code>servo_stall_cutoff_ms = 1000 ms</code> 強制斷電並鎖死 <code>kLockedOut</code>（防止 <code>DS3218MG</code> 燒毀）。</li>
           <li><strong>編譯期防護</strong>：<code>rev2_observe_only</code> 在編譯期移除輸出碼，絕無法進入 <code>kCommandExecuted</code>。</li>
@@ -792,43 +704,43 @@
       <div class="svg-stage">
         <svg viewBox="0 0 880 310" width="880" height="310">
           <!-- Main FC -->
-          <rect x="16" y="16" width="380" height="278" rx="12" fill="rgba(56,189,248,0.04)" stroke="rgba(56,189,248,0.35)"/>
-          <text x="32" y="38" fill="#7dd3fc" font-weight="700" font-size="13">Main FC (U1 ESP32-S3) · WDT 5s</text>
-          <rect x="30" y="52" width="168" height="226" rx="8" fill="#0d192e" stroke="rgba(16,185,129,0.4)"/>
-          <text x="114" y="72" text-anchor="middle" fill="#6ee7b7" font-size="11" font-family="var(--mono)">Core 1（即時控制）</text>
-          <rect x="44" y="88" width="140" height="44" rx="6" fill="#132c45" stroke="#10b981"/><text x="114" y="108" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">ImuAhrs</text><text x="114" y="123" text-anchor="middle" fill="#94a3b8" font-size="10">Prio 5 · 200 Hz</text>
-          <rect x="44" y="144" width="140" height="44" rx="6" fill="#132c45" stroke="#38bdf8"/><text x="114" y="164" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">FlightCtrl</text><text x="114" y="179" text-anchor="middle" fill="#94a3b8" font-size="10">Prio 4 · 50 Hz</text>
-          <rect x="44" y="200" width="140" height="44" rx="6" fill="#132c45" stroke="#64748b"/><text x="114" y="220" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">AuxSensor</text><text x="114" y="235" text-anchor="middle" fill="#94a3b8" font-size="10">Prio 2 · 50/10 Hz</text>
+          <rect x="16" y="16" width="380" height="278" rx="12" fill="rgba(56,189,248,0.04)" stroke="#2E5F8A"/>
+          <text x="32" y="38" fill="#1F4E79" font-weight="700" font-size="13">Main FC (U1 ESP32-S3) · WDT 5s</text>
+          <rect x="30" y="52" width="168" height="226" rx="8" fill="#EEF4FA" stroke="#3B8573"/>
+          <text x="114" y="72" text-anchor="middle" fill="#2B6A5B" font-size="11" font-family="var(--mono)">Core 1（即時控制）</text>
+          <rect x="44" y="88" width="140" height="44" rx="6" fill="#EEF4FA" stroke="#3B8573"/><text x="114" y="108" text-anchor="middle" fill="#12304D" font-size="11" font-weight="700">ImuAhrs</text><text x="114" y="123" text-anchor="middle" fill="#56697D" font-size="10">Prio 5 · 200 Hz</text>
+          <rect x="44" y="144" width="140" height="44" rx="6" fill="#EEF4FA" stroke="#2E5F8A"/><text x="114" y="164" text-anchor="middle" fill="#12304D" font-size="11" font-weight="700">FlightCtrl</text><text x="114" y="179" text-anchor="middle" fill="#56697D" font-size="10">Prio 4 · 50 Hz</text>
+          <rect x="44" y="200" width="140" height="44" rx="6" fill="#EEF4FA" stroke="#8096AB"/><text x="114" y="220" text-anchor="middle" fill="#12304D" font-size="11" font-weight="700">AuxSensor</text><text x="114" y="235" text-anchor="middle" fill="#56697D" font-size="10">Prio 2 · 50/10 Hz</text>
 
-          <rect x="212" y="52" width="168" height="226" rx="8" fill="#0d192e" stroke="rgba(167,139,250,0.4)"/>
-          <text x="296" y="72" text-anchor="middle" fill="#c4b5fd" font-size="11" font-family="var(--mono)">Core 0（通訊/儲存）</text>
-          <rect x="226" y="84" width="140" height="28" rx="5" fill="#1e2240" stroke="#a78bfa"/><text x="296" y="102" text-anchor="middle" fill="#e2e8f0" font-size="10">PeerUart · P4 · 20Hz</text>
-          <rect x="226" y="117" width="140" height="28" rx="5" fill="#1e2240" stroke="#38bdf8"/><text x="296" y="135" text-anchor="middle" fill="#e2e8f0" font-size="10">LoRaTask · P3 · SX1262</text>
-          <rect x="226" y="150" width="140" height="28" rx="5" fill="#1e2240" stroke="#60a5fa"/><text x="296" y="168" text-anchor="middle" fill="#e2e8f0" font-size="10">GnssTask · P3 · UBX</text>
-          <rect x="226" y="183" width="140" height="28" rx="5" fill="#1e2240" stroke="#64748b"/><text x="296" y="201" text-anchor="middle" fill="#e2e8f0" font-size="10">UsbService · P2</text>
-          <rect x="226" y="216" width="140" height="28" rx="5" fill="#1e2240" stroke="#64748b"/><text x="296" y="234" text-anchor="middle" fill="#e2e8f0" font-size="10">SdLogger · P2 (8KB)</text>
-          <rect x="226" y="249" width="140" height="22" rx="5" fill="#1e2240" stroke="#f59e0b"/><text x="296" y="264" text-anchor="middle" fill="#fde68a" font-size="9">EspNowMaint · P1 (ARM 關)</text>
+          <rect x="212" y="52" width="168" height="226" rx="8" fill="#EEF4FA" stroke="#7A76B3"/>
+          <text x="296" y="72" text-anchor="middle" fill="#4E4A86" font-size="11" font-family="var(--mono)">Core 0（通訊/儲存）</text>
+          <rect x="226" y="84" width="140" height="28" rx="5" fill="#F2F1F9" stroke="#7A76B3"/><text x="296" y="102" text-anchor="middle" fill="#12304D" font-size="10">PeerUart · P4 · 20Hz</text>
+          <rect x="226" y="117" width="140" height="28" rx="5" fill="#F2F1F9" stroke="#2E5F8A"/><text x="296" y="135" text-anchor="middle" fill="#12304D" font-size="10">LoRaTask · P3 · SX1262</text>
+          <rect x="226" y="150" width="140" height="28" rx="5" fill="#F2F1F9" stroke="#2E5F8A"/><text x="296" y="168" text-anchor="middle" fill="#12304D" font-size="10">GnssTask · P3 · UBX</text>
+          <rect x="226" y="183" width="140" height="28" rx="5" fill="#F2F1F9" stroke="#8096AB"/><text x="296" y="201" text-anchor="middle" fill="#12304D" font-size="10">UsbService · P2</text>
+          <rect x="226" y="216" width="140" height="28" rx="5" fill="#F2F1F9" stroke="#8096AB"/><text x="296" y="234" text-anchor="middle" fill="#12304D" font-size="10">SdLogger · P2 (8KB)</text>
+          <rect x="226" y="249" width="140" height="22" rx="5" fill="#F2F1F9" stroke="#A87B33"/><text x="296" y="264" text-anchor="middle" fill="#7A5200" font-size="9">EspNowMaint · P1 (ARM 關)</text>
 
           <!-- Peer Bridge -->
-          <path d="M 366 98 L 514 98" stroke="#a78bfa" stroke-width="2.2" marker-end="url(#arr)" marker-start="url(#arr)"/>
-          <text x="440" y="88" text-anchor="middle" fill="#c4b5fd" font-size="10" font-family="var(--mono)">SN74LVC1G125</text>
-          <text x="440" y="114" text-anchor="middle" fill="#94a3b8" font-size="9">Peer UART 交叉隔離</text>
+          <path d="M 366 98 L 514 98" stroke="#7A76B3" stroke-width="2.2" marker-end="url(#arr)" marker-start="url(#arr)"/>
+          <text x="440" y="88" text-anchor="middle" fill="#4E4A86" font-size="10" font-family="var(--mono)">SN74LVC1G125</text>
+          <text x="440" y="114" text-anchor="middle" fill="#56697D" font-size="9">Peer UART 交叉隔離</text>
 
           <!-- Backup FC -->
-          <rect x="484" y="16" width="380" height="278" rx="12" fill="rgba(167,139,250,0.04)" stroke="rgba(167,139,250,0.35)"/>
-          <text x="500" y="38" fill="#c4b5fd" font-weight="700" font-size="13">Backup FC (U15 ESP32-S3) · WDT 5s</text>
-          <rect x="498" y="52" width="168" height="226" rx="8" fill="#0d192e" stroke="rgba(167,139,250,0.4)"/>
-          <text x="582" y="72" text-anchor="middle" fill="#c4b5fd" font-size="11" font-family="var(--mono)">Core 0（通訊/儲存）</text>
-          <rect x="512" y="84" width="140" height="28" rx="5" fill="#1e2240" stroke="#a78bfa"/><text x="582" y="102" text-anchor="middle" fill="#e2e8f0" font-size="10">PeerUart · P4 · 20Hz</text>
-          <rect x="512" y="122" width="140" height="28" rx="5" fill="#1e2240" stroke="#60a5fa"/><text x="582" y="140" text-anchor="middle" fill="#e2e8f0" font-size="10">GnssTask · P3 (RX-only)</text>
-          <rect x="512" y="160" width="140" height="28" rx="5" fill="#1e2240" stroke="#64748b"/><text x="582" y="178" text-anchor="middle" fill="#e2e8f0" font-size="10">UsbService · P2</text>
-          <rect x="512" y="198" width="140" height="28" rx="5" fill="#1e2240" stroke="#64748b"/><text x="582" y="216" text-anchor="middle" fill="#e2e8f0" font-size="10">SdLogger · P2 (64Q)</text>
-          <rect x="512" y="236" width="140" height="28" rx="5" fill="#1e2240" stroke="#f59e0b"/><text x="582" y="254" text-anchor="middle" fill="#fde68a" font-size="9">EspNowMaint · P1</text>
+          <rect x="484" y="16" width="380" height="278" rx="12" fill="rgba(167,139,250,0.04)" stroke="#7A76B3"/>
+          <text x="500" y="38" fill="#4E4A86" font-weight="700" font-size="13">Backup FC (U15 ESP32-S3) · WDT 5s</text>
+          <rect x="498" y="52" width="168" height="226" rx="8" fill="#EEF4FA" stroke="#7A76B3"/>
+          <text x="582" y="72" text-anchor="middle" fill="#4E4A86" font-size="11" font-family="var(--mono)">Core 0（通訊/儲存）</text>
+          <rect x="512" y="84" width="140" height="28" rx="5" fill="#F2F1F9" stroke="#7A76B3"/><text x="582" y="102" text-anchor="middle" fill="#12304D" font-size="10">PeerUart · P4 · 20Hz</text>
+          <rect x="512" y="122" width="140" height="28" rx="5" fill="#F2F1F9" stroke="#2E5F8A"/><text x="582" y="140" text-anchor="middle" fill="#12304D" font-size="10">GnssTask · P3 (RX-only)</text>
+          <rect x="512" y="160" width="140" height="28" rx="5" fill="#F2F1F9" stroke="#8096AB"/><text x="582" y="178" text-anchor="middle" fill="#12304D" font-size="10">UsbService · P2</text>
+          <rect x="512" y="198" width="140" height="28" rx="5" fill="#F2F1F9" stroke="#8096AB"/><text x="582" y="216" text-anchor="middle" fill="#12304D" font-size="10">SdLogger · P2 (64Q)</text>
+          <rect x="512" y="236" width="140" height="28" rx="5" fill="#F2F1F9" stroke="#A87B33"/><text x="582" y="254" text-anchor="middle" fill="#7A5200" font-size="9">EspNowMaint · P1</text>
 
-          <rect x="680" y="52" width="168" height="226" rx="8" fill="#0d192e" stroke="rgba(16,185,129,0.4)"/>
-          <text x="764" y="72" text-anchor="middle" fill="#6ee7b7" font-size="11" font-family="var(--mono)">Core 1（即時控制）</text>
-          <rect x="694" y="88" width="140" height="44" rx="6" fill="#132c45" stroke="#10b981"/><text x="764" y="108" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">ImuAhrs</text><text x="764" y="123" text-anchor="middle" fill="#94a3b8" font-size="10">Prio 5 · 200 Hz</text>
-          <rect x="694" y="144" width="140" height="44" rx="6" fill="#132c45" stroke="#a78bfa"/><text x="764" y="164" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">FlightCtrl</text><text x="764" y="179" text-anchor="middle" fill="#94a3b8" font-size="10">Prio 4 · 50 Hz</text>
+          <rect x="680" y="52" width="168" height="226" rx="8" fill="#EEF4FA" stroke="#3B8573"/>
+          <text x="764" y="72" text-anchor="middle" fill="#2B6A5B" font-size="11" font-family="var(--mono)">Core 1（即時控制）</text>
+          <rect x="694" y="88" width="140" height="44" rx="6" fill="#EEF4FA" stroke="#3B8573"/><text x="764" y="108" text-anchor="middle" fill="#12304D" font-size="11" font-weight="700">ImuAhrs</text><text x="764" y="123" text-anchor="middle" fill="#56697D" font-size="10">Prio 5 · 200 Hz</text>
+          <rect x="694" y="144" width="140" height="44" rx="6" fill="#EEF4FA" stroke="#7A76B3"/><text x="764" y="164" text-anchor="middle" fill="#12304D" font-size="11" font-weight="700">FlightCtrl</text><text x="764" y="179" text-anchor="middle" fill="#56697D" font-size="10">Prio 4 · 50 Hz</text>
         </svg>
       </div>
     </div>
@@ -843,7 +755,7 @@
         <div class="pkt-seg s3" data-pkt="peer"><strong>Peer Summary</strong>16 B 對稱內嵌</div>
         <div class="pkt-seg s5" data-pkt="crc"><strong>CRC-16</strong>完整性驗證</div>
       </div>
-      <div id="pktDesc" style="font-size:13px;color:#cbd5e1;padding:10px 12px;background:var(--bg-elev);border-radius:8px;border:1px solid var(--border);">
+      <div id="pktDesc" style="font-size:13px;color:#56697D;padding:10px 12px;background:var(--bg-elev);border-radius:8px;border:1px solid var(--border);">
         點擊上方訊框區段以檢視內容。LoRa PHY：<code>921.5 MHz</code> / <code>BW 500 kHz</code> / <code>SF8</code> / <code>CR 4/5</code> / <code>22 dBm</code> / <code>TCXO 1.8 V</code>；<code>ground_receiver</code> 採 <strong>fail-closed 閘控半雙工</strong>（僅最近 <code>2000 ms</code> 內收到合法 <code>TEST/SAFE/READY</code> 幀才放行上行 Command v3）。
       </div>
     </div>
@@ -865,12 +777,12 @@
       </div>
       <div class="card">
         <h2 style="justify-content:space-between">
-          <span>GitHub Issues 即時快照</span>
+          <span>航電庫的 GitHub Issue</span>
           <span class="pill p-info" id="issueCount">—</span>
         </h2>
         <div class="filter-bar">
-          <button class="subbtn active" data-istate="OPEN">OPEN</button>
-          <button class="subbtn" data-istate="CLOSED">CLOSED</button>
+          <button class="subbtn active" data-istate="OPEN">未結</button>
+          <button class="subbtn" data-istate="CLOSED">已結</button>
           <button class="subbtn" data-istate="all">全部</button>
         </div>
         <div class="table-wrap" style="max-height:460px;overflow-y:auto">
@@ -984,34 +896,34 @@
       <div class="svg-stage">
         <svg viewBox="0 0 920 150" width="920" height="150">
           <!-- Nosecone -->
-          <polygon points="30,75 145,42 145,108" fill="#172544" stroke="#38bdf8" stroke-width="2"/>
-          <text x="108" y="79" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="700">鼻錐+配重</text>
+          <polygon points="30,75 145,42 145,108" fill="#EEF4FA" stroke="#2E5F8A" stroke-width="2"/>
+          <text x="108" y="79" text-anchor="middle" fill="#12304D" font-size="11" font-weight="700">鼻錐+配重</text>
           <!-- Avionics -->
-          <rect x="145" y="42" width="140" height="66" fill="#102542" stroke="#38bdf8" stroke-width="2"/>
-          <text x="215" y="71" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">航電段</text>
-          <text x="215" y="88" text-anchor="middle" fill="#94a3b8" font-size="10">雙飛控 / GNSS / POF</text>
+          <rect x="145" y="42" width="140" height="66" fill="#EEF4FA" stroke="#2E5F8A" stroke-width="2"/>
+          <text x="215" y="71" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">航電段</text>
+          <text x="215" y="88" text-anchor="middle" fill="#56697D" font-size="10">雙飛控 / GNSS / POF</text>
           <!-- Release mechanism -->
-          <rect x="285" y="42" width="120" height="66" fill="#1a1d35" stroke="#a78bfa" stroke-width="2"/>
-          <text x="345" y="71" text-anchor="middle" fill="#ede9fe" font-size="12" font-weight="700">釋放機構</text>
-          <text x="345" y="88" text-anchor="middle" fill="#c4b5fd" font-size="10">CO2 + 139g 下隔板</text>
+          <rect x="285" y="42" width="120" height="66" fill="#F2F1F9" stroke="#7A76B3" stroke-width="2"/>
+          <text x="345" y="71" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">釋放機構</text>
+          <text x="345" y="88" text-anchor="middle" fill="#4E4A86" font-size="10">CO2 + 139g 下隔板</text>
           <!-- Separation plane -->
-          <line x1="405" y1="20" x2="405" y2="132" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="6 4"/>
-          <text x="405" y="15" text-anchor="middle" fill="#fda4af" font-size="10" font-weight="700">分離面</text>
+          <line x1="405" y1="20" x2="405" y2="132" stroke="#8096AB" stroke-width="2.5" stroke-dasharray="6 4"/>
+          <text x="405" y="15" text-anchor="middle" fill="#56697D" font-size="10" font-weight="700">分離面</text>
           <!-- Chute bay -->
-          <rect x="405" y="42" width="150" height="66" fill="#10272a" stroke="#10b981" stroke-width="2"/>
-          <text x="480" y="71" text-anchor="middle" fill="#a7f3d0" font-size="12" font-weight="700">傘艙</text>
-          <text x="480" y="88" text-anchor="middle" fill="#6ee7b7" font-size="10">減速傘 Ø1.10 / 主傘 Ø2.32</text>
+          <rect x="405" y="42" width="150" height="66" fill="#EDF6F3" stroke="#3B8573" stroke-width="2"/>
+          <text x="480" y="71" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">傘艙</text>
+          <text x="480" y="88" text-anchor="middle" fill="#2B6A5B" font-size="10">減速傘 Ø1.10 / 主傘 Ø2.32</text>
           <!-- Foam cavity -->
-          <rect x="555" y="42" width="145" height="66" fill="#1e2230" stroke="#f59e0b" stroke-width="2"/>
-          <text x="627" y="71" text-anchor="middle" fill="#fde68a" font-size="12" font-weight="700">空腔段</text>
-          <text x="627" y="88" text-anchor="middle" fill="#fcd34d" font-size="10">保麗龍芯 Ø120×700</text>
+          <rect x="555" y="42" width="145" height="66" fill="#F3F6F9" stroke="#A87B33" stroke-width="2"/>
+          <text x="627" y="71" text-anchor="middle" fill="#7A5200" font-size="12" font-weight="700">空腔段</text>
+          <text x="627" y="88" text-anchor="middle" fill="#7A5200" font-size="10">保麗龍芯 Ø120×700</text>
           <!-- Motor + fins -->
-          <rect x="700" y="42" width="155" height="66" fill="#231420" stroke="#f43f5e" stroke-width="2"/>
-          <polygon points="755,42 845,42 865,16 815,16" fill="#172544" stroke="#64748b"/>
-          <polygon points="755,108 845,108 865,134 815,134" fill="#172544" stroke="#64748b"/>
-          <text x="777" y="71" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">Pioneer-10K</text>
-          <text x="777" y="88" text-anchor="middle" fill="#fda4af" font-size="10">26L T300 尾翼 · 80.5°C</text>
-          <text x="460" y="143" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="var(--mono)">外徑 154 mm · 內徑 150 mm · 84°±1° 東向發射</text>
+          <rect x="700" y="42" width="155" height="66" fill="#F3F6F9" stroke="#8096AB" stroke-width="2"/>
+          <polygon points="755,42 845,42 865,16 815,16" fill="#EEF4FA" stroke="#8096AB"/>
+          <polygon points="755,108 845,108 865,134 815,134" fill="#EEF4FA" stroke="#8096AB"/>
+          <text x="777" y="71" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">Pioneer-10K</text>
+          <text x="777" y="88" text-anchor="middle" fill="#56697D" font-size="10">26L T300 尾翼 · 80.5°C</text>
+          <text x="460" y="143" text-anchor="middle" fill="#56697D" font-size="10" font-family="var(--mono)">外徑 154 mm · 內徑 150 mm · 84°±1° 東向發射</text>
         </svg>
       </div>
     </div>
@@ -1036,32 +948,8 @@
         </div>
       </div>
       <div class="card">
-        <h2>跨組工程衝突摘要（<code>CONFLICTS.md</code>，已去敏）</h2>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th style="width:64px">ID</th><th>主題</th><th>說明</th></tr></thead>
-            <tbody id="parentConflictsBody"></tbody>
-          </table>
-        </div>
-        <h3 style="margin-top:14px">全隊路線圖（<code>ROADMAP.md</code>）</h3>
+        <h2>全隊路線圖（<code>ROADMAP.md</code>）</h2>
         <div id="parentRoadmap"></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>父 repo 與回收組工程文件索引（已排除公關／財務／個資）<span class="pill p-info" id="parentFileCount">—</span></h2>
-      <div class="filter-bar">
-        <button class="subbtn active" data-pgroup="all">全部</button>
-        <button class="subbtn" data-pgroup="系統工程組">系統工程組</button>
-        <button class="subbtn" data-pgroup="結構組">結構組</button>
-        <button class="subbtn" data-pgroup="回收組">回收組</button>
-        <button class="subbtn" data-pgroup="ROCAFA-Recycle">ROCAFA-Recycle</button>
-      </div>
-      <div class="table-wrap" style="max-height:420px;overflow-y:auto">
-        <table>
-          <thead><tr><th style="width:155px">來源</th><th>標題</th><th>路徑</th><th style="width:88px">大小</th></tr></thead>
-          <tbody id="parentFilesBody"></tbody>
-        </table>
       </div>
     </div>
   </section>
@@ -1086,7 +974,7 @@
               <tr><td><strong>下隔板</strong></td><td>對稱 6061 參數化新板 <strong>139 g</strong>（取消 U 型螺栓，改 <strong>25 mm 管狀尼龍帶</strong>雙槽繞過）</td></tr>
               <tr><td><strong>主傘獨立熔斷板</strong></td><td><strong>Rev 0.6b</strong>（Issue #27 已加兩板互傳高度）；熔斷線 <code>0.3 mm / 2.5–3.7 A</code>；獨立電池與插銷開關</td></tr>
               <tr><td><strong>飛控／回收介面</strong></td><td>飛控 CO₂ 伺服 Main、Backup 各接一顆（僅在合法 <code>kBackupTakeover</code> 接管，不無條件雙發）；主傘由熔斷板獨立觸發</td></tr>
-              <tr><td><strong>測試策略（12-29）</strong></td><td>剪力銷不單獨測，CO₂ 機構組裝後整套實放（VP-04 併入 VP-05）；傘包尺寸 2027-01-15 前提供富美盛</td></tr>
+              <tr><td><strong>測試策略（12-29）</strong></td><td>剪力銷不單獨測，CO₂ 機構組裝後整套實放（VP-04 併入 VP-05）；傘包尺寸 2027-01-15 前提供給傘包廠商</td></tr>
             </tbody>
           </table>
         </div>
@@ -1094,14 +982,14 @@
 
       <div class="card">
         <h2><code>ROCAFA-Recycle</code> 模擬器與 3D 模型工具</h2>
-        <ul style="font-size:13.5px;color:#cbd5e1;padding-left:18px;margin:8px 0">
+        <ul style="font-size:13.5px;color:#56697D;padding-left:18px;margin:8px 0">
           <li><strong>Python 模擬器</strong>（<code>output/parachute-python/app.py</code>）：純標準函式庫免安裝套件，含裁片與 3D 介面、1D／6DOF 模擬、V&amp;V 基準結果與 CFD/FSI 準備包。</li>
           <li><strong>3D 幾何模型</strong>（<code>output/parachute-3d/</code>）：<code>parachute-main.obj</code>、<code>parachute-drogue.obj</code>、<code>parachute-compare.obj</code> 與 <code>build-models.cjs</code>。</li>
           <li><strong>規格成品</strong>（<code>output/documents/</code>）：<code>圓形雙傘回收系統規格表.docx</code>。</li>
           <li><strong>驗證聲明</strong>：動態模型尚未以本火箭實測資料標定，模擬結果不代表已完成實體驗證、CFD/FSI 求解或競賽驗收。</li>
         </ul>
         <h3>開放待確認項目</h3>
-        <ul style="font-size:13px;color:#fde68a;padding-left:18px;margin:6px 0">
+        <ul style="font-size:13px;color:#7A5200;padding-left:18px;margin:6px 0">
           <li>前段扁帶固定點尚未於回收組與結構組間最終定案。</li>
           <li>高空東風（45°/90°/135°）落點位於安全回收區外，出現頻率待統計。</li>
           <li>熔斷板 Rev 0.6b 與航電之干擾測試與傘艙走線（Issue #27）待回覆。</li>
@@ -1111,66 +999,308 @@
   </section>
 </main>
 
-<footer class="site-footer">
-  <span id="buildMeta">Rocket 2027 Avionics · 離線靜態建置</span>
-  <span>原始倉庫：<a href="https://github.com/AllenXiao1230/rocket-2027-avionics" target="_blank" rel="noopener">AllenXiao1230/rocket-2027-avionics</a></span>
-</footer>
-  </div>
-</div>
+<footer class="site-foot"><div class="wrap">
+  <span id="buildMeta"></span>
+  <span>資料在 <a href="https://github.com/AllenXiao1230/rocket-2027-avionics/tree/main/docs/site/data" target="_blank" rel="noopener">GitHub 的 docs/site/data</a></span>
+</div></footer>
 
 <script>
 /*__ROCKET_DATA__*/
-// Tabs (sidebar + mobile drawer + URL hash + keyboard ArrowUp/ArrowDown & '/')
-const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
-const sidebar = document.getElementById('sidebar');
-const backdrop = document.getElementById('drawerBackdrop');
-const menuBtn = document.getElementById('menuBtn');
-const secTitle = document.getElementById('activeSectionTitle');
+const D = Object.assign({ meta: {}, adrs: [], glossary: [], docs: [], datasheets: [], bom: [], gerber: [], schemas: [], firmware: [], issues: [], groups: [], people: [], parent: {} }, window.__ROCKET_DATA__);
+const $ = id => document.getElementById(id);
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-function closeDrawer() {
-  sidebar.classList.remove('open');
-  backdrop.classList.remove('open');
-  menuBtn.setAttribute('aria-expanded', 'false');
-}
-menuBtn.addEventListener('click', () => {
-  const open = sidebar.classList.toggle('open');
-  backdrop.classList.toggle('open', open);
-  menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-});
-backdrop.addEventListener('click', closeDrawer);
+// ---- 資料整理 ----
+const GROUPS = D.groups;
+const ITEMS = new Map();
+GROUPS.forEach(g => g.items.forEach(i => ITEMS.set(i.id, Object.assign(i, { g }))));
+const ISSUES = new Map(D.issues.map(i => [i.key, i]));
+const SE = GROUPS.find(g => g.key === 'se');
+const EDGES = [...ITEMS.values()].flatMap(i => i.links.map(l => ({ ...l, from: i.id })));
+const CHAPTERS = {
+  avsys: ['av', '航電系統圖'], power: ['av', '電源拓樸'], ic: ['av', '電路與 IC'], fsm: ['av', '狀態機模擬'],
+  firmware: ['av', '韌體與通訊'], checklist: ['av', '板子檢查清單與 Issue'], adrs: ['av', 'ADR 決策'],
+  glossary: ['av', '詞彙表'], library: ['av', '文件與製造檔'],
+  competition: ['se', '競賽規定與時程'], parent: ['se', '全箭資料（V12）'], recovery: ['rec', '回收資料（V12）'],
+};
+const OLD_DATA = ['avsys', 'competition', 'parent', 'recovery'];
+const REPO_URL = 'https://github.com/AllenXiao1230/rocket-2027-avionics';
 
-function activateTab(btn, updateHash = true) {
-  tabBtns.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
-  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
-  btn.classList.add('active');
-  btn.setAttribute('aria-selected', 'true');
-  document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
-  const labelEl = btn.querySelector('span');
-  if (secTitle && labelEl) secTitle.textContent = labelEl.textContent;
-  if (updateHash) history.replaceState(null, '', '#' + btn.dataset.tab);
-  closeDrawer();
-  window.scrollTo({ top: 0, behavior: 'instant' });
+const now = new Date();
+const TODAY = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+const daysTo = d => Math.round((Date.parse(d + 'T00:00:00Z') - TODAY) / 864e5);
+const md = d => { const [, m, day] = d.split('-'); return `${+m}/${+day}`; };
+const week = d => '日一二三四五六'[new Date(d + 'T00:00:00Z').getUTCDay()];
+const when = n => n < 0 ? `逾期 ${-n} 天` : n === 0 ? '今天' : n === 1 ? '明天' : `${n} 天後`;
+function who(name) {
+  const p = D.people.find(x => x.name === name || x.github === name);
+  return p ? `${p.group} ${p.name}` : name;
 }
-tabBtns.forEach((btn, idx) => {
-  btn.addEventListener('click', () => activateTab(btn));
-  btn.addEventListener('keydown', e => {
-    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); const n = tabBtns[(idx + 1) % tabBtns.length]; n.focus(); activateTab(n); }
-    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); const p = tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length]; p.focus(); activateTab(p); }
-  });
-});
-document.addEventListener('keydown', e => {
-  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-    e.preventDefault(); document.getElementById('globalSearch').focus();
-  } else if (e.key === 'Escape') {
-    closeDrawer();
+function issueWho(i) {
+  if (i.assignees.length) return i.assignees.map(who).join('、');
+  const item = [...ITEMS.values()].find(x => x.issues.includes(i.key));
+  return item ? who(item.owner) : '未指派';
+}
+const issueTitle = i => i.title.replace(/^(【[^】]+】)?\s*\S+組\s*→\s*\S+?組：/, '$1').replace(/（\d+\/\d+ ?(前回覆|前|起)）/, '');
+const openIssues = item => item.issues.map(k => ISSUES.get(k)).filter(i => i && i.state === 'OPEN');
+
+function duesOf(item) {
+  if (item.status === '完成') return [];
+  return [
+    ...openIssues(item).filter(i => i.due).map(i => ({ date: i.due, text: issueTitle(i), who: issueWho(i), href: i.url, g: item.g, key: i.key })),
+    ...item.tests.filter(t => t.date && !t.done).map(t => ({ date: t.date, text: `${t.name}（${t.id}）`, who: who(item.owner), href: '#item/' + item.id, g: item.g, key: t.id + t.date })),
+    ...item.todos.filter(t => t.due && !t.done).map(t => ({ date: t.due, text: t.text, who: who(t.owner), href: '#item/' + item.id, g: item.g, key: t.text + t.due })),
+  ].sort((a, b) => a.date.localeCompare(b.date));
+}
+const nextDue = item => duesOf(item)[0];
+const groupIssues = g => D.issues.filter(i => i.repo === g.key && i.state === 'OPEN');
+const looseIssues = g => { const used = new Set([...ITEMS.values()].flatMap(i => i.issues)); return groupIssues(g).filter(i => !used.has(i.key)); };
+function allDues() {
+  const seen = new Set(), out = [];
+  const add = d => { if (!seen.has(d.key)) { seen.add(d.key); out.push(d); } };
+  ITEMS.forEach(i => duesOf(i).forEach(add));
+  GROUPS.forEach(g => looseIssues(g).filter(i => i.due).forEach(i => add({ date: i.due, text: issueTitle(i), who: issueWho(i), href: i.url, g, key: i.key })));
+  return out.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// ---- 共用片段 ----
+const ext = h => h.startsWith('https://') ? ' target="_blank" rel="noopener"' : '';
+const st = i => i.blocked ? '<span class="st stuck">卡住</span>' : `<span class="st" data-s="${esc(i.status)}">${esc(i.status)}</span>`;
+const dueHtml = d => d ? `<span class="${daysTo(d.date) < 0 ? 'red' : ''}">${md(d.date)}（${week(d.date)}）</span> <span class="${daysTo(d.date) < 0 ? 'red' : 'muted'}">${when(daysTo(d.date))}</span>` : '<span class="muted">未定</span>';
+const itemRow = i => `<a class="r" href="#item/${i.id}"><span class="nm"><b>${esc(i.name)}</b><span>${esc(i.summary)}</span></span><span class="c-g muted">${esc(i.stage.join('、') || '—')}</span>${st(i)}<span>${dueHtml(nextDue(i))}</span></a>`;
+const issueLi = i => `<li><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(issueTitle(i))}</a><small>${esc(i.repo === 'av' ? '航電' : i.repo === 'str' ? '結構' : '回收')} #${i.number}，${esc(issueWho(i))}，期限 ${i.due ? `<span class="${daysTo(i.due) < 0 ? 'red' : ''}">${md(i.due)}（${week(i.due)}）</span>` : '未定'}</small></li>`;
+const todoLis = i => [
+  ...openIssues(i).map(issueLi),
+  ...i.todos.filter(t => !t.done).map(t => `<li>${esc(t.text)}<small>${esc(who(t.owner))}，期限 ${t.due ? `<span class="${daysTo(t.due) < 0 ? 'red' : ''}">${md(t.due)}（${week(t.due)}）</span>` : '未定'}</small></li>`),
+].join('') || '<li class="muted">目前沒有待辦</li>';
+const specDl = i => i.specs.length ? `<dl class="kv">${i.specs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '<p class="muted">待補</p>';
+
+// ---- 總覽 ----
+let curSeg = 0;
+function viewHome() {
+  const next = SE.milestones.find(m => daysTo(m.end) >= 0) || SE.milestones.at(-1);
+  const n = daysTo(next.start);
+  const segs = SE.segments, L = segs.at(-1).end, k = 1160 / (L + 40), R = 77 * k, cy = 80;
+  const x = v => (v * k).toFixed(1);
+  const shape = s => s.start === 0
+    ? `<path d="M0 ${cy} Q ${x(s.end * .45)} ${cy - R} ${x(s.end)} ${cy - R} V ${cy + R} Q ${x(s.end * .45)} ${cy + R} 0 ${cy} Z"/>`
+    : `<rect x="${x(s.start)}" y="${cy - R}" width="${x(s.end - s.start)}" height="${2 * R}"/>`;
+  const fin = d => `<path d="M${x(L - 200)} ${cy + d * R} L${x(L - 70)} ${cy + d * (R + 115 * k)} H${x(L)} V${cy + d * R} Z"/>`;
+  const svg = `<svg viewBox="-2 0 1164 160" role="group" aria-label="火箭分段圖，左邊是箭頭">${segs.map((s, i) => `<g class="seg" data-seg="${i}">${i === segs.length - 1 ? fin(-1) + fin(1) : ''}${shape(s)}<title>${esc(s.name)}</title></g>`).join('')}<path d="M${x(L)} ${cy - R * .45} L${x(L + 30)} ${cy - R * .6} V${cy + R * .6} L${x(L)} ${cy + R * .45} Z" fill="#8096AB"/></svg>`;
+  const soon = allDues().filter(d => daysTo(d.date) <= 14);
+  SE.milestones.forEach(m => [['開始收件', m.start], ['截止', m.end]].forEach(([w, date]) => { const t = daysTo(date); if (t >= 0 && t <= 14) soon.push({ date, text: `${m.name}${m.name === '決賽' ? (w === '截止' ? '最後一天' : '開始') : w}`, who: '全隊', href: '#competition', g: SE }); }));
+  soon.sort((a, b) => a.date.localeCompare(b.date));
+  const late = soon.filter(d => daysTo(d.date) < 0).length;
+  const days = [...new Set(soon.map(d => d.date))];
+  $('view').innerHTML = `
+    <section class="nums" aria-label="重點數字">
+      ${SE.numbers.map(m => `<div title="${esc(m.src)}"><div class="cap">${esc(m.label)}</div><b>${esc(m.value)}</b><small>${esc(m.note)}，分析值</small></div>`).join('')}
+      <div><div class="cap">下一關：${esc(next.name)}</div><b>${n > 0 ? `${n} 天` : '進行中'}</b><small>${md(next.start)} 到 ${md(next.end)}</small></div>
+    </section>
+    <section class="sec"><h2>火箭上有什麼<small>點一段，看裡面的東西</small></h2>
+      <div class="rocket">${svg}
+        <div class="seg-names" style="grid-template-columns:${segs.map(s => `${s.end - s.start}fr`).join(' ')} 40fr">${segs.map((s, i) => `<button type="button" data-seg="${i}">${esc(s.name)}</button>`).join('')}</div>
+        <div class="seg-items" id="segItems" aria-live="polite"></div>
+      </div></section>
+    <section class="sec"><h2>五組</h2><div class="teams">${GROUPS_ORDER.map(g => {
+      const d = [...g.items.flatMap(duesOf), ...looseIssues(g).filter(i => i.due).map(i => ({ date: i.due }))].sort((a, b) => a.date.localeCompare(b.date))[0];
+      const stuck = g.items.filter(i => i.blocked).length;
+      return `<a href="#${g.key}"><b>${esc(g.group)}</b><p>${esc(g.scope)}</p><div class="foot">${g.items.length} 項${stuck ? `，<span class="red">${stuck} 項卡住</span>` : ''}<br> 最近期限 ${d ? `<span class="${daysTo(d.date) < 0 ? 'red' : ''}">${md(d.date)}</span>` : '未定'}</div></a>`;
+    }).join('')}</div></section>
+    <section class="sec"><h2>兩週內到期<small>${soon.length} 件${late ? `，<span class="red">${late} 件逾期</span>` : ''}</small></h2>
+      <div class="days">${days.map(date => `<div class="day ${daysTo(date) < 0 ? 'late' : ''}"><div>${md(date)}（${week(date)}）<small>${when(daysTo(date))}</small></div><ul>${soon.filter(d => d.date === date).map(d => `<li><a href="${esc(d.href)}"${ext(d.href)}>${esc(d.text)}</a><span>${esc(d.who)}</span></li>`).join('')}</ul></div>`).join('') || '<p class="empty-state">兩週內沒有到期的事</p>'}</div></section>`;
+  document.querySelectorAll('[data-seg]').forEach(el => el.addEventListener('click', () => pickSeg(+el.dataset.seg)));
+  pickSeg(curSeg);
+}
+function pickSeg(n) {
+  curSeg = n;
+  document.querySelectorAll('.rocket .seg').forEach(g => g.classList.toggle('on', +g.dataset.seg === n));
+  document.querySelectorAll('.seg-names button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.seg === n));
+  $('segItems').innerHTML = SE.segments[n].items.map(id => ITEMS.get(id)).map(i => `<a href="#item/${i.id}"><b>${esc(i.name)}</b><span class="muted">${esc(i.g.group)}，${i.blocked ? '<span class="red">卡住</span>' : esc(i.status)}</span></a>`).join('');
+}
+const GROUPS_ORDER = ['av', 'rec', 'str', 'pr', 'se'].map(k => GROUPS.find(g => g.key === k));
+
+// ---- 組別頁 ----
+const HEAD = '<div class="r hd"><span>名稱</span><span class="c-g">審查</span><span>狀態</span><span>最近期限</span></div>';
+const RELEASE = `<div class="notice"><strong>工程放行聲明：</strong>原理圖 DRC 0 error、韌體編譯或單元測試通過，皆不等於 PCB Layout 完成、台架量測通過、HIL Pass 或飛行資格。<code>Rev2</code> 跟 <code>ADR-0010</code>、<code>ADR-0025</code> 的差異，見 <a href="${REPO_URL}/issues/29" target="_blank" rel="noopener">Issue #29</a>。</div>`;
+function viewGroup(g) {
+  const loose = looseIssues(g);
+  const ch = Object.entries(CHAPTERS).filter(([, c]) => c[0] === g.key);
+  $('view').innerHTML = `
+    <div class="view-head"><h1>${esc(g.full)}</h1><p>${esc(g.scope)}。組長：${esc(g.lead)}</p></div>
+    ${g.key === 'av' ? RELEASE : ''}
+    <div class="rows">${HEAD}${g.items.map(itemRow).join('')}</div>
+    ${loose.length ? `<section class="sec"><h2>整組的 Issue</h2><div class="box"><ul class="plain">${loose.map(issueLi).join('')}</ul></div></section>` : ''}
+    ${ch.length ? `<section class="sec"><h2>詳細資料</h2><div class="chapters">${ch.map(([k, c]) => `<a href="#${k}">${esc(c[1])}</a>`).join('')}</div></section>` : ''}
+    <p class="sec muted">資料有錯或要更新，<a href="${REPO_URL}/edit/main/docs/site/data/${esc(g.file)}" target="_blank" rel="noopener">到 GitHub 改${esc(g.group)}組的檔案</a>。</p>`;
+}
+
+// ---- 單一項目 ----
+const relLi = (id, why, src) => `<li><a href="#item/${id}">${esc(ITEMS.get(id).name)}</a> <span class="muted">${esc(ITEMS.get(id).g.group)}</span><br>${esc(why)}<small>出處：${esc(src)}</small></li>`;
+function relations(id) {
+  return {
+    out: EDGES.filter(e => e.type === '影響' && e.from === id).map(e => relLi(e.to, e.why, e.src)),
+    in: EDGES.filter(e => e.type === '影響' && e.to === id).map(e => relLi(e.from, e.why, e.src)),
+    con: EDGES.filter(e => e.type === '連接' && (e.from === id || e.to === id)).map(e => relLi(e.from === id ? e.to : e.from, e.why, e.src)),
+  };
+}
+const box = (title, body) => `<section class="box"><h2>${title}</h2>${body}</section>`;
+const listBox = (title, lis) => lis.length ? box(title, `<ul class="plain">${lis.join('')}</ul>`) : '';
+function viewItem(i) {
+  const r = relations(i.id);
+  $('view').innerHTML = `
+    <div class="view-head"><div class="crumb"><a href="#${i.g.key}">${esc(i.g.full)}</a></div><h1>${esc(i.name)}</h1><p>${esc(i.summary)}</p>
+      <div class="facts">${st(i)}<span>負責：${esc(who(i.owner))}</span>${i.stage.length ? `<span>審查：${i.stage.map(s => `<span class="tag">${esc(s)}</span>`).join(' ')}</span>` : ''}${i.checked ? `<span>資料核對：${esc(i.checked)}</span>` : ''}</div>
+      ${i.blocked ? `<div class="alert"><b>卡住：</b>${esc(i.blocked)}</div>` : ''}</div>
+    <div class="cols"><div>
+      ${box('規格', specDl(i))}
+      ${box('待辦', `<ul class="plain">${todoLis(i)}</ul>`)}
+      ${listBox('測試', i.tests.map(t => `<li>${esc(t.name)}<small>${esc(t.id)}，${t.date ? `${md(t.date)}（${week(t.date)}）` : '日期待定'}${t.done ? '，已完成' : ''}${t.note && t.date ? `，${esc(t.note)}` : ''}</small></li>`))}
+      ${listBox('文件', [...i.pages.map(p => `<li><a href="#${p}">${esc(CHAPTERS[p][1])}</a></li>`), ...i.docs.map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`)])}
+    </div><div>
+      ${listBox('改了會影響', r.out)}
+      ${listBox('會被這些影響', r.in)}
+      ${listBox('實際接在一起', r.con)}
+      <p class="muted" style="margin-top:12px"><a href="#graph/${i.id}">在關係圖上看</a></p>
+    </div></div>
+    <p class="sec muted">資料有錯或要更新，<a href="${REPO_URL}/edit/main/docs/site/data/${esc(i.g.file)}" target="_blank" rel="noopener">到 GitHub 改${esc(i.g.group)}組的檔案</a>。</p>`;
+}
+
+// ---- 總表 ----
+const tf = { g: '', s: '', p: '', sort: 'due' };
+function viewTable() {
+  $('view').innerHTML = `<div class="view-head"><h1>總表</h1><p>點一列，看規格和待辦。</p></div>
+    <div class="filters">
+      <div class="seg-ctl" id="tfG" role="group" aria-label="組別">${[['', '全部'], ...GROUPS_ORDER.map(g => [g.key, g.group])].map(([k, n]) => `<button type="button" data-k="${k}">${n}</button>`).join('')}</div>
+      <label>狀態 <select id="tfS"><option value="">全部</option>${['設計中', '製作中', '測試中', '完成', '卡住'].map(s => `<option>${s}</option>`).join('')}</select></label>
+      <label>審查 <select id="tfP"><option value="">全部</option><option>PDR</option><option>CDR</option><option>FRR</option></select></label>
+      <label>排序 <select id="tfO"><option value="due">最近期限</option><option value="group">組別</option></select></label>
+      <span class="muted" id="tfN" aria-live="polite"></span>
+    </div><div class="rows" id="tfRows"></div>`;
+  $('tfS').value = tf.s; $('tfP').value = tf.p; $('tfO').value = tf.sort;
+  $('tfG').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { tf.g = b.dataset.k; drawTable(); } });
+  $('tfS').onchange = e => { tf.s = e.target.value; drawTable(); };
+  $('tfP').onchange = e => { tf.p = e.target.value; drawTable(); };
+  $('tfO').onchange = e => { tf.sort = e.target.value; drawTable(); };
+  drawTable();
+}
+function drawTable() {
+  $('tfG').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === tf.g));
+  let rows = GROUPS_ORDER.flatMap(g => g.items).filter(i => (!tf.g || i.g.key === tf.g) && (!tf.p || i.stage.includes(tf.p)) && (!tf.s || (tf.s === '卡住' ? i.blocked : i.status === tf.s)));
+  if (tf.sort === 'due') rows = rows.map(i => [i, nextDue(i)?.date || '9999']).sort((a, b) => a[1].localeCompare(b[1])).map(x => x[0]);
+  $('tfN').textContent = `${rows.length} 項`;
+  $('tfRows').innerHTML = '<div class="r hd"><span>名稱</span><span>組別</span><span>狀態</span><span>最近期限</span></div>' + (rows.map(i => `<details><summary class="r"><span class="nm"><b>${esc(i.name)}</b></span><span>${esc(i.g.group)}</span>${st(i)}<span>${dueHtml(nextDue(i))}</span></summary><div class="more"><div>${specDl(i)}</div><ul class="plain">${todoLis(i)}</ul><a href="#item/${i.id}">看${esc(i.name)}的完整資料</a></div></details>`).join('') || '<p class="empty-state">沒有符合的項目，換一個篩選條件。</p>');
+}
+
+// ---- 關係圖 ----
+const gs = { type: '影響', id: 'str-fins' };
+const COLS = ['av', 'rec', 'str', 'se', 'pr'];
+function viewGraph(id) {
+  if (id && ITEMS.has(id)) {
+    gs.id = id;
+    if (!EDGES.some(e => e.type === gs.type && (e.from === id || e.to === id))) gs.type = gs.type === '影響' ? '連接' : '影響';
   }
-});
-const initHash = location.hash.replace('#', '');
-if (initHash) {
-  const match = tabBtns.find(b => b.dataset.tab === initHash);
-  if (match) activateTab(match, false);
+  $('view').innerHTML = `<div class="view-head"><h1>關係圖</h1><p>點一個項目，看它跟誰有關。線照 2026-12-31 前後的文件畫，有漏或畫錯請各組補。</p></div>
+    <div class="filters"><div class="seg-ctl" id="gT" role="group" aria-label="線的種類"><button type="button" data-t="影響">改了會影響誰</button><button type="button" data-t="連接">實際怎麼接在一起</button></div></div>
+    <div class="graph-pick"><select id="gPick" aria-label="選一個項目"></select></div>
+    <div class="graph"><div class="graph-map" id="gMap"></div><aside class="box graph-side" id="gSide" aria-live="polite"></aside></div>`;
+  $('gT').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { gs.type = b.dataset.t; drawGraph(); } });
+  $('gPick').innerHTML = '<option value="">選一個項目</option>' + GROUPS_ORDER.map(g => `<optgroup label="${esc(g.full)}">${g.items.map(i => `<option value="${i.id}">${esc(i.name)}</option>`).join('')}</optgroup>`).join('');
+  $('gPick').onchange = e => pickNode(e.target.value);
+  drawGraph();
+}
+function pickNode(id) { gs.id = id; history.replaceState(null, '', id ? `#graph/${id}` : '#graph'); drawGraph(); }
+function drawGraph() {
+  $('gT').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === gs.type));
+  $('gPick').value = gs.id;
+  const W = 900, cw = W / COLS.length, nw = 138, nh = 32, gap = 52, pos = {};
+  const maxN = Math.max(...COLS.map(k => GROUPS.find(g => g.key === k).items.length));
+  const H = 48 + maxN * gap;
+  COLS.forEach((k, c) => { const its = GROUPS.find(g => g.key === k).items, top = 44 + (maxN - its.length) * gap / 2; its.forEach((i, n) => pos[i.id] = { x: c * cw + (cw - nw) / 2, y: top + n * gap, c }); });
+  const E = EDGES.filter(e => e.type === gs.type), hit = e => e.from === gs.id || e.to === gs.id;
+  const near = new Set(E.filter(hit).flatMap(e => [e.from, e.to]));
+  const path = e => {
+    const a = pos[e.from], b = pos[e.to], ay = a.y + nh / 2, by = b.y + nh / 2;
+    if (a.c === b.c) { const x = a.x + nw, r = x + 14 + Math.min(18, Math.abs(by - ay) / 14); return `M${x} ${ay} C${r} ${ay} ${r} ${by} ${x + 2} ${by}`; }
+    const right = b.c > a.c, x1 = right ? a.x + nw : a.x, x2 = right ? b.x - 2 : b.x + nw + 2, m = (x1 + x2) / 2;
+    return `M${x1} ${ay} C${m} ${ay} ${m} ${by} ${x2} ${by}`;
+  };
+  const edge = e => `<path class="e ${gs.id ? (hit(e) ? 'on' : 'dim') : ''}" d="${path(e)}"${gs.type === '影響' ? ` marker-end="url(#${gs.id && hit(e) ? 'arOn' : 'ar'})"` : ''}/>`;
+  const mk = (id, c) => `<marker id="${id}" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L8 4L0 8Z" fill="${c}"/></marker>`;
+  $('gMap').innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="項目關係圖"><defs>${mk('ar', '#B4C4D4')}${mk('arOn', '#1F4E79')}</defs>
+    ${COLS.map((k, c) => `<text class="gh" x="${c * cw + cw / 2}" y="22">${esc(GROUPS.find(g => g.key === k).group)}</text>`).join('')}
+    ${E.filter(e => !gs.id || !hit(e)).map(edge).join('')}${E.filter(e => gs.id && hit(e)).map(edge).join('')}
+    ${[...ITEMS.values()].map(i => { const p = pos[i.id], cls = i.id === gs.id ? 'on' : near.has(i.id) ? 'near' : gs.id ? 'dim' : ''; return `<g class="n ${cls}" data-id="${i.id}" tabindex="0" role="button" aria-label="${esc(i.name)}"><rect x="${p.x}" y="${p.y}" width="${nw}" height="${nh}" rx="3"/><text x="${p.x + nw / 2}" y="${p.y + 21}">${esc(i.name)}</text></g>`; }).join('')}</svg>`;
+  $('gMap').querySelectorAll('.n').forEach(n => {
+    const go = () => { pickNode(n.dataset.id === gs.id ? '' : n.dataset.id); $('gMap').querySelector(`[data-id="${n.dataset.id}"]`).focus({ preventScroll: true }); };
+    n.addEventListener('click', go);
+    n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  if (!gs.id) { $('gSide').innerHTML = '<h2>還沒選項目</h2><p class="muted">選了以後，這裡會列出關係、原因和出處。</p>'; return; }
+  const i = ITEMS.get(gs.id), r = relations(gs.id), part = (t, l) => l.length ? `<h3>${t}</h3><ul class="plain">${l.join('')}</ul>` : '';
+  $('gSide').innerHTML = `<h2><a href="#item/${i.id}">${esc(i.name)}</a></h2><p class="muted">${esc(i.g.full)}</p>` +
+    (gs.type === '影響' ? part('改了會影響', r.out) + part('會被這些影響', r.in) : part('實際接在一起', r.con)) +
+    (near.size ? '' : '<p class="muted" style="margin-top:12px">這種關係還沒有資料。</p>');
 }
 
+// ---- 切換頁面 ----
+const NAV = [['home', '總覽'], ...GROUPS_ORDER.map(g => [g.key, g.group]), null, ['table', '總表'], ['graph', '關係圖']];
+$('mainNav').innerHTML = NAV.map(n => n ? `<a href="#${n[0]}" data-nav="${n[0]}">${esc(n[1])}</a>` : '<span class="gap"></span>').join('');
+function route() {
+  const [name, arg] = decodeURIComponent(location.hash.slice(1)).split('/');
+  const group = GROUPS.find(g => g.key === name), item = name === 'item' && ITEMS.get(arg), chapter = CHAPTERS[name];
+  let nav = 'home', title = '';
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', !!chapter && p.id === 'tab-' + name));
+  $('chapterHead').hidden = !chapter; $('view').hidden = !!chapter;
+  if (group) { viewGroup(group); nav = name; title = group.full; }
+  else if (item) { viewItem(item); nav = item.g.key; title = item.name; }
+  else if (name === 'table') { viewTable(); nav = name; title = '總表'; }
+  else if (name === 'graph') { viewGraph(arg); nav = name; title = '關係圖'; }
+  else if (chapter) {
+    const g = GROUPS.find(x => x.key === chapter[0]); nav = g.key; title = chapter[1];
+    $('chapterHead').innerHTML = `<div class="view-head"><div class="crumb"><a href="#${g.key}">${esc(g.full)}</a></div><h1>${esc(title)}</h1></div>` +
+      (g.key === 'av' ? RELEASE : '') +
+      (OLD_DATA.includes(name) ? '<div class="notice"><strong>這一頁有 V12 的舊資料。</strong>現行構型是 V13，尺寸、重量和載重以各項目的頁面為準。</div>' : '');
+  } else viewHome();
+  document.querySelectorAll('[data-nav]').forEach(a => { if (a.dataset.nav === nav) { a.setAttribute('aria-current', 'page'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else a.removeAttribute('aria-current'); });
+  document.title = title ? `${title}｜RAPTOR 工程手冊` : 'RAPTOR 工程手冊';
+  $('hits').hidden = true;
+  window.scrollTo(0, 0);
+}
+
+// ---- 搜尋 ----
+function search() {
+  const q = $('globalSearch').value.trim().toLowerCase(), has = s => s.toLowerCase().includes(q);
+  if (!q) { $('hits').hidden = true; return; }
+  const out = [
+    ...[...ITEMS.values()].filter(i => has([i.name, i.summary, i.owner, ...i.specs.flat()].join(' '))).map(i => ['#item/' + i.id, i.name, i.g.group]),
+    ...Object.entries(CHAPTERS).filter(([, c]) => has(c[1])).map(([k, c]) => ['#' + k, c[1], '詳細資料']),
+    ...D.issues.filter(i => i.state === 'OPEN' && has(`#${i.number} ${i.title}`)).map(i => [i.url, issueTitle(i), `Issue #${i.number}`]),
+  ].slice(0, 12);
+  const more = [
+    ['adrs', D.adrs.filter(a => has(a.num + ' ' + a.title + ' ' + a.body)).length, 'ADR 決策'],
+    ['glossary', D.glossary.filter(g => has(g.term + ' ' + g.def + ' ' + g.section + ' ' + g.avoid)).length, '詞彙表'],
+    ['ic', (typeof icData === 'undefined' ? [] : icData).filter(r => has(JSON.stringify(r))).length, '電路與 IC'],
+    ['library', [...D.docs.map(x => x.title + x.path), ...D.datasheets.map(x => x.name)].filter(has).length, '文件與製造檔'],
+  ].filter(m => m[1]).map(([k, n, t]) => ['#' + k, `在${t}找到 ${n} 筆`, '詳細資料']);
+  $('hits').innerHTML = [...out, ...more].map(([h, t, m]) => `<a href="${esc(h)}"${ext(h)}><b>${esc(t)}</b><span>${esc(m)}</span></a>`).join('') || '<p class="muted">找不到，換個字試試。</p>';
+  $('hits').hidden = false;
+}
+$('globalSearch').addEventListener('input', search);
+$('globalSearch').addEventListener('focus', search);
+$('globalSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { const a = $('hits').querySelector('a'); if (a) a.click(); } });
+$('hits').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a) return;
+  if (/^#(item|avsys|power|fsm|firmware|checklist|competition|parent|recovery)/.test(a.getAttribute('href'))) { $('globalSearch').value = ''; $('globalSearch').dispatchEvent(new Event('input')); }
+  $('hits').hidden = true;
+});
+document.addEventListener('click', e => { if (!e.target.closest('.search')) $('hits').hidden = true; });
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); $('globalSearch').focus(); }
+  else if (e.key === 'Escape') $('hits').hidden = true;
+});
+
+// ==== 原有章節 ====
 // Overview Inspector
 const sysDetails = {
   'sys-power': { title: 'power_Rev2（三電池域電源板）', meta: '102 元件 · 60 網路 · DRC 0 error / 0 fatalError', items: [
@@ -1221,11 +1351,11 @@ const sysDetails = {
     '飛控對主傘條件僅做遙測觀測（main_observation_satisfied），不直接點火或控制主傘。'
   ]}
 };
-document.querySelectorAll('#tab-overview .node').forEach(n => {
+document.querySelectorAll('#tab-avsys .node').forEach(n => {
   n.setAttribute('tabindex', '0');
   n.setAttribute('role', 'button');
   const selectNode = () => {
-    document.querySelectorAll('#tab-overview .node').forEach(x => x.classList.remove('selected'));
+    document.querySelectorAll('#tab-avsys .node').forEach(x => x.classList.remove('selected'));
     n.classList.add('selected');
     const d = sysDetails[n.dataset.detail];
     if (!d) return;
@@ -1266,82 +1396,82 @@ const pwrSvgs = {
   all: {
     note: '三組電池域於 power_Rev2 各自充電與保護；回收 2S 電池直進 Cam&Mos_Rev2 經 J_ARM_M/B 實體斷開座再進 High-Side AOD4185。',
     svg: `<svg viewBox="0 0 860 300" width="860" height="300">
-      <defs><marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/></marker></defs>
-      <rect x="20" y="30" width="150" height="44" rx="8" fill="#172544" stroke="#f59e0b"/><text x="95" y="56" text-anchor="middle" fill="#fde68a" font-size="12">2S Li-ion (6-8.4V)</text>
-      <rect x="20" y="96" width="150" height="44" rx="8" fill="#172544" stroke="#a78bfa"/><text x="95" y="122" text-anchor="middle" fill="#ddd6fe" font-size="12">1S 備援 (3-4.2V)</text>
-      <rect x="20" y="162" width="150" height="44" rx="8" fill="#172544" stroke="#10b981"/><text x="95" y="188" text-anchor="middle" fill="#a7f3d0" font-size="12">1S 相機 (3-4.2V)</text>
-      <rect x="20" y="228" width="150" height="44" rx="8" fill="#172544" stroke="#f43f5e"/><text x="95" y="254" text-anchor="middle" fill="#fecdd3" font-size="12">回收 2S ×2 (獨立)</text>
+      <defs><marker id="pa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#2E5F8A"/></marker></defs>
+      <rect x="20" y="30" width="150" height="44" rx="8" fill="#EEF4FA" stroke="#A87B33"/><text x="95" y="56" text-anchor="middle" fill="#7A5200" font-size="12">2S Li-ion (6-8.4V)</text>
+      <rect x="20" y="96" width="150" height="44" rx="8" fill="#EEF4FA" stroke="#7A76B3"/><text x="95" y="122" text-anchor="middle" fill="#12304D" font-size="12">1S 備援 (3-4.2V)</text>
+      <rect x="20" y="162" width="150" height="44" rx="8" fill="#EEF4FA" stroke="#3B8573"/><text x="95" y="188" text-anchor="middle" fill="#12304D" font-size="12">1S 相機 (3-4.2V)</text>
+      <rect x="20" y="228" width="150" height="44" rx="8" fill="#EEF4FA" stroke="#8096AB"/><text x="95" y="254" text-anchor="middle" fill="#12304D" font-size="12">回收 2S ×2 (獨立)</text>
 
-      <rect x="240" y="25" width="210" height="54" rx="8" fill="#0f233f" stroke="#38bdf8"/><text x="345" y="49" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">M_Power: BQ25887 + TPS62133</text><text x="345" y="67" text-anchor="middle" fill="#94a3b8" font-size="10">5V_MAIN (U6) · R26 1k → J_VBAT_SENSE</text>
-      <rect x="240" y="91" width="210" height="54" rx="8" fill="#1a1f3c" stroke="#a78bfa"/><text x="345" y="115" text-anchor="middle" fill="#ede9fe" font-size="12" font-weight="700">B_Power: MCP73831 + TPS63020</text><text x="345" y="133" text-anchor="middle" fill="#94a3b8" font-size="10">BQ29700 保護 · 5V_BACKUP (U12)</text>
-      <rect x="240" y="157" width="210" height="54" rx="8" fill="#10272a" stroke="#10b981"/><text x="345" y="181" text-anchor="middle" fill="#a7f3d0" font-size="12" font-weight="700">CAM_Power: MCP73831 + TPS63020</text><text x="345" y="199" text-anchor="middle" fill="#94a3b8" font-size="10">BQ29700 保護 · 5V_CAM (U15)</text>
-      <rect x="240" y="223" width="210" height="54" rx="8" fill="#2a1622" stroke="#f43f5e"/><text x="345" y="247" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">J_ARM_M / J_ARM_B (XT30)</text><text x="345" y="265" text-anchor="middle" fill="#fda4af" font-size="10">SAFE 實體切斷回收能量</text>
+      <rect x="240" y="25" width="210" height="54" rx="8" fill="#EEF4FA" stroke="#2E5F8A"/><text x="345" y="49" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">M_Power: BQ25887 + TPS62133</text><text x="345" y="67" text-anchor="middle" fill="#56697D" font-size="10">5V_MAIN (U6) · R26 1k → J_VBAT_SENSE</text>
+      <rect x="240" y="91" width="210" height="54" rx="8" fill="#F2F1F9" stroke="#7A76B3"/><text x="345" y="115" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">B_Power: MCP73831 + TPS63020</text><text x="345" y="133" text-anchor="middle" fill="#56697D" font-size="10">BQ29700 保護 · 5V_BACKUP (U12)</text>
+      <rect x="240" y="157" width="210" height="54" rx="8" fill="#EDF6F3" stroke="#3B8573"/><text x="345" y="181" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">CAM_Power: MCP73831 + TPS63020</text><text x="345" y="199" text-anchor="middle" fill="#56697D" font-size="10">BQ29700 保護 · 5V_CAM (U15)</text>
+      <rect x="240" y="223" width="210" height="54" rx="8" fill="#F3F6F9" stroke="#8096AB"/><text x="345" y="247" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">J_ARM_M / J_ARM_B (XT30)</text><text x="345" y="265" text-anchor="middle" fill="#56697D" font-size="10">SAFE 實體切斷回收能量</text>
 
-      <rect x="540" y="25" width="290" height="54" rx="8" fill="#0d1b32" stroke="#38bdf8"/><text x="685" y="49" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">main_Rev2 Main 域 (M_PWR1 + USB1)</text><text x="685" y="67" text-anchor="middle" fill="#94a3b8" font-size="10">VCC_5V → 3V3 / SEN_3V3 / TPS7A2033 GPS</text>
-      <rect x="540" y="91" width="290" height="54" rx="8" fill="#141a32" stroke="#a78bfa"/><text x="685" y="115" text-anchor="middle" fill="#ede9fe" font-size="12" font-weight="700">main_Rev2 Backup 域 (B_PWR1 + USB2)</text><text x="685" y="133" text-anchor="middle" fill="#94a3b8" font-size="10">VCC_5V_B → VCC_3V3_B → SEN_3V3_B</text>
-      <rect x="540" y="157" width="290" height="54" rx="8" fill="#0e2226" stroke="#10b981"/><text x="685" y="181" text-anchor="middle" fill="#a7f3d0" font-size="12" font-weight="700">Cam&amp;Mos: ESP32-CAM ×2 + SMBJ5.0A</text><text x="685" y="199" text-anchor="middle" fill="#94a3b8" font-size="10">OV5640 分段錄影 + CAM_1/2 同步</text>
-      <rect x="540" y="223" width="290" height="54" rx="8" fill="#23121b" stroke="#f43f5e"/><text x="685" y="247" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">AOD4185 High-Side → MR30 伺服</text><text x="685" y="265" text-anchor="middle" fill="#fda4af" font-size="10">B340A-13-F 續流 · 330Ω PWM 保護</text>
+      <rect x="540" y="25" width="290" height="54" rx="8" fill="#EEF4FA" stroke="#2E5F8A"/><text x="685" y="49" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">main_Rev2 Main 域 (M_PWR1 + USB1)</text><text x="685" y="67" text-anchor="middle" fill="#56697D" font-size="10">VCC_5V → 3V3 / SEN_3V3 / TPS7A2033 GPS</text>
+      <rect x="540" y="91" width="290" height="54" rx="8" fill="#F2F1F9" stroke="#7A76B3"/><text x="685" y="115" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">main_Rev2 Backup 域 (B_PWR1 + USB2)</text><text x="685" y="133" text-anchor="middle" fill="#56697D" font-size="10">VCC_5V_B → VCC_3V3_B → SEN_3V3_B</text>
+      <rect x="540" y="157" width="290" height="54" rx="8" fill="#EDF6F3" stroke="#3B8573"/><text x="685" y="181" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">Cam&amp;Mos: ESP32-CAM ×2 + SMBJ5.0A</text><text x="685" y="199" text-anchor="middle" fill="#56697D" font-size="10">OV5640 分段錄影 + CAM_1/2 同步</text>
+      <rect x="540" y="223" width="290" height="54" rx="8" fill="#F3F6F9" stroke="#8096AB"/><text x="685" y="247" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">AOD4185 High-Side → MR30 伺服</text><text x="685" y="265" text-anchor="middle" fill="#56697D" font-size="10">B340A-13-F 續流 · 330Ω PWM 保護</text>
 
-      <line x1="170" y1="52" x2="240" y2="52" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="170" y1="118" x2="240" y2="118" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="170" y1="184" x2="240" y2="184" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="170" y1="250" x2="240" y2="250" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="450" y1="52" x2="540" y2="52" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="450" y1="118" x2="540" y2="118" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="450" y1="184" x2="540" y2="184" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="450" y1="250" x2="540" y2="250" stroke="#38bdf8" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="170" y1="52" x2="240" y2="52" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="170" y1="118" x2="240" y2="118" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="170" y1="184" x2="240" y2="184" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="170" y1="250" x2="240" y2="250" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="450" y1="52" x2="540" y2="52" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="450" y1="118" x2="540" y2="118" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="450" y1="184" x2="540" y2="184" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="450" y1="250" x2="540" y2="250" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
     </svg>`
   },
   power: {
     note: 'power_Rev2：USB1 經 F1 (1812L260 2.6 A) 與 U2 (SMBJ5.0A) 進入 USB_5V；MCP73831 無 Power-Path，須離線充電避免系統負載造成永不截止。',
     svg: `<svg viewBox="0 0 860 270" width="860" height="270">
-      <defs><marker id="pb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/></marker></defs>
-      <rect x="20" y="100" width="120" height="58" rx="8" fill="#172544" stroke="#38bdf8"/><text x="80" y="126" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="700">USB1 (USB-C)</text><text x="80" y="144" text-anchor="middle" fill="#94a3b8" font-size="10">F1 2.6A + U2 TVS</text>
-      <rect x="190" y="18" width="640" height="72" rx="10" fill="rgba(56,189,248,0.05)" stroke="#38bdf8"/><text x="206" y="38" fill="#7dd3fc" font-size="11" font-family="var(--mono)">M_Power: U5 BQ25887RGER (PSEL=GND, TS→BQ_REGN, R7=33Ω 1W, PG#/INT# TP)</text>
-      <text x="206" y="60" fill="#e2e8f0" font-size="12">BAT_2S+ (CN1) → U3 TPS62133 (U4 2.2µH) → 5V_MAIN (U6) → U8 SGM2212-3.3 → 3V3</text>
-      <text x="206" y="78" fill="#fde68a" font-size="11">BAT_2S+ → R26 (1 kΩ) → J_VBAT_SENSE（至 main:CN4）</text>
+      <defs><marker id="pb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#8096AB"/></marker></defs>
+      <rect x="20" y="100" width="120" height="58" rx="8" fill="#EEF4FA" stroke="#2E5F8A"/><text x="80" y="126" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">USB1 (USB-C)</text><text x="80" y="144" text-anchor="middle" fill="#56697D" font-size="10">F1 2.6A + U2 TVS</text>
+      <rect x="190" y="18" width="640" height="72" rx="10" fill="rgba(56,189,248,0.05)" stroke="#2E5F8A"/><text x="206" y="38" fill="#1F4E79" font-size="11" font-family="var(--mono)">M_Power: U5 BQ25887RGER (PSEL=GND, TS→BQ_REGN, R7=33Ω 1W, PG#/INT# TP)</text>
+      <text x="206" y="60" fill="#12304D" font-size="12">BAT_2S+ (CN1) → U3 TPS62133 (U4 2.2µH) → 5V_MAIN (U6) → U8 SGM2212-3.3 → 3V3</text>
+      <text x="206" y="78" fill="#7A5200" font-size="11">BAT_2S+ → R26 (1 kΩ) → J_VBAT_SENSE（至 main:CN4）</text>
 
-      <rect x="190" y="102" width="640" height="68" rx="10" fill="rgba(167,139,250,0.05)" stroke="#a78bfa"/><text x="206" y="122" fill="#c4b5fd" font-size="11" font-family="var(--mono)">B_Power: U9 MCP73831 (R10=4.7k, ~213mA) + U13 BQ29700 + Q1/Q2 CSD16406Q3</text>
-      <text x="206" y="146" fill="#e2e8f0" font-size="12">BAT_1S+ (U10) → U11 TPS63020 (L1=1.5µH, VINA=C42 100nF) → 5V_BACKUP (U12)</text>
+      <rect x="190" y="102" width="640" height="68" rx="10" fill="rgba(167,139,250,0.05)" stroke="#7A76B3"/><text x="206" y="122" fill="#4E4A86" font-size="11" font-family="var(--mono)">B_Power: U9 MCP73831 (R10=4.7k, ~213mA) + U13 BQ29700 + Q1/Q2 CSD16406Q3</text>
+      <text x="206" y="146" fill="#12304D" font-size="12">BAT_1S+ (U10) → U11 TPS63020 (L1=1.5µH, VINA=C42 100nF) → 5V_BACKUP (U12)</text>
 
-      <rect x="190" y="182" width="640" height="68" rx="10" fill="rgba(16,185,129,0.05)" stroke="#10b981"/><text x="206" y="202" fill="#6ee7b7" font-size="11" font-family="var(--mono)">CAM_Power: U17 MCP73831 (R24=4.7k, ~213mA) + U16 BQ29700 + Q3/Q4 CSD16406Q3</text>
-      <text x="206" y="226" fill="#e2e8f0" font-size="12">BAT_1S+_CAM (U1) → U14 TPS63020 (L2=1.5µH, VINA=C43 100nF) → 5V_CAM (U15)</text>
+      <rect x="190" y="182" width="640" height="68" rx="10" fill="rgba(16,185,129,0.05)" stroke="#3B8573"/><text x="206" y="202" fill="#2B6A5B" font-size="11" font-family="var(--mono)">CAM_Power: U17 MCP73831 (R24=4.7k, ~213mA) + U16 BQ29700 + Q3/Q4 CSD16406Q3</text>
+      <text x="206" y="226" fill="#12304D" font-size="12">BAT_1S+_CAM (U1) → U14 TPS63020 (L2=1.5µH, VINA=C43 100nF) → 5V_CAM (U15)</text>
 
-      <path d="M 140 120 L 165 120 L 165 54 L 190 54" fill="none" stroke="#38bdf8" stroke-width="2" marker-end="url(#pb)"/>
-      <line x1="140" y1="132" x2="190" y2="132" stroke="#a78bfa" stroke-width="2" marker-end="url(#pb)"/>
-      <path d="M 140 144 L 165 144 L 165 216 L 190 216" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#pb)"/>
+      <path d="M 140 120 L 165 120 L 165 54 L 190 54" fill="none" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pb)"/>
+      <line x1="140" y1="132" x2="190" y2="132" stroke="#7A76B3" stroke-width="2" marker-end="url(#pb)"/>
+      <path d="M 140 144 L 165 144 L 165 216 L 190 216" fill="none" stroke="#3B8573" stroke-width="2" marker-end="url(#pb)"/>
     </svg>`
   },
   main: {
     note: 'main_Rev2：Main 與 Backup 完全獨立 5 V / 3.3 V / 感測器磁珠域；U3/U16 SGM2212-3.3 輸出電容均壓在 1–10 µF 穩定區間（8.41 µF / 7.90 µF）。',
     svg: `<svg viewBox="0 0 860 270" width="860" height="270">
-      <rect x="20" y="18" width="820" height="145" rx="10" fill="rgba(56,189,248,0.04)" stroke="#38bdf8"/>
-      <text x="36" y="38" fill="#7dd3fc" font-weight="700" font-size="12">Main 域：M_PWR1 (D8) + USB1 (D2) → VCC_5V (+ C5 100 µF)</text>
-      <rect x="36" y="54" width="180" height="44" rx="7" fill="#132c45" stroke="#38bdf8"/><text x="126" y="74" text-anchor="middle" fill="#e0f2fe" font-size="11" font-weight="700">U3 SGM2212-3.3</text><text x="126" y="89" text-anchor="middle" fill="#94a3b8" font-size="10">VCC_3V3 (U1/U25/U23/U8/U30)</text>
-      <rect x="234" y="54" width="180" height="44" rx="7" fill="#132c45" stroke="#10b981"/><text x="324" y="74" text-anchor="middle" fill="#a7f3d0" font-size="11" font-weight="700">L3 BLM18KG → SEN_3V3</text><text x="324" y="89" text-anchor="middle" fill="#94a3b8" font-size="10">U5 ICM42688 / U7 / U9</text>
-      <rect x="432" y="54" width="210" height="44" rx="7" fill="#132c45" stroke="#f59e0b"/><text x="537" y="74" text-anchor="middle" fill="#fde68a" font-size="11" font-weight="700">L5 → U24 TPS7A2033 → L6 → L2</text><text x="537" y="89" text-anchor="middle" fill="#94a3b8" font-size="10">GPS_VDD_FILT (C63+C64) → U4</text>
-      <rect x="660" y="54" width="164" height="44" rx="7" fill="#132c45" stroke="#64748b"/><text x="742" y="74" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="700">U10 CR2032 座</text><text x="742" y="89" text-anchor="middle" fill="#94a3b8" font-size="10">DS3231MZ VBAT</text>
-      <text x="36" y="132" fill="#cbd5e1" font-size="11">ADC 分壓：CN4 → R13 (33 kΩ) / R18 (15 kΩ) → U1.39 ADC_IN（含 power:R26 總倍率 3.2667×） · USB1 經 U11 USBLC6-2SC6</text>
+      <rect x="20" y="18" width="820" height="145" rx="10" fill="rgba(56,189,248,0.04)" stroke="#2E5F8A"/>
+      <text x="36" y="38" fill="#1F4E79" font-weight="700" font-size="12">Main 域：M_PWR1 (D8) + USB1 (D2) → VCC_5V (+ C5 100 µF)</text>
+      <rect x="36" y="54" width="180" height="44" rx="7" fill="#EEF4FA" stroke="#2E5F8A"/><text x="126" y="74" text-anchor="middle" fill="#12304D" font-size="11" font-weight="700">U3 SGM2212-3.3</text><text x="126" y="89" text-anchor="middle" fill="#56697D" font-size="10">VCC_3V3 (U1/U25/U23/U8/U30)</text>
+      <rect x="234" y="54" width="180" height="44" rx="7" fill="#EEF4FA" stroke="#3B8573"/><text x="324" y="74" text-anchor="middle" fill="#12304D" font-size="11" font-weight="700">L3 BLM18KG → SEN_3V3</text><text x="324" y="89" text-anchor="middle" fill="#56697D" font-size="10">U5 ICM42688 / U7 / U9</text>
+      <rect x="432" y="54" width="210" height="44" rx="7" fill="#EEF4FA" stroke="#A87B33"/><text x="537" y="74" text-anchor="middle" fill="#7A5200" font-size="11" font-weight="700">L5 → U24 TPS7A2033 → L6 → L2</text><text x="537" y="89" text-anchor="middle" fill="#56697D" font-size="10">GPS_VDD_FILT (C63+C64) → U4</text>
+      <rect x="660" y="54" width="164" height="44" rx="7" fill="#EEF4FA" stroke="#8096AB"/><text x="742" y="74" text-anchor="middle" fill="#12304D" font-size="11" font-weight="700">U10 CR2032 座</text><text x="742" y="89" text-anchor="middle" fill="#56697D" font-size="10">DS3231MZ VBAT</text>
+      <text x="36" y="132" fill="#56697D" font-size="11">ADC 分壓：CN4 → R13 (33 kΩ) / R18 (15 kΩ) → U1.39 ADC_IN（含 power:R26 總倍率 3.2667×） · USB1 經 U11 USBLC6-2SC6</text>
 
-      <rect x="20" y="178" width="820" height="76" rx="10" fill="rgba(167,139,250,0.04)" stroke="#a78bfa"/>
-      <text x="36" y="200" fill="#c4b5fd" font-weight="700" font-size="12">Backup 域：B_PWR1 (D7) + USB2 (D6) → VCC_5V_B</text>
-      <text x="36" y="226" fill="#e2e8f0" font-size="12">U16 SGM2212-3.3 → VCC_3V3_B（U15 ESP32-S3, U14 CP2102N, U29 &amp; U31 SN74LVC1G125） → L4 → SEN_3V3_B（U18, U22） · USB2 經 U26 USBLC6-2SC6</text>
+      <rect x="20" y="178" width="820" height="76" rx="10" fill="rgba(167,139,250,0.04)" stroke="#7A76B3"/>
+      <text x="36" y="200" fill="#4E4A86" font-weight="700" font-size="12">Backup 域：B_PWR1 (D7) + USB2 (D6) → VCC_5V_B</text>
+      <text x="36" y="226" fill="#12304D" font-size="12">U16 SGM2212-3.3 → VCC_3V3_B（U15 ESP32-S3, U14 CP2102N, U29 &amp; U31 SN74LVC1G125） → L4 → SEN_3V3_B（U18, U22） · USB2 經 U26 USBLC6-2SC6</text>
     </svg>`
   },
   cammos: {
     note: 'Cam&Mos_Rev2：Main 與 Backup 各自獨立 2S 電池、獨立實體 Arming Key (J_ARM_M/B) 與獨立 High-Side AOD4185 P-MOSFET。',
     svg: `<svg viewBox="0 0 860 220" width="860" height="220">
-      <rect x="20" y="20" width="820" height="58" rx="8" fill="rgba(56,189,248,0.05)" stroke="#38bdf8"/><text x="38" y="54" fill="#e0f2fe" font-size="13"><strong>Main 回收：</strong>CN1 (XT30) → VIN_RAW_M → <strong>J_ARM_M</strong> → VIN+_M → Q1 AOD4185 (Q5 驅動) → VOUT+_M → J3.1 MR30 (+ D1 B340A 續流)</text>
-      <rect x="20" y="90" width="820" height="58" rx="8" fill="rgba(167,139,250,0.05)" stroke="#a78bfa"/><text x="38" y="124" fill="#ede9fe" font-size="13"><strong>Backup 回收：</strong>CN3 (XT30) → VIN_RAW_B → <strong>J_ARM_B</strong> → VIN+_B → Q3 AOD4185 (Q6 驅動) → VOUT+_B → J1.1 MR30 (+ D2 B340A 續流)</text>
-      <rect x="20" y="160" width="820" height="44" rx="8" fill="rgba(16,185,129,0.05)" stroke="#10b981"/><text x="38" y="187" fill="#a7f3d0" font-size="13"><strong>相機域：</strong>U15 (5V_CAM) → D3 SMBJ5.0A TVS → U1 &amp; U2 ESP32-CAM ×2（CAM_1/2 各串 1 kΩ）</text>
+      <rect x="20" y="20" width="820" height="58" rx="8" fill="rgba(56,189,248,0.05)" stroke="#2E5F8A"/><text x="38" y="54" fill="#12304D" font-size="13"><strong>Main 回收：</strong>CN1 (XT30) → VIN_RAW_M → <strong>J_ARM_M</strong> → VIN+_M → Q1 AOD4185 (Q5 驅動) → VOUT+_M → J3.1 MR30 (+ D1 B340A 續流)</text>
+      <rect x="20" y="90" width="820" height="58" rx="8" fill="rgba(167,139,250,0.05)" stroke="#7A76B3"/><text x="38" y="124" fill="#12304D" font-size="13"><strong>Backup 回收：</strong>CN3 (XT30) → VIN_RAW_B → <strong>J_ARM_B</strong> → VIN+_B → Q3 AOD4185 (Q6 驅動) → VOUT+_B → J1.1 MR30 (+ D2 B340A 續流)</text>
+      <rect x="20" y="160" width="820" height="44" rx="8" fill="rgba(16,185,129,0.05)" stroke="#3B8573"/><text x="38" y="187" fill="#12304D" font-size="13"><strong>相機域：</strong>U15 (5V_CAM) → D3 SMBJ5.0A TVS → U1 &amp; U2 ESP32-CAM ×2（CAM_1/2 各串 1 kΩ）</text>
     </svg>`
   },
   ground: {
     note: 'Ground_Terminal_Rev2：USB 供電至 SuperMini 板載 LDO，再供應 E22-900M22S；22 dBm 連續 TX 建議實測 3V3 壓降與溫度。',
     svg: `<svg viewBox="0 0 860 120" width="860" height="120">
-      <rect x="80" y="28" width="240" height="62" rx="10" fill="#132c45" stroke="#38bdf8"/><text x="200" y="56" text-anchor="middle" fill="#e0f2fe" font-size="13" font-weight="700">U1 ESP32-S3 SuperMini</text><text x="200" y="75" text-anchor="middle" fill="#94a3b8" font-size="11">USB 5 V → 3V3</text>
-      <rect x="440" y="28" width="320" height="62" rx="10" fill="#172544" stroke="#10b981"/><text x="600" y="56" text-anchor="middle" fill="#a7f3d0" font-size="13" font-weight="700">U2 E22-900M22S (22 dBm)</text><text x="600" y="75" text-anchor="middle" fill="#94a3b8" font-size="11">VCC_3V3 + C1(10u) C2(1u) C3(100n) C4(10n) C5(100u)</text>
-      <line x1="320" y1="59" x2="440" y2="59" stroke="#38bdf8" stroke-width="2.5"/>
+      <rect x="80" y="28" width="240" height="62" rx="10" fill="#EEF4FA" stroke="#2E5F8A"/><text x="200" y="56" text-anchor="middle" fill="#12304D" font-size="13" font-weight="700">U1 ESP32-S3 SuperMini</text><text x="200" y="75" text-anchor="middle" fill="#56697D" font-size="11">USB 5 V → 3V3</text>
+      <rect x="440" y="28" width="320" height="62" rx="10" fill="#EEF4FA" stroke="#3B8573"/><text x="600" y="56" text-anchor="middle" fill="#12304D" font-size="13" font-weight="700">U2 E22-900M22S (22 dBm)</text><text x="600" y="75" text-anchor="middle" fill="#56697D" font-size="11">VCC_3V3 + C1(10u) C2(1u) C3(100n) C4(10n) C5(100u)</text>
+      <line x1="320" y1="59" x2="440" y2="59" stroke="#2E5F8A" stroke-width="2.5"/>
     </svg>`
   }
 };
@@ -1559,16 +1689,6 @@ document.getElementById('chkReset').addEventListener('click', () => {
 });
 
 // === Dynamic Repo Explorer (injected by docs/site/build.py) ===
-const D = window.__ROCKET_DATA__ || { meta: {}, adrs: [], glossary: [], docs: [], datasheets: [], bom: [], gerber: [], schemas: [], firmware: [], issues: [] };
-function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-if (D.meta && D.meta.sha) {
-  document.getElementById('buildMeta').textContent = `Rocket 2027 Avionics · Commit ${D.meta.sha} (${D.meta.date || ''}) · 建置於 ${D.meta.built_at || ''}`;
-}
-if (document.getElementById('navAdrCnt')) document.getElementById('navAdrCnt').textContent = (D.adrs || []).length || '';
-if (document.getElementById('navGlossCnt')) document.getElementById('navGlossCnt').textContent = (D.glossary || []).length || '';
-if (document.getElementById('navIssueCnt')) document.getElementById('navIssueCnt').textContent = (D.issues || []).filter(i => i.state === 'OPEN').length || '';
-if (document.getElementById('navParentCnt')) document.getElementById('navParentCnt').textContent = ((D.parent || {}).files || []).length || '';
-
 let curAdrStatus = 'all';
 function renderAdrs() {
   const q = document.getElementById('globalSearch').value.trim().toLowerCase();
@@ -1600,11 +1720,11 @@ function renderGlossary() {
 let curIssueState = 'OPEN';
 function renderIssues() {
   const q = document.getElementById('globalSearch').value.trim().toLowerCase();
-  const rows = (D.issues || []).filter(i => (curIssueState === 'all' || i.state === curIssueState) && (!q || (`#${i.number} ${i.title}`).toLowerCase().includes(q)));
-  const openN = (D.issues || []).filter(i => i.state === 'OPEN').length;
-  document.getElementById('issueCount').textContent = `OPEN ${openN} / 總計 ${(D.issues || []).length}`;
+  const rows = (D.issues || []).filter(i => i.repo === 'av' && (curIssueState === 'all' || i.state === curIssueState) && (!q || (`#${i.number} ${i.title}`).toLowerCase().includes(q)));
+  const all = D.issues.filter(i => i.repo === 'av'), openN = all.filter(i => i.state === 'OPEN').length;
+  document.getElementById('issueCount').textContent = `未結 ${openN} / 總計 ${all.length}`;
   document.getElementById('issuesBody').innerHTML = rows.length
-    ? rows.map(i => `<tr><td><a href="${esc(i.url)}" target="_blank" rel="noopener" style="color:var(--cyan);font-family:var(--mono)">#${esc(i.number)}</a></td><td><span class="pill ${i.state==='OPEN'?'p-warn':'p-ok'}">${esc(i.state)}</span></td><td>${esc(i.title)}</td></tr>`).join('')
+    ? rows.map(i => `<tr><td><a href="${esc(i.url)}" target="_blank" rel="noopener" style="color:var(--cyan);font-family:var(--mono)">#${esc(i.number)}</a></td><td><span class="pill ${i.state==='OPEN'?'p-warn':'p-ok'}">${i.state==='OPEN'?'未結':'已結'}</span></td><td>${esc(i.title)}</td></tr>`).join('')
     : '<tr><td colspan="3" class="empty-state">無符合條件的 Issue。</td></tr>';
 }
 document.querySelectorAll('[data-istate]').forEach(b => {
@@ -1645,34 +1765,20 @@ function renderLibrary() {
 }
 
 document.getElementById('globalSearch').addEventListener('input', () => {
-  renderAdrs(); renderGlossary(); renderIssues(); renderLibrary(); renderParent();
+  renderAdrs(); renderGlossary(); renderIssues(); renderLibrary();
 });
 renderAdrs(); renderGlossary(); renderIssues(); renderLibrary();
 
-// === Parent Repo (rocafarocket) & Recovery (ROCAFA-Recycle) ===
-let curPGroup = 'all';
-function renderParent() {
-  const P = D.parent || { roadmap: [], conflicts: [], files: [] };
-  document.getElementById('parentConflictsBody').innerHTML = (P.conflicts || []).map(c =>
-    `<tr><td><code>${esc(c.id)}</code></td><td><strong>${esc(c.topic)}</strong></td><td>${esc(c.desc)} <span class="pill p-warn">${esc(c.status)}</span></td></tr>`
-  ).join('');
-  document.getElementById('parentRoadmap').innerHTML = (P.roadmap || []).map(r =>
-    `<details class="adr-item"><summary><span class="num-chip" style="min-width:105px">${esc(r.phase)}</span><span style="flex:1;color:var(--muted);font-weight:500">${esc(r.date)}</span></summary><div class="adr-body">${r.items.map(i => '• ' + esc(i)).join('\n')}</div></details>`
-  ).join('');
-  const q = document.getElementById('globalSearch').value.trim().toLowerCase();
-  const rows = (P.files || []).filter(f => (curPGroup === 'all' || f.group === curPGroup) && (!q || (f.group + ' ' + f.title + ' ' + f.path).toLowerCase().includes(q)));
-  document.getElementById('parentFileCount').textContent = `${rows.length} / ${(P.files || []).length} 份`;
-  document.getElementById('parentFilesBody').innerHTML = rows.length
-    ? rows.map(f => `<tr><td><span class="pill p-info">${esc(f.group)}</span></td><td><strong>${esc(f.title)}</strong></td><td><code>${esc(f.path)}</code></td><td>${esc(f.size_kb)} KB</td></tr>`).join('')
-    : '<tr><td colspan="4" class="empty-state">找不到符合條件的文件。</td></tr>';
-}
-document.querySelectorAll('[data-pgroup]').forEach(b => {
-  b.addEventListener('click', () => {
-    document.querySelectorAll('[data-pgroup]').forEach(x => x.classList.remove('active'));
-    b.classList.add('active'); curPGroup = b.dataset.pgroup; renderParent();
-  });
-});
-renderParent();
+// 全隊路線圖
+document.getElementById('parentRoadmap').innerHTML = (D.parent.roadmap || []).map(r =>
+  `<details class="adr-item"><summary><span class="num-chip" style="min-width:105px">${esc(r.phase)}</span><span style="flex:1;color:var(--muted);font-weight:500">${esc(r.date)}</span></summary><div class="adr-body">${r.items.map(i => '• ' + esc(i)).join('\n')}</div></details>`
+).join('');
+
+const issuesAt = D.issues_at ? new Date(D.issues_at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }) : '';
+$('stamp').textContent = issuesAt ? `Issue 更新：${issuesAt}` : '';
+$('buildMeta').textContent = `網頁建置：${D.meta.built_at || ''}，版本 ${D.meta.sha || ''}`;
+window.addEventListener('hashchange', route);
+route();
 </script>
 </body>
 </html>
