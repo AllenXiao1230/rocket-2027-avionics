@@ -24,7 +24,7 @@ python -m http.server 8000 --bind 127.0.0.1
 | `index.html` | 全部文案 |
 | `assets/css/site.css` | 顏色、版面、手機版 |
 | `assets/js/site.js` | 選單、飛行換幕、火箭分段、賽程狀態、公司名稱試印 |
-| `assets/images/` | 火箭模擬圖、插圖、隊徽、字標 |
+| `assets/images/` | 火箭模擬圖、插圖、隊徽、向量字標、分享圖 `share.jpg` |
 | `assets/fonts/` | Noto Sans TC 子集與授權（SIL OFL 1.1），只含網站用到的字 |
 | `tools/subset_font.py` | 重做字型子集，不用部署 |
 
@@ -40,7 +40,7 @@ python -m http.server 8000 --bind 127.0.0.1
 - 改了文案，字型子集要重做，不然新的字會變成系統字型。
   把 `tools/subset_font.py` 的 `SRC` 指到 Noto Sans TC 可變字型再執行，需要 Python 的 `fonttools`。
 - 賽程的完成狀態看 `li` 的 `data-end` 日期，過了會自己打勾。
-- 正式上線前拿掉 `index.html` 的 `<meta name="robots" content="noindex">`，並補分享圖和正式網址。
+- 正式上線前拿掉 `index.html` 的 `<meta name="robots" content="noindex">`，並把 `og:image` 改成正式網址開頭的完整路徑，分享圖才會顯示。
 
 ## 不能放的內容
 

@@ -62,10 +62,10 @@ a { color: inherit; text-underline-offset: 0.25em; }
 /* 開場 */
 .hero {
   position: relative; display: grid; align-content: space-between; overflow: hidden;
-  min-height: max(38rem, calc(100svh - var(--header))); padding: clamp(1.5rem, 4vh, 3rem) var(--gutter) clamp(2.5rem, 7vh, 5rem);
+  min-height: max(34rem, calc(100svh - var(--header))); padding: clamp(1.5rem, 4vh, 3rem) var(--gutter) clamp(2.5rem, 7vh, 5rem);
   background: var(--sky);
 }
-.hero-title img { width: min(100%, 86rem, 165vh); }
+.hero-title img { width: min(100%, 84rem, 150vh); margin-top: clamp(1rem, 5vh, 4rem); }
 .hero-rocket { position: absolute; right: clamp(1rem, 7vw, 9rem); top: 3%; height: 94%; width: auto; max-width: none; }
 .hero-copy { position: relative; max-width: 30rem; }
 .hero-lead { margin-bottom: 1rem; font-size: clamp(1.5rem, 2.3vw, 2.125rem); font-weight: 800; line-height: 1.45; }
@@ -78,15 +78,24 @@ a { color: inherit; text-underline-offset: 0.25em; }
   transition: background-color 900ms ease;
 }
 .flight[data-step="1"] .flight-stage { background: var(--sky-high); }
+/* 海平面：越飛越高就往下沉，開傘下降時再升回來 */
+.horizon {
+  position: absolute; inset: 0; background: linear-gradient(#5f9fc4, #2d6f99 45%);
+  translate: 0 74%; transition: translate 900ms ease;
+}
+.land { position: absolute; inset: 84% 0 0; background: #a8b69b; transition: translate 900ms ease; }
+.flight:not([data-step="0"]) .land { translate: 0 100%; }
+.flight[data-step="1"] .horizon { translate: 0 100%; }
+.flight[data-step="2"] .horizon { translate: 0 86%; }
 .scene {
   position: absolute; left: 62%; top: 50%; height: 88%; width: auto; max-width: none;
   translate: -50% -50%; opacity: 0; transition: opacity 600ms ease;
 }
-.scene-sea { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; translate: none; }
-.flight[data-step="0"] .scene:nth-child(2),
-.flight[data-step="1"] .scene:nth-child(3),
-.flight[data-step="2"] .scene:nth-child(4),
-.flight[data-step="3"] .scene:nth-child(1) { opacity: 1; }
+.scene-sea { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; translate: none; }
+.flight[data-step="0"] .scene:nth-child(4),
+.flight[data-step="1"] .scene:nth-child(5),
+.flight[data-step="2"] .scene:nth-child(6),
+.flight[data-step="3"] .scene:nth-child(3) { opacity: 1; }
 .altitude { position: absolute; right: var(--gutter); top: 10%; bottom: 10%; width: 6rem; border-right: 2px solid var(--navy); font-size: 0.875rem; font-weight: 700; }
 .tick { position: absolute; right: 1.25rem; translate: 0 50%; white-space: nowrap; }
 .tick::after { content: ""; position: absolute; right: -1.25rem; top: 50%; width: 0.625rem; border-top: 2px solid var(--navy); }
@@ -107,7 +116,6 @@ a { color: inherit; text-underline-offset: 0.25em; }
 .flight-steps li { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: calc(100svh - var(--header)); }
 .flight-steps h3, .flight-steps p { width: min(24rem, 100%); padding-inline: 1.5rem; background: var(--white); pointer-events: auto; }
 .flight-steps h3 { padding-top: 1.25rem; font-size: 1.75rem; font-weight: 900; border-radius: 0.25rem 0.25rem 0 0; }
-.flight-steps small { display: block; margin-top: 0.5rem; font-size: 0.8125rem; color: var(--ink); }
 .flight-steps p { margin-top: -1px; padding-top: 0.25rem; padding-bottom: 1.375rem; border-radius: 0 0 0.25rem 0.25rem; }
 
 /* 一般段落：標題直排，跟箭身上的字一樣由上往下 */
@@ -129,7 +137,6 @@ a { color: inherit; text-underline-offset: 0.25em; }
 .seg-3 { width: 10.446%; background-size: 957.3% 100%; background-position: 23.79% 0; }
 .seg-4 { width: 34.819%; background-size: 287.2% 100%; background-position: 48.72% 0; }
 .seg-5 { width: 33.426%; background-size: 299.2% 100%; background-position: 100% 0; }
-.side-view { padding-inline: 1.5%; }
 .side-view[data-open="1"] .seg-1,
 .side-view[data-open="2"] :is(.seg-1),
 .side-view[data-open="3"] :is(.seg-1, .seg-2),
@@ -158,6 +165,7 @@ html:not(.js) .seg-details > div { margin-top: 1rem; }
 .groups img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 0.25rem; }
 .groups li:nth-child(n+3) img { aspect-ratio: 5 / 4; margin-bottom: 1.25rem; }
 .names { margin-top: 0.75rem; font-weight: 700; }
+.names span { white-space: nowrap; }
 
 /* 測試 */
 .test-strip {
@@ -240,7 +248,10 @@ figcaption { margin-top: 0.625rem; font-size: 0.875rem; }
   .hero-rocket { right: 0.5rem; top: 4.75rem; height: 25rem; }
   .hero-copy { max-width: none; padding-top: 21.5rem; }
   .scene { left: 42%; top: 38%; height: 58%; }
-  .scene-sea { left: 0; top: 0; height: 100%; object-position: 50% 50%; }
+  .scene-sea { left: 0; top: 0; height: 100%; object-position: 72% 50%; }
+  .horizon { translate: 0 60%; }
+  .land { inset: 65% 0 0; }
+  .flight[data-step="2"] .horizon { translate: 0 68%; }
   .altitude { top: 12%; bottom: 36%; width: 5rem; }
   .flight-text { padding-right: var(--gutter); }
   .flight-text > h2 { top: 1rem; font-size: 2rem; }
@@ -248,7 +259,6 @@ figcaption { margin-top: 0.625rem; font-size: 0.875rem; }
   .rocket, .team, .tests, .schedule, .partner { grid-template-columns: minmax(0, 1fr); gap: 1.75rem; padding-block: 4rem; }
   .rocket > h2, .team > h2, .tests > h2, .schedule > h2, .partner > h2 { position: static; writing-mode: horizontal-tb; font-size: 2.75rem; }
   .section-intro { font-size: 1.125rem; margin-bottom: 2rem; }
-  .side-view { padding: 0; }
   .partner { overflow: clip; }
   .try-rocket { width: 175%; margin: 0 0 0 -75%; }
   .groups li, .groups li:nth-child(-n+2) { grid-column: span 6; }
