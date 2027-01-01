@@ -1,0 +1,131 @@
+{
+  "group": "公關",
+  "full": "公關行政組",
+  "lead": "楊子頤",
+  "scope": "對外宣傳、塗裝、贊助聯絡",
+  "items": [
+    {
+      "id": "pr-web",
+      "name": "對外官網",
+      "owner": "楊子頤",
+      "status": "製作中",
+      "blocked": "",
+      "stage": [],
+      "summary": "給隊外的人看的網站，跟這個手冊分開。",
+      "specs": [
+        [
+          "現況",
+          "第三版等航電組合併"
+        ]
+      ],
+      "issues": [],
+      "tests": [],
+      "todos": [],
+      "docs": [
+        [
+          "網站原始碼",
+          "https://github.com/AllenXiao1230/rocket-2027-avionics/blob/main/website/README.md"
+        ]
+      ],
+      "pages": [],
+      "links": [],
+      "checked": "2027-01-01"
+    },
+    {
+      "id": "pr-mark",
+      "name": "塗裝與識別標示",
+      "owner": "楊子頤",
+      "status": "設計中",
+      "blocked": "",
+      "stage": [
+        "PDR",
+        "CDR"
+      ],
+      "summary": "箭身上的顏色、隊名、編號和 Logo。",
+      "specs": [
+        [
+          "由前往後",
+          "隊徽、ROCAFA、RAPTOR、贊助 Logo"
+        ],
+        [
+          "前段",
+          "粉色"
+        ],
+        [
+          "311",
+          "直排在 4 片尾翼前方的箭身"
+        ],
+        [
+          "每個可分離段",
+          "加小字 RAPTOR 311"
+        ]
+      ],
+      "issues": [],
+      "tests": [],
+      "todos": [],
+      "docs": [],
+      "pages": [],
+      "links": [
+        {
+          "to": "pr-web",
+          "type": "影響",
+          "why": "官網上的火箭照現行塗裝畫，塗裝改了要重畫。",
+          "src": "隊長 2026-12-27"
+        },
+        {
+          "to": "str-tube",
+          "type": "連接",
+          "why": "直接做在箭身外壁。",
+          "src": "隊長 2026-12-27"
+        }
+      ],
+      "checked": "2027-01-01"
+    },
+    {
+      "id": "pr-media",
+      "name": "社群與影像",
+      "owner": "楊子頤",
+      "status": "製作中",
+      "blocked": "",
+      "stage": [],
+      "summary": "團隊照片、短影片和社群貼文。",
+      "specs": [
+        [
+          "內容",
+          "待補"
+        ]
+      ],
+      "issues": [],
+      "tests": [],
+      "todos": [],
+      "docs": [],
+      "pages": [],
+      "links": [],
+      "checked": "2027-01-01"
+    },
+    {
+      "id": "pr-sponsor",
+      "name": "贊助聯絡",
+      "owner": "楊子頤",
+      "status": "製作中",
+      "blocked": "",
+      "stage": [],
+      "summary": "廠商和金額不放在這個公開網站，請問公關組。",
+      "specs": [],
+      "issues": [],
+      "tests": [],
+      "todos": [],
+      "docs": [],
+      "pages": [],
+      "links": [
+        {
+          "to": "pr-mark",
+          "type": "影響",
+          "why": "贊助商確定後，箭身 Logo 的位置要重排。",
+          "src": "隊長 2026-12-27"
+        }
+      ],
+      "checked": "2027-01-01"
+    }
+  ]
+}

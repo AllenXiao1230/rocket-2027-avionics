@@ -8,20 +8,27 @@ Zero third-party dependencies. Reads:
   - docs/hardware/*.md, docs/research/*.md, docs/*.md
   - PCB/datasheet/*.pdf, BOM/*, Rocket_gerber/*
   - code/protocol/schema/*.json, code/firmware/*
-  - docs/site/issues_snapshot.json (optional)
+  - docs/site/data/*.json (五組資料，格式錯誤會停止建置)
+  - docs/site/assets/* (圖和字型，嵌進網頁，離線也能看)
+  - docs/site/issues_snapshot.json (由 fetch_issues.py 更新)
 
 Outputs:
   - docs/site/dist/index.html
   - docs/rocket_2027_overview.html
+
+只檢查五組資料、不產生網頁：python3 docs/site/build.py --check
 """
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import json
 import pathlib
 import re
 import subprocess
 import sys
+
+from site_data import load_groups
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE_DIR = ROOT / "docs" / "site"
@@ -74,7 +81,7 @@ def parse_adrs() -> list[dict]:
             status = "含 TBD"
         items.append({
             "num": f"ADR-{num}",
-            "file": str(p.relative_to(ROOT)),
+            "file": p.relative_to(ROOT).as_posix(),
             "title": title or p.stem,
             "status": status,
             "body": body[:2400],
@@ -120,8 +127,8 @@ def list_files(rel_dir: str, pattern: str = "*", recursive: bool = False) -> lis
     for p in sorted(it):
         if p.is_file() and not p.name.startswith("."):
             out.append({
-                "name": str(p.relative_to(d)),
-                "path": str(p.relative_to(ROOT)),
+                "name": p.relative_to(d).as_posix(),
+                "path": p.relative_to(ROOT).as_posix(),
                 "size_kb": round(p.stat().st_size / 1024, 1),
             })
     return out
@@ -139,7 +146,7 @@ def parse_schemas() -> list[dict]:
             data = {}
         out.append({
             "name": p.name,
-            "path": str(p.relative_to(ROOT)),
+            "path": p.relative_to(ROOT).as_posix(),
             "frame_length": data.get("frame_length"),
             "version": data.get("version") or data.get("schema_version"),
             "title": data.get("title") or data.get("description", ""),
@@ -161,23 +168,16 @@ def parse_firmware_modules() -> list[dict]:
     return out
 
 
-def load_issues() -> list[dict]:
+def load_issues() -> dict:
     if not ISSUES_JSON.exists():
-        return []
-    try:
-        raw = json.loads(ISSUES_JSON.read_text(encoding="utf-8"))
-        return sorted(raw, key=lambda x: x.get("number", 0), reverse=True)
-    except Exception:
-        return []
+        return {"fetched_at": "", "issues": []}
+    return json.loads(ISSUES_JSON.read_text(encoding="utf-8"))
 
 
 def load_parent() -> dict:
     if not PARENT_JSON.exists():
-        return {"meta": {}, "roadmap": [], "conflicts": [], "files": []}
-    try:
-        return json.loads(PARENT_JSON.read_text(encoding="utf-8"))
-    except Exception:
-        return {"meta": {}, "roadmap": [], "conflicts": [], "files": []}
+        return {"meta": {}, "roadmap": []}
+    return json.loads(PARENT_JSON.read_text(encoding="utf-8"))
 
 
 def collect_docs() -> list[dict]:
@@ -200,11 +200,33 @@ def collect_docs() -> list[dict]:
     return out
 
 
+def embed_assets(html: str) -> str:
+    """把範本裡的 "assets/檔名" 換成 data URI，輸出維持單一檔案。"""
+    mime = {".webp": "image/webp", ".woff2": "font/woff2"}
+
+    def data_uri(m: re.Match) -> str:
+        p = SITE_DIR / "assets" / m.group(1)
+        return f'"data:{mime[p.suffix]};base64,{base64.b64encode(p.read_bytes()).decode()}"'
+
+    return re.sub(r'"assets/([\w.-]+)"', data_uri, html)
+
+
 def main() -> int:
+    groups, people, errors = load_groups()
+    if errors:
+        print("五組資料有錯，網頁沒有更新：", file=sys.stderr)
+        for message in errors:
+            print(f"  - {message}", file=sys.stderr)
+        return 1
+    if "--check" in sys.argv[1:]:
+        print(f"五組資料檢查通過，共 {sum(len(g['items']) for g in groups)} 項")
+        return 0
+
     if not TEMPLATE.exists():
         print(f"ERROR: missing template {TEMPLATE}", file=sys.stderr)
         return 1
 
+    snapshot = load_issues()
     payload = {
         "meta": {
             **git_info(),
@@ -219,21 +241,25 @@ def main() -> int:
         "gerber": list_files("Rocket_gerber", "*", True),
         "schemas": parse_schemas(),
         "firmware": parse_firmware_modules(),
-        "issues": load_issues(),
+        "issues": snapshot["issues"],
+        "issues_at": snapshot["fetched_at"],
+        "groups": groups,
+        "people": people,
         "parent": load_parent(),
     }
 
     tpl = TEMPLATE.read_text(encoding="utf-8")
-    data_json = json.dumps(payload, ensure_ascii=False).replace("</script>", "<\\/script>")
+    # Issue 標題是外部輸入，跳脫 < 才不會提早結束 <script>
+    data_json = json.dumps(payload, ensure_ascii=False).replace("<", "\\u003c")
     marker = "/*__ROCKET_DATA__*/"
     if marker not in tpl:
         print(f"ERROR: marker {marker} missing in template", file=sys.stderr)
         return 1
 
-    html = tpl.replace(marker, f"window.__ROCKET_DATA__ = {data_json};", 1)
+    html = embed_assets(tpl).replace(marker, f"window.__ROCKET_DATA__ = {data_json};", 1)
     DIST_HTML.parent.mkdir(parents=True, exist_ok=True)
-    DIST_HTML.write_text(html, encoding="utf-8")
-    OVERVIEW_HTML.write_text(html, encoding="utf-8")
+    DIST_HTML.write_text(html, encoding="utf-8", newline="\n")
+    OVERVIEW_HTML.write_text(html, encoding="utf-8", newline="\n")
     print(
         f"Built {DIST_HTML.relative_to(ROOT)} ({len(html):,} B) | "
         f"ADRs={len(payload['adrs'])} glossary={len(payload['glossary'])} "

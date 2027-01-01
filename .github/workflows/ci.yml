@@ -17,6 +17,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Check handbook site data
+        run: python3 docs/site/build.py --check
+
       - name: Install headless Qt and OpenGL libraries
         run: |
           sudo apt-get update

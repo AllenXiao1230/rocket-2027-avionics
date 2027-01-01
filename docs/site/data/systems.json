@@ -1,0 +1,415 @@
+{
+  "group": "系工",
+  "full": "系統工程組",
+  "lead": "鄭子傑",
+  "scope": "全箭整合、需求、模擬、審查文件",
+  "numbers": [
+    {
+      "label": "起飛重量",
+      "value": "28.4 kg",
+      "note": "上限 28.5 kg",
+      "src": "第 27 版分析值，仰角 83 度"
+    },
+    {
+      "label": "最高點",
+      "value": "3,202 m",
+      "note": "無風",
+      "src": "第 27 版分析值，仰角 83 度"
+    },
+    {
+      "label": "最低穩定度",
+      "value": "2.63 cal",
+      "note": "要 2.0 以上，無風",
+      "src": "第 27 版分析值，仰角 83 度"
+    }
+  ],
+  "milestones": [
+    {
+      "name": "PDR 報告",
+      "start": "2027-01-21",
+      "end": "2027-01-31"
+    },
+    {
+      "name": "CDR 報告",
+      "start": "2027-04-17",
+      "end": "2027-05-05"
+    },
+    {
+      "name": "FRR 報告",
+      "start": "2027-06-14",
+      "end": "2027-06-30"
+    },
+    {
+      "name": "決賽",
+      "start": "2027-07-23",
+      "end": "2027-07-25"
+    }
+  ],
+  "segments": [
+    {
+      "name": "鼻錐",
+      "start": 0,
+      "end": 179,
+      "items": [
+        "str-nose",
+        "av-antenna"
+      ]
+    },
+    {
+      "name": "航電段",
+      "start": 179,
+      "end": 385,
+      "items": [
+        "av-main",
+        "av-backup",
+        "av-power",
+        "av-cammos",
+        "av-radio"
+      ]
+    },
+    {
+      "name": "釋放機構",
+      "start": 385,
+      "end": 612,
+      "items": [
+        "rec-co2",
+        "str-bulkhead",
+        "rec-shear"
+      ]
+    },
+    {
+      "name": "傘艙",
+      "start": 612,
+      "end": 912,
+      "items": [
+        "rec-drogue",
+        "rec-main",
+        "rec-cutter",
+        "rec-strap"
+      ]
+    },
+    {
+      "name": "空腔段",
+      "start": 912,
+      "end": 1755,
+      "items": [
+        "str-float",
+        "av-gps",
+        "str-bulkhead"
+      ]
+    },
+    {
+      "name": "酬載",
+      "start": 1755,
+      "end": 1912,
+      "items": [
+        "av-payload",
+        "av-fiber"
+      ]
+    },
+    {
+      "name": "發動機段",
+      "start": 1912,
+      "end": 2872,
+      "items": [
+        "str-fins",
+        "str-lock",
+        "str-float",
+        "av-fiber"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "se-config",
+      "name": "全箭構型與重量",
+      "owner": "鄭子傑",
+      "status": "設計中",
+      "blocked": "",
+      "stage": [
+        "PDR",
+        "CDR",
+        "FRR"
+      ],
+      "summary": "現行構型是 3D 全箭第 27 版，所有組的尺寸和重量都以這裡為準。",
+      "specs": [
+        [
+          "構型",
+          "3D 全箭第 27 版（2027-01-01）"
+        ],
+        [
+          "全長",
+          "2,872 mm"
+        ],
+        [
+          "起飛重量",
+          "約 28.4 kg，上限 28.5"
+        ],
+        [
+          "空重",
+          "約 13.1 kg，上限 13.20"
+        ],
+        [
+          "公版發動機",
+          "Pioneer-10K"
+        ]
+      ],
+      "issues": [],
+      "tests": [
+        {
+          "id": "VP-13",
+          "name": "實秤與重心",
+          "date": "2027-04-02",
+          "note": ""
+        }
+      ],
+      "todos": [],
+      "docs": [],
+      "pages": [
+        "parent"
+      ],
+      "links": [
+        {
+          "to": "se-sim",
+          "type": "影響",
+          "why": "重量或重心改了，模擬就要重跑。",
+          "src": "隊長 2026-12-31"
+        },
+        {
+          "to": "rec-main",
+          "type": "影響",
+          "why": "越重，落海速度越快。",
+          "src": "隊長 2026-12-31"
+        },
+        {
+          "to": "rec-strap",
+          "type": "影響",
+          "why": "越重，開傘拉力越大。",
+          "src": "隊長 2026-12-31"
+        }
+      ],
+      "checked": "2027-01-01"
+    },
+    {
+      "id": "se-sim",
+      "name": "飛行模擬與落點",
+      "owner": "鄭子傑",
+      "status": "製作中",
+      "blocked": "",
+      "stage": [
+        "PDR",
+        "CDR"
+      ],
+      "summary": "算最高點、穩定度、開傘衝擊和落海位置。",
+      "specs": [
+        [
+          "最高點",
+          "3,202 m，28.4 kg、無風（分析值）"
+        ],
+        [
+          "離軌速度",
+          "17.5 m/s（分析值）"
+        ],
+        [
+          "還沒重跑",
+          "第 27 版的開傘衝擊"
+        ]
+      ],
+      "issues": [],
+      "tests": [
+        {
+          "id": "VP-17",
+          "name": "開傘衝擊與落點",
+          "date": "2027-01-14",
+          "note": ""
+        },
+        {
+          "id": "VP-34",
+          "name": "模擬與規則複核",
+          "date": "2027-01-14",
+          "note": ""
+        }
+      ],
+      "todos": [],
+      "docs": [],
+      "pages": [],
+      "links": [
+        {
+          "to": "se-pdr",
+          "type": "影響",
+          "why": "結果要放進 PDR。",
+          "src": "PDR 時程"
+        },
+        {
+          "to": "se-fmea",
+          "type": "影響",
+          "why": "開傘衝擊和落點改了，風險評分要重看。",
+          "src": "隊長 2026-12-31"
+        }
+      ],
+      "checked": "2027-01-01"
+    },
+    {
+      "id": "se-req",
+      "name": "需求與驗證",
+      "owner": "鄭子傑",
+      "status": "製作中",
+      "blocked": "",
+      "stage": [
+        "PDR",
+        "CDR",
+        "FRR"
+      ],
+      "summary": "每一條規定要用什麼測試或計算證明。",
+      "specs": [
+        [
+          "驗證項目",
+          "VP-01 到 VP-34"
+        ],
+        [
+          "取消",
+          "VP-02、VP-11"
+        ]
+      ],
+      "issues": [],
+      "tests": [],
+      "todos": [],
+      "docs": [],
+      "pages": [
+        "competition"
+      ],
+      "links": [
+        {
+          "to": "se-pdr",
+          "type": "影響",
+          "why": "驗證方法和日期要放進 PDR。",
+          "src": "PDR 時程"
+        }
+      ],
+      "checked": "2027-01-01"
+    },
+    {
+      "id": "se-fmea",
+      "name": "風險評估（FMEA）",
+      "owner": "鄭子傑",
+      "status": "製作中",
+      "blocked": "",
+      "stage": [
+        "PDR",
+        "CDR",
+        "FRR"
+      ],
+      "summary": "列出可能壞掉的地方，和怎麼避免。",
+      "specs": [
+        [
+          "計算重量",
+          "用發射重量 28.4 kg"
+        ]
+      ],
+      "issues": [],
+      "tests": [],
+      "todos": [
+        {
+          "text": "FMEA 改用 28.4 kg 的回收數字",
+          "due": "2027-01-14",
+          "owner": "鄭子傑"
+        }
+      ],
+      "docs": [],
+      "pages": [],
+      "links": [
+        {
+          "to": "se-pdr",
+          "type": "影響",
+          "why": "風險表要放進 PDR。",
+          "src": "PDR 時程"
+        },
+        {
+          "to": "se-sop",
+          "type": "影響",
+          "why": "高風險項目要變成現場檢查項。",
+          "src": "隊長 2026-12-31"
+        }
+      ],
+      "checked": "2027-01-01"
+    },
+    {
+      "id": "se-pdr",
+      "name": "PDR 報告",
+      "owner": "鄭子傑",
+      "status": "製作中",
+      "blocked": "",
+      "stage": [
+        "PDR"
+      ],
+      "summary": "初步設計審查，五組一起寫。",
+      "specs": [
+        [
+          "上限",
+          "PDF 40 頁"
+        ],
+        [
+          "官方收件",
+          "1/21 到 1/31"
+        ]
+      ],
+      "issues": [],
+      "tests": [],
+      "todos": [
+        {
+          "text": "各組改完自己的章節",
+          "due": "2027-01-10",
+          "owner": "鄭子傑"
+        },
+        {
+          "text": "內部定稿",
+          "due": "2027-01-14",
+          "owner": "鄭子傑"
+        },
+        {
+          "text": "官方截止",
+          "due": "2027-01-31",
+          "owner": "鄭子傑"
+        }
+      ],
+      "docs": [],
+      "pages": [
+        "competition"
+      ],
+      "links": [],
+      "checked": "2027-01-01"
+    },
+    {
+      "id": "se-sop",
+      "name": "決賽日流程",
+      "owner": "鄭子傑",
+      "status": "設計中",
+      "blocked": "",
+      "stage": [
+        "CDR",
+        "FRR"
+      ],
+      "summary": "從組裝、上架到回收的檢查表。",
+      "specs": [
+        [
+          "上架時",
+          "逐一確認飛控、熔斷器、酬載都在同一個階段"
+        ]
+      ],
+      "issues": [],
+      "tests": [
+        {
+          "id": "VP-33",
+          "name": "決賽日檢查與飛行展示",
+          "date": "2027-07-23",
+          "note": ""
+        }
+      ],
+      "todos": [],
+      "docs": [],
+      "pages": [],
+      "links": [],
+      "checked": "2027-01-01"
+    }
+  ]
+}
