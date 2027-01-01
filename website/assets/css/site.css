@@ -1,7 +1,7 @@
 /* RAPTOR 官網。色票取自火箭塗裝：粉 F5A1A0、白 F6F4F2、深藍 14203D，天空藍 C9E0EF。 */
 @font-face {
   font-family: "Noto Sans TC Site";
-  src: url("../fonts/notosanstc-site.woff") format("woff");
+  src: url("../fonts/notosanstc-site.woff?v=070fa6af") format("woff");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -253,7 +253,7 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
 .dates .is-next .state { color: #ffc9b0; }
 .dates .is-next::after {
   content: ""; position: absolute; left: -0.25rem; bottom: calc(100% + 0.25rem); width: 5.5rem; height: 8rem;
-  background: url("../images/rocket-hero.webp") 0 100% / contain no-repeat;
+  background: url("../images/rocket-hero.webp?v=43a44f3e") 0 100% / contain no-repeat;
 }
 .dates li:is(:nth-child(2), :nth-child(4), :nth-child(7)).is-next::after { left: calc(100% - 0.25rem); bottom: 0.25rem; }
 /* 這幾站的右上方有字，火箭改成貼著線飛 */
