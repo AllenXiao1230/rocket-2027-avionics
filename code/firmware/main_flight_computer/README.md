@@ -37,5 +37,6 @@
 - `src/board/main_rev2_pins.h` 內的 `kBenchCommandPsk` **僅供台架開發測試**，飛行前必須透過 NVS 或 `FLIGHT_PSK_HEX` 重新配置受控金鑰。
 - 硬體交接與待測清單見 [`../../docs/hardware/REV2_HARDWARE_HANDOFF.md`](../../../docs/hardware/REV2_HARDWARE_HANDOFF.md)。
 - `U5` 若未完成 `AP_AD0 → SEN_3V3` 飛線，開機將回報 `FAULT_I2C_CONFLICT` 並自動停用 `DS3231` (`0x68`) 避免匯流排碰撞。
-- ESP-NOW 維護鏈路鎖定 Wi-Fi **Ch 1**（避開回收 Ch 11），於 `PAD`/`ARMED` 期間提供唯讀診斷並接受已驗簽 `DISARM_REQUEST`，進入 **`LAUNCH_CONFIRMED`（`>= ASCENT`）** 時無鎖硬關閉 Wi-Fi / ESP-NOW。
+- ESP-NOW 維護鏈路鎖定 Wi-Fi **Ch 1**（避開回收 Ch 11），於 `PAD`/`ARMED` 期間提供唯讀診斷並接受已驗簽 `DISARM_REQUEST`，確認升空後請求關閉，待背景任務確認 Wi-Fi / ESP-NOW 已停止。
+- 依 [ADR-0078](../../../docs/adr/0078-independent-local-drogue-requests.md)，ARM 審核和提交要求 Main 電壓有效且至少 6,600 mV。確認升空後保留低電壓告警，阻力傘依本機條件獨立判定。
 - 共用驅動（`ServoRecovery` 14-bit LEDC、`Bmp580Driver` 卡死偵測、`Icm42688Driver` 50 ms settle）位於 `firmware/shared_esp32/`。

@@ -34,6 +34,7 @@ SignedCmdV3 makeSigned(const ChallengeRespV3 &resp,
 
 PreArmGateInputs nominalPreArm() {
   PreArmGateInputs in;
+  in.main_battery_ready = true;
   in.main_physical_safe_high = true;
   in.backup_physical_safe_high = true;
   in.main_config_valid = true;
@@ -300,8 +301,33 @@ void testBackupTwoPhaseCommitSingleUseAndExpiry() {
   TEST_ASSERT_FALSE(bpc.consumeCommit(12, static_cast<uint8_t>(CmdV3CmdCode::kDisarmRequest), 3501));
 }
 
+void testArmNeedsFreshValidMainBattery() {
+  AttestationManager am({12, 0xAABBCCDDu, 3});
+  auto in = nominalPreArm();
+  struct Sample {
+    bool valid;
+    uint16_t mv;
+    uint32_t age;
+    bool ok;
+  };
+  const Sample samples[] = {{true, 6600, 500, true}, {true, 6599, 0, false},
+                            {false, 7200, 0, false}, {true, 0, 0, false},
+                            {true, UINT16_MAX, 0, false}, {true, 7200, 501, false}};
+  for (const auto &sample : samples) {
+    const uint32_t now = 30;  // Includes wrap-around.
+    const bool valid = mainBatteryValid(sample.valid, sample.mv, now, now - sample.age);
+    in.main_battery_ready = mainBatteryReady(valid, sample.mv);
+    const auto result = am.evaluatePreArm(in);
+    TEST_ASSERT_EQUAL(sample.ok, result.permitted);
+    if (!sample.ok) {
+      TEST_ASSERT_BITS_HIGH(rocket::protocol::kCmdV3RejectFlightPhaseForbidden, result.reject_bits);
+    }
+  }
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(testArmNeedsFreshValidMainBattery);
   RUN_TEST(testChallengeResponseHappyPathAndReplayBlocked);
   RUN_TEST(testExpiredTtlRejected);
   RUN_TEST(testWrongKeyRejected);

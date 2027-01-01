@@ -27,7 +27,7 @@ RecoveryOutput RecoveryManager::update(uint32_t now_ms,
                                        bool actuation_requested) {
   RecoveryOutput out;
   InterlockInputs eff = interlock_in;
-  eff.channel_locked_out = (state_ == ChannelState::kLockedOut);
+  eff.channel_locked_out = interlock_in.channel_locked_out || (state_ == ChannelState::kLockedOut);
   out.inhibit_bits = interlock_.evaluate(eff);
 
   if (state_ == ChannelState::kLockedOut) {
@@ -42,13 +42,16 @@ RecoveryOutput RecoveryManager::update(uint32_t now_ms,
     constexpr uint16_t kAbortPulseMask =
         protocol::kV3InhibitPhysicalSafeAsserted |
         protocol::kV3InhibitFatalFault |
-        protocol::kV3InhibitGroundTestOnly;
+        protocol::kV3InhibitGroundTestOnly |
+        protocol::kV3InhibitSoftwareNotArmed |
+        protocol::kV3InhibitChannelLockedOut;
     if ((out.inhibit_bits & kAbortPulseMask) != 0u ||
         elapsedMs(now_ms, fire_start_ms_) >= config_.servo_stall_cutoff_ms) {
       const bool stall_expired =
           elapsedMs(now_ms, fire_start_ms_) >= config_.servo_stall_cutoff_ms;
       output_active_ = false;
-      state_ = stall_expired ? ChannelState::kLockedOut : ChannelState::kInhibited;
+      // An interrupted pulse also consumes the one-shot.
+      state_ = ChannelState::kLockedOut;
       out.channel_state = state_;
       out.mosfet_enable = false;
       out.pwm_active = false;
@@ -66,10 +69,23 @@ RecoveryOutput RecoveryManager::update(uint32_t now_ms,
     return out;
   }
 
-  // Never permit output unless compile-time safety tier & all interlocks pass.
+  // Retain only a confirmed, local flight request across a transient inhibit.
+  // A hard inhibit, loss of eligibility or exit from descent cancels it. Never
+  // queue ground-test commands or carry a request across a reset.
+#if defined(BUILD_SAFETY_FLIGHT_LIVE)
+  const bool eligible = eff.flight_state == FlightState::kDescent &&
+                        eff.allow_autonomous_inflight_recovery && eff.liftoff_confirmed;
+  constexpr uint16_t kTemporary = protocol::kV3InhibitEspnowActive |
+                                  protocol::kV3InhibitFreshAuthRequired;
+  const bool retry = eligible && state_ == ChannelState::kRequested;
+  actuation_requested = actuation_requested || retry;
+  const bool retain = eligible && actuation_requested && (out.inhibit_bits & ~kTemporary) == 0u;
+#else
+  constexpr bool retain = false;
+#endif
   if (out.inhibit_bits != 0u) {
-    state_ = ChannelState::kInhibited;
-    out.channel_state = ChannelState::kInhibited;
+    state_ = retain ? ChannelState::kRequested : ChannelState::kInhibited;
+    out.channel_state = state_;
     out.mosfet_enable = false;
     out.pwm_active = false;
     return out;
@@ -78,7 +94,6 @@ RecoveryOutput RecoveryManager::update(uint32_t now_ms,
   // Interlock clear -> channel is AVAILABLE.
   state_ = ChannelState::kAvailable;
   if (actuation_requested) {
-    state_ = ChannelState::kRequested;
 #if defined(BUILD_SAFETY_FLIGHT_LIVE) || defined(BUILD_SAFETY_GROUND_TEST)
     state_ = ChannelState::kCommandExecuted;
     command_executed_ = true;

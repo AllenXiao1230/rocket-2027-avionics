@@ -13,7 +13,20 @@ struct MissionConfigIdentity {
   uint8_t gnss_expected_cfg_id = 0;
 };
 
+// Rev2 Main measures its own 2S pack. AUX samples every 100 ms. Reject
+// missing data, sentinel values and samples older than five sample periods.
+constexpr uint16_t kMainBatteryMinMv = 6600;
+constexpr uint32_t kMainBatteryMaxAgeMs = 500;
+inline bool mainBatteryValid(bool valid, uint16_t mv, uint32_t now, uint32_t sampled) {
+  return valid && mv > 1000 && mv != UINT16_MAX &&
+         elapsedMs(now, sampled) <= kMainBatteryMaxAgeMs;
+}
+inline bool mainBatteryReady(bool valid, uint16_t mv) {
+  return valid && mv >= kMainBatteryMinMv && mv != UINT16_MAX;
+}
+
 struct PreArmGateInputs {
+  bool main_battery_ready = false;
   bool main_physical_safe_high = false;
   bool backup_physical_safe_high = false;
   bool main_config_valid = false;

@@ -1,7 +1,7 @@
 # Rocket 2027 新韌體系統架構與分期實作規劃書（Rev2 / Telemetry v3）
 
 - **版本**：v1.0（`/grill-me` 決策定案版）
-- **日期**：2026-12-29
+- **初版日期** 2026-12-29。2027-01-02 依 [ADR-0078](adr/0078-independent-local-drogue-requests.md) 更新雙飛控回收、電壓互鎖與維護鏈路，驗證紀錄見 §6.5。
 - **硬體目標**：[rocket_main_smd_Rev2.eprj2](file:///Users/xuan/Documents/Projects/rocket/rocket-2027-avionics/PCB/rocket_main_smd_Rev2.eprj2)（`main_Rev2`、`power_Rev2`、`Cam&Mos_Rev2`、`Ground_Terminal_Rev2`）與獨立隔離之 `rocket_payload`
 - **術語與規範基準**：[CONTEXT.md](file:///Users/xuan/Documents/Projects/rocket/rocket-2027-avionics/CONTEXT.md)、[code/AGENTS.md](file:///Users/xuan/Documents/Projects/rocket/rocket-2027-avionics/code/AGENTS.md)、[ATTITUDE_ESTIMATION_PLAN.md](file:///Users/xuan/Documents/Projects/rocket/rocket-2027-avionics/docs/ATTITUDE_ESTIMATION_PLAN.md)
 - **狀態**：**Phase 1–4 軟體／韌體全數實作完成並通過編譯與自動化測試**（待實體 `main_Rev2` 手動飛線、硬體上板驗證與 HIL 雙簽；本文不宣告飛行資格）
@@ -19,8 +19,8 @@
 | **目錄重構** | 拆分 `code/firmware/flight_core/`、`code/firmware/main_flight_computer/`、`code/firmware/backup_flight_computer/`；遷移完成後將舊單機 `code/firmware/flight_computer/` 封存至 `code/archive/` | ADR-0003 |
 | **硬體目標範圍** | **僅鎖定現行 `main_Rev2` 單板雙 `ESP32-S3-WROOM-1-N16R2`（`C2913205`）** 及配套三板，簡化實作；**不預留**未來 ADR-0025 分板、硬體 Authority Latch 或異頻 Backup RF 抽象層 | 本次 `/grill-me` 決議（與 ADR-0010/0025/0072 差異見 §10） |
 | **致動安全模式** | 完整實作 `RecoveryManager` 與 Servo PWM + MOSFET 閘控（含 **1 s 堵轉逾時斷電**），並以**編譯期安全旗標三級隔離**：預設 `BUILD_SAFETY_OBSERVE_ONLY`（`kInhibitObserveOnlyBuild` 永不解除）、受控 `BUILD_SAFETY_GROUND_TEST`、經 HIL 雙簽後方可啟用之 `BUILD_SAFETY_FLIGHT_LIVE` | ADR-0026 / 0073 |
-| **雙機開傘與接管** | **雙 CO₂ 獨立冗餘＋主備故障接管**：Main (`U1`) 確認最高點即觸發 CO₂ #1（`PWM_M` / `Release_main`）；Backup (`U15`) 獨立估測高度，若 Main 正常則於自身確認最高點後延遲 `800 ms`（可調）觸發 CO₂ #2（`PWM_B` / `Release_backup`）；若透過雙機 UART 判定 Main 失能則 Backup 立刻接管不等待。主傘由獨立燒線系統執行，飛控僅於 `300 m AGL` / `125 s`（雙氣壓無效時）記錄觀測 | ADR-0015 / 0026 / 0077 |
-| **上行與維護鏈路** | **三路並存、嚴格分權**：① 有線 USB-UART（Challenge-Response + 嚴格限定 `SAFE` 之 Wired-Only Safe GNSS Service）；② 半雙工 LoRa 上行（僅發射架 `SAFE`/`READY`/`GROUND_TEST` 短接收窗 + Challenge-Response + Dual Acceptance，起飛即硬關閉）；③ 地面專用 ESP-NOW 維護鏈路（僅診斷／校準／起飛前檢查，絕不承載 ARM／回收／GNSS 設定，**進入 `ARMED` 前強制關閉**） | ADR-0012 / 0013 / 0014 / 0016 / 0023 / 0041 |
+| **雙機開傘與接管** | Main 與 Backup 各自判定自己的阻力傘通道，沒有固定延遲，也不等對方失效。接管狀態供診斷。Rev2 預設 ObserveOnly。 | ADR-0078、#29、#31 |
+| **上行與維護鏈路** | 有線 USB-UART 與 LoRa 發射架上行依 §5 授權。ESP-NOW 可在 ARMED 時接受已驗簽的 DISARM，確認升空後請求關閉。 | ADR-0016、0023、0041、0078 |
 | **遙測協定與配比** | **Telemetry v3 固定長度 104 bytes**（本機完整快照 86 B + 內嵌 `Peer Embedded Summary` 16 B + `CRC-16` 2 B，保留與 v2 相容之 5-byte 幀頭；SF8 airtime `79.49 ms`，5 Hz 佔空比 `39.7%`，保留切換 SF9 之長距退路）；Main 透過 LoRa `921.5 MHz / 500 kHz / SF8 / CR 4/5 / 22 dBm` 以**全速 5 Hz** 下傳，**每一幀同時攜帶 Main 完整感測／狀態與 Backup 最新狀態摘要**（不再切分時槽）；Backup 經雙機 Peer UART 以 10 Hz 更新狀態給 Main；若 Peer UART 逾時（>500 ms），Main 將該區塊標記 `peer_fresh = 0` 與遞增 `peer_age_20ms` 並拉高 `PEER_STALE`，Main 自身 5 Hz 下傳零影響；Backup 本機 50 Hz SD 仍記錄完整 104-byte `fc_id = BACKUP` 快照（其 `Peer Summary` 對稱記錄 Backup 看到的 Main 狀態） | ADR-0004 / 0005 / 0006 / 0007 / 0008 / 0076 |
 | **機載 microSD** | 雙機各自以 **50 Hz 寫入固定長度二進位 v3** 紀錄（環形緩衝批次寫盤，隔離 SD 阻塞），附離線轉 CSV 工具 `v3_log_to_csv.py` | ADR-0006 |
 | **GNSS 與導航姿態** | `MAX-M10S` 採 `UBX-NAV-PVT` 二進位（**10 Hz + Airborne `<4g` `DYNMODEL=8`**，Backup 經 `GPS_TX_B` 唯讀解析同串流）；姿態依 `ATTITUDE_ESTIMATION_PLAN.md` 導入 MIT 授權 xioTechnologies `Fusion`（修復自由落體凍結 bug；Main 9 軸／Backup 6 軸，靜止期 ZARU/Bias，飛升至下降純 gyro propagation）；高度沿用成熟 `AltitudeEstimator` Baro 濾波＋防音障尖峰門檻，預留 1D Kalman 介面 | ADR-0029 / 0032 / 0034 / 0038 / 0045 |
@@ -60,7 +60,7 @@ flowchart LR
     GND_RX <-->|"USB Binary Frame"| GS
     MAIN <-->|"USB-UART0 (U25)\nSafe GNSS + 授權指令"| GS
     BKP <-->|"USB-UART0 (U14)\n診斷 / 紀錄下載"| GS
-    MAIN <-.->|"ESP-NOW 地面維護\n(ARM 前強制關閉)"| GS
+    MAIN <-.->|"ESP-NOW 地面維護\n(確認升空後關閉)"| GS
 
     subgraph Isolated["完全隔離 (ADR-0030: 無電源線/資料線/RF)"]
         PAY["POF Payload (rocket_payload)\nADS7253 4 kHz + ICM42688 + SD"]
@@ -240,7 +240,7 @@ flowchart TD
 - **跨核心資料傳遞**：
   - 高頻狀態快照（`ImuAhrs → FlightControl`、`Gnss → FlightControl`、`FlightControl → LoRa/USB/Peer`）：使用 `xQueueOverwrite`（深度 1）或 `portMUX_TYPE` 保護之雙緩衝結構，保證無鎖撕裂（tear-free）與零阻塞。
   - `FlightControl → SdLogger`：使用深度 `64` 的 `xQueueSend(..., 0)` 環形佇列（約 1.28 s 緩衝），若 SD 滿載或拔卡僅遞增 `sd_drop_count`，絕不等待。
-- **飛行中斷電重啟復原**：沿用並擴充 `RTC_NOINIT_ATTR` + NVS `1 Hz` checkpoint（含魔數 `RK27`、CRC-32、`flight_state`、`liftoff_confirmed`、`altitude_zero_m`、`flight_elapsed_ms`、`drogue_ch_state`、`config_mismatch_latch`），避免異常重置後重複觸發或遺失時間基準。
+- **重啟復原**。兩端定期保存飛行階段與鎖定狀態。首次提出請求或軟體接受時，額外在驅動前寫入 RTC，並排程非同步寫入 NVS。等待中的請求不跨重啟補發。斷電時的持久性仍待實測。
 
 ---
 
@@ -319,25 +319,27 @@ sequenceDiagram
     MAIN-->>GS: CHALLENGE_RESP (session_id, nonce_m, nonce_b, ttl_ms)
     Note over GS: 使用預共享金鑰計算 HMAC-SHA256 截斷 64-bit MAC<br/>綁定 cmd_type + params + nonces + counter
     GS->>MAIN: SIGNED_CMD (ARM / GROUND_TEST / DISARM / ...)
-    MAIN->>MAIN: 驗 MAC / Nonce / 時效 / Pre-Arm Gate / 關閉 ESP-NOW
+    MAIN->>MAIN: 驗 MAC / Nonce / 時效 / Pre-Arm Gate（含 Main 電池）
     MAIN->>BKP: Forward SIGNED_CMD (Peer UART)
     BKP->>BKP: 獨立驗 MAC / Nonce / 時效 / Pre-Arm Gate
     BKP-->>MAIN: BKP_ACK (ACCEPT or REJECT + reason_bits)
     Note over MAIN,BKP: Dual Acceptance：僅當雙方於 500 ms 內同時 ACCEPT 才生效
+    MAIN->>MAIN: ARM 提交前再檢查 READY、實體開關與電壓
+    MAIN->>BKP: 僅在雙端接受且本機提交成功後傳送 COMMIT
     MAIN-->>GS: DUAL_ACK (main_result, bkp_result, reject_reason)
 ```
 
 **指令權限矩陣（Fail-Closed 原則）**：
 
-| 指令類別 | `USB-UART` | `LoRa`（半雙工 Pad 窗） | `ESP-NOW`（地面維護） | 允許飛行階段 | 額外強制條件 |
-| --- | :---: | :---: | :---: | --- | --- |
-| `ARM_REQUEST` | ✅ | ✅ | ❌ | `READY` | Challenge-Response + Dual Acceptance + `MAIN/BACKUP_SAFE=HIGH` + Config/GNSS Match + ESP-NOW 已關閉 |
-| `DISARM_REQUEST` | ✅ | ✅ | ❌ | `ARMED` / `READY` | Challenge-Response + Dual Acceptance |
-| `GROUND_TEST_ENTER` / `ACTUATE` | ✅ | ✅ | ❌ | `SAFE` / `GROUND_TEST` | 僅限 `BUILD_SAFETY_GROUND_TEST` 編譯目標 + Challenge-Response |
-| `GNSS_CONFIG_WRITE` | ✅ | ❌ | ❌ | **僅 `SAFE`** | Wired-Only + Service Inhibit Consistency（ADR-0041）；寫完由 Main 驗證並重跑 qualification |
-| `RTC_SYNC` | ✅ | ✅ | ❌ | `SAFE` / `READY` | 合法時間範圍檢查 |
-| `MAINT_DIAG_PEEK` / `CAL_READ` | ✅ | ❌ | ✅ | `SAFE` / `READY` / `GROUND_TEST` | 絕無寫入控制權限；`ARMED` 前 ESP-NOW 硬關閉 |
-| **任何上行指令** | ❌ | ❌ | ❌ | **`ASCENT` 以後** | **起飛確認即硬關閉上行指令窗（ADR-0016）** |
+| 指令 | 允許鏈路 | 階段 | 附加條件 |
+| --- | --- | --- | --- |
+| `ARM_REQUEST` | USB、LoRa | READY | 雙端核准，實體開關、設定、GNSS 與 Main 電池檢查通過 |
+| `DISARM_REQUEST` | USB、LoRa、ESP-NOW | READY、ARMED | 驗簽與雙端核准 |
+| 地面測試 | USB、LoRa | SAFE 進入，TEST 操作或退出 | 限地面測試建置及授權工作階段 |
+| `GNSS_CONFIG_WRITE` | USB | SAFE | 實體安全、ADR-0041，寫入後重新驗證 |
+| `RTC_SYNC` | USB、LoRa | SAFE、READY | 驗證時間範圍 |
+| `MAINT_DIAG_PEEK`、`CAL_READ` | USB、ESP-NOW | SAFE、READY、TEST、ARMED | 唯讀 |
+| 飛行期間上行命令 | 無 | ASCENT 至 LANDED | 指令鎖定與射頻關閉分開判定 |
 
 ---
 
@@ -353,11 +355,12 @@ stateDiagram-v2
     SAFE --> GROUND_TEST: "授權測試 (僅 GROUND_TEST build)"
     GROUND_TEST --> SAFE: "測試逾時或手動退出"
     READY --> ARMED: "Dual Acceptance + Pre-Arm Gate 全數通過"
-    ARMED --> SAFE: "Disarm 或插銷插回"
+    ARMED --> READY: "已授權 DISARM 且實體開關允許"
+    ARMED --> SAFE: "實體 SAFE"
     ARMED --> ASCENT: ">3 g 持續 100 ms 或 Vz > 10 m/s"
     ASCENT --> READY: "12 s 內未達 40 m (防碰撞誤觸發)"
     ASCENT --> APOGEE: "Vz < -0.5 m/s 持續 500 ms (或 25 s fallback)"
-    APOGEE --> DESCENT: "AGL >= 2500 m 持續 500 ms (或逾時觸發 CO2)"
+    APOGEE --> DESCENT: "本機阻力傘判定成立，僅提出請求"
     DESCENT --> LANDED: "AGL < 30 m 且 |Vz| < 5 m/s 持續 500 ms"
     SAFE --> ABORT: "致命硬體故障"
     READY --> ABORT: "致命硬體故障"
@@ -372,27 +375,40 @@ stateDiagram-v2
 | `false_liftoff_revert_ms` | `12000 ms` | 誤觸發自動退回 `READY` |
 | `apogee_vertical_speed_mps` / `hold_ms` | `-0.5 m/s` / `500 ms` | 最高點偵測 |
 | `drogue_min_relative_altitude_m` / `hold_ms` | `2500 m AGL` / `500 ms` | 阻力傘最低高度保護（V12 最低彈道 2843 m） |
-| `second_drogue_delay_ms` | **`800 ms`**（可調） | Main 正常時，Backup 延遲觸發 CO₂ #2 之時間 |
+| 主備相對延遲 | 無固定值 | 各自判定，輸入不同時請求時間可不同 |
 | `apogee_fallback_ms` / `drogue_fallback_ms` | `25000 ms` | 雙氣壓失效時自起飛起算保底展開 |
 | `main_max_relative_altitude_m` / `fallback` | `300 m AGL` / `125 s` | 獨立主傘燒線遙測觀測門檻 |
 | `landing_max_alt_m` / `vz` / `hold_ms` | `30 m` / `5 m/s` / `500 ms` | 著陸判定（恢復靜止 ZARU 並停止高速事件） |
 | `servo_stall_cutoff_ms` | **`1000 ms`** | 伺服致動後硬切斷 MOSFET 供電防燒毀 |
 
-### 6.3 雙 CO₂ 冗餘與 Backup 故障接管邏輯（`PeerEvaluator`）
+### 6.3 兩路阻力傘與接管狀態
 
-- **Main 正常（`PEER_OK`）**：
-  1. Main 確認最高點並達條件 → 立即執行 CO₂ #1（`Release_main` ON → `PWM_M` 目標角 → 1000 ms 後切斷 `Release_main` → `LOCKED_OUT`）。
-  2. Backup 獨立確認最高點並達條件 → 啟動 **`800 ms` 延遲計時** → 執行 CO₂ #2（`Release_backup` ON → `PWM_B` 目標角 → 1000 ms 後切斷 `Release_backup` → `LOCKED_OUT`）作雙重保險。
-- **Main 異常（`Main Failure Model` 成立）**：
-  - 嚴格區分 `PEER_STALE`（UART 心跳逾時 > 500 ms）與 `CONFIG_MISMATCH_LATCH`（ADR-0069/0070：首次不符即鎖存至任務結束，單獨 mismatch 不構成 takeover，但與 `PEER_STALE`/故障證據合併時成立）。
-  - Backup 確認自身 `Recovery-Capable` 且判定 Main 失能時 → 狀態轉入 `BACKUP_TAKEOVER`，一旦自身確認最高點，**跳過 800 ms 延遲立即觸發 CO₂ #2**。
+- 兩台飛控收到相同模擬輸入時，各自在同一控制週期提出一次請求。任一端失去資格時，健康端仍依自己的感測與安全條件判定。
+- `PeerEvaluator` 保留監控與接管紀錄。ADR-0010 的硬體鎖用途留待 Rev3 定案。ADR-0017 的等待接管條件不適用這兩路。
+- 解保前 Main 須有有效且未過期的電池讀值，至少 6,600 mV。只有確認升空後的自主飛行才改為記錄與通報，電壓不再阻擋該請求。
+- 已確認升空且正在下降時，若只受 ESP-NOW 未關閉或重新授權要求阻擋，保留單次請求並逐週期重查。實體 SAFE、失去 ARM、致命故障、失去本機資格、通道鎖定、離開下降階段或重啟都取消等待。
+- 下降階段、請求事件、軟體接受及實體釋放是不同證據。接受後即消耗單次機會，中途切斷也不補發。
 
 ### 6.4 編譯期安全旗標三級隔離（`RecoveryManager`）
 
-`RecoveryChannel` 狀態機完整實作：`INHIBITED → AVAILABLE → REQUESTED → COMMAND_EXECUTED → LOCKED_OUT`。
-1. **`BUILD_SAFETY_OBSERVE_ONLY`（預設 build target）**：`kInhibitObserveOnlyBuild` 永遠置位，編譯期移除 PWM/MOSFET 實際拉高程式碼，僅記錄邏輯事件。
-2. **`BUILD_SAFETY_GROUND_TEST`**：僅允許在授權之 `GROUND_TEST` 狀態下對指定單通道執行受限測試脈衝，離開測試立即強制回到 `INHIBITED`。
-3. **`BUILD_SAFETY_FLIGHT_LIVE`**：須待硬體修復、台架連續測試與雙通道 HIL 雙簽完成後，方可使用該 target 編譯部署。
+`REQUESTED` 表示等待互鎖解除，`COMMAND_EXECUTED` 表示軟體已接受。無阻擋時可在同一週期接受請求。
+
+1. **`BUILD_SAFETY_OBSERVE_ONLY`** 是兩份韌體的預設建置。`kV3InhibitObserveOnlyBuild` 永遠置位，回收輸出保持關閉，不排隊。
+2. **`BUILD_SAFETY_GROUND_TEST`** 限於授權的地面測試工作階段。受阻的地面命令不排隊。
+3. **`BUILD_SAFETY_FLIGHT_LIVE`** 的自主判定可保留 §6.3 所述請求。本次僅在桌面模擬此邏輯。實機使用須完成硬體修復、連續台架測試及雙通道 HIL 雙簽。
+
+### 6.5 2027-01-02 軟體複驗
+
+| 範圍 | 結果 | 執行條件 |
+| --- | --- | --- |
+| Flight Core | 171/171 | 三個 native 環境合計，Windows MinGW i686 使用 SSE2 |
+| 通訊協定 | 17/17 | Schema、產生檔與標準測試向量一致 |
+| 地面站 | 58/58 與 6/6 | Windows 原生跑 58 項，另用 Pyodide 執行含 macOS Qt 符號連結的測試模組 |
+| 主備 ESP32-S3 | 兩份編譯成功 | 僅建置 `rev2_observe_only`，未燒錄 |
+
+[雙路整合測試](../code/firmware/flight_core/test/test_dual_recovery/test_main.cpp) 涵蓋同時與錯時判定、單側受阻、瞬降與持續低壓、關閉維護鏈路、取消等待、重啟及單次鎖定。重跑方式見 [ADR-0078](adr/0078-independent-local-drogue-requests.md)。
+
+雙路同時負載與實際釋放時間、電源裕度、斷電恢復及雙通道 HIL 尚未驗證。Rev3 打板與測試日期、3 月使用的板次待確認。
 
 ---
 
@@ -470,8 +486,8 @@ stateDiagram-v2
 
 | 階段 | 核心交付項目 | 關鍵驗證指令 / 驗收門檻 |
 | --- | --- | --- |
-| **Phase 1：協定與核心** | 1. 建立 `telemetry_v3.json` (104 B，含內嵌 Peer Summary 與 v2 相容 5B 幀頭) 與 `command_v3.json` Schema<br>2. 擴充 `generate_protocol.py` 與 golden vectors<br>3. 建立 `firmware/flight_core/`（整合 `Fusion`、雙 CO₂ + `PeerEvaluator`、`RecoveryManager`、Challenge-Response、Attestation、Binary Codec）<br>4. 擴充 Unity `native` 測試覆蓋 ≥80 cases | `python3 protocol/tools/generate_protocol.py --check`<br>`python3 protocol/tools/check_schema.py`<br>`python3 -m unittest discover -s protocol/tests`<br>`pio test -d firmware/flight_core -e native`（**全部 PASS**，含自由落體姿態不凍結、800 ms 延遲、Main 失能立刻接管、Replay Attack 拒絕、v3 CRC 驗證） |
-| **Phase 2：雙飛控上板** | 1. 建立 `main_flight_computer` 與 `backup_flight_computer`（三級安全 build env）<br>2. 實作 FreeRTOS 雙核心任務與所有 `main_Rev2` 驅動（`BMP580`/`ICM42688`/`LIS3MDL`/`UBX`/`MCP23017`/`BQ25887` 選配/`SX1262`/50 Hz SD/ESP-NOW 維護）<br>3. 封存舊 `code/firmware/flight_computer/` 至 `code/archive/` | `pio run` 全數 6 個 env 編譯通過（零警告）<br>上板確認：`U5` 修正 `0x69` 後 I2C 全掃描正常、`U4` UBX 10 Hz 雙機同步接收、`U1↔U15` UART 交叉無衝突、LoRa 5 Hz 整合封包（每幀同時含 Main 完整 + Backup 狀態摘要）與 Backup 拔除後 `peer_fresh=0`／`peer_age_ms` 遞增驗證、`ARMED` 前確認 ESP-NOW 已徹底關閉 |
+| **Phase 1：協定與核心** | 1. 建立 `telemetry_v3.json` (104 B，含內嵌 Peer Summary 與 v2 相容 5B 幀頭) 與 `command_v3.json` Schema<br>2. 擴充 `generate_protocol.py` 與 golden vectors<br>3. 建立 `firmware/flight_core/`（整合 `Fusion`、雙 CO₂ + `PeerEvaluator`、`RecoveryManager`、Challenge-Response、Attestation、Binary Codec）<br>4. 擴充 Unity `native` 測試覆蓋 ≥80 cases | `python3 protocol/tools/generate_protocol.py --check`<br>`python3 protocol/tools/check_schema.py`<br>`python3 -m unittest discover -s protocol/tests`<br>`pio test -d firmware/flight_core -e native`（**全部 PASS**，含自由落體姿態不凍結、雙路獨立判定、接管診斷、Replay Attack 拒絕、v3 CRC 驗證） |
+| **Phase 2：雙飛控上板** | 1. 建立 `main_flight_computer` 與 `backup_flight_computer`（三級安全 build env）<br>2. 實作 FreeRTOS 雙核心任務與所有 `main_Rev2` 驅動（`BMP580`/`ICM42688`/`LIS3MDL`/`UBX`/`MCP23017`/`BQ25887` 選配/`SX1262`/50 Hz SD/ESP-NOW 維護）<br>3. 封存舊 `code/firmware/flight_computer/` 至 `code/archive/` | 本次僅驗證兩份 ObserveOnly 建置，見 §6.5<br>上板確認：`U5` 修正 `0x69` 後 I2C 全掃描正常、`U4` UBX 10 Hz 雙機同步接收、`U1↔U15` UART 交叉無衝突、LoRa 5 Hz 整合封包（每幀同時含 Main 完整 + Backup 狀態摘要）與 Backup 拔除後 `peer_fresh=0`／`peer_age_ms` 遞增驗證、驗證 ESP-NOW 於確認升空後確實關閉 |
 | **Phase 3：地面端整合** | 1. 升級 `ground_receiver`（對齊 `Ground_Terminal_Rev2` + 閘控半雙工）<br>2. 升級 `apps/ground_station`（PyQt5 雙機 v3、授權指令台、有線 GNSS 維修、v2 唯讀回放）<br>3. 完成 `v3_log_to_csv.py` 轉檔工具 | `pio run -d firmware/ground_receiver`<br>`python3 -m unittest discover -s apps/ground_station/tests`<br>端對端台架測試：雙機遙測穩定顯示 ≥ 1 h、Challenge-Response `ARM`/`DISARM` 雙確認成功、起飛後確認 LoRa 上行指令硬拒絕 |
 | **Phase 4：相機、酬載與整合測試** | 1. `firmware/camera` 新增 `GPIO13` 同步脈衝切段與 `index.csv` 標記<br>2. 建立 `firmware/payload`（雙速率 50 Hz/4 kHz + 2 s 預觸發 + 自驗證與環形重啟紀錄 + `decode_payload_log.py`）<br>3. 全系統 5 小時續航與故障注入驗證 | `pio run -d firmware/camera`<br>`pio run -d firmware/payload`<br>實測驗證：相機拔電不毀損前段 AVI 且同步標記準確；酬載模擬 >3 g 觸發完整保存前 2 s + 連續 4 kHz 波形無掉包；模擬重啟風暴驗證 `restart_log.bin` 單調計數與 CRC 完整性 |
 

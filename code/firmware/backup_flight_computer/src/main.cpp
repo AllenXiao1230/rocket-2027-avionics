@@ -210,7 +210,7 @@ void flightControlTask(void *arg) {
     }
 
     const bool phys_safe_high = readPhysicalSafeHigh();
-    bool espnow_active = g_espnow.isActive();
+    const bool espnow_active = g_espnow.isActive();
 
     core::RecoveryOutput rec_out;
     core::FlightState cur_state = core::FlightState::kSafe;
@@ -283,15 +283,14 @@ void flightControlTask(void *arg) {
       fin.vertical_speed_valid = alt_est.vertical_speed_valid;
       fin.vertical_speed_mps = alt_est.vertical_speed_mps;
       fin.water_detected = false;
-      fin.authority_state = auth;  // ADR-0017: Backup fires ONLY on kBackupTakeover
 
       const core::FlightEvents fev = g_fsm.update(fin);
       cur_state = g_fsm.state();
 
       // 2026-12-30 decision (avionics#25): tear down ESP-NOW on LAUNCH_CONFIRMED (lock-free).
-      if (g_fsm.liftoffConfirmed() && espnow_active) {
+      if (core::FlightStateMachine::shouldStopMaintenance(g_fsm.liftoffConfirmed(), espnow_active)) {
         g_espnow.requestHardDisable();
-        espnow_active = false;
+        // Keep the inhibit until Core 0 acknowledges shutdown.
       }
       if (fev.state_changed) {
         g_sd_flush_req.store(true);
@@ -332,10 +331,12 @@ void flightControlTask(void *arg) {
       ilock.channel_locked_out = g_recovery.isLockedOut();
       ilock.battery_ready = true;
       ilock.has_recovery_authority =
-          (cur_state == core::FlightState::kTest) || (auth == core::AuthorityState::kBackupTakeover);
+          (cur_state == core::FlightState::kTest) ||
+          (eval_ctx.local_config_valid && local_recovery_capable);
       ilock.liftoff_confirmed = g_fsm.liftoffConfirmed();
       ilock.allow_autonomous_inflight_recovery = g_fsm.isInFlight();
 
+      const bool already_executed = g_recovery.commandExecuted();
       rec_out = g_recovery.update(eval_now_ms, ilock, fev.drogue_request || test_actuate_req);
       if (rec_out.stall_cutoff_triggered) {
         g_servo_stall_latched = true;
@@ -421,7 +422,11 @@ void flightControlTask(void *arg) {
       g_latest_local_peer_status = self_peer;
       portEXIT_CRITICAL(&g_data_mux);
 
-      if (core::elapsedMs(eval_now_ms, last_checkpoint_ms) >= kCheckpointPeriodMs) {
+      // Record the transition before applying the first output. Do not wait
+      // for the periodic checkpoint or for the end of the one-shot.
+      const bool accepted = !already_executed && g_recovery.commandExecuted();
+      if (accepted || fev.drogue_request ||
+          core::elapsedMs(eval_now_ms, last_checkpoint_ms) >= kCheckpointPeriodMs) {
         last_checkpoint_ms = eval_now_ms;
         if (g_fsm.isInFlight()) {
           storage::FlightCheckpointData cp;
@@ -432,7 +437,7 @@ void flightControlTask(void *arg) {
           cp.altitude_zero_valid = g_fsm.altitudeZeroValid();
           cp.altitude_zero_m = g_fsm.altitudeZeroM();
           cp.flight_elapsed_ms = g_fsm.flightElapsedMs(eval_now_ms);
-          cp.drogue_locked_out = g_recovery.isLockedOut();
+          cp.drogue_locked_out = g_recovery.checkpointLockedOut();
           cp.mismatch_latched = g_peer_eval.mismatchLatched();
           cp.takeover_latched = g_peer_eval.takeoverLatched();
           g_checkpoint.saveRtcOnly(cp);
@@ -566,6 +571,8 @@ void peerUartTask(void *arg) {
             eval_ctx.local_gnss_expected_cfg_id = id.gnss_expected_cfg_id;
             const core::EvaluatedPeerSummary peer_sum = g_peer_eval.evaluate(eval_ctx);
             core::PreArmGateInputs pin;
+            pin.main_battery_ready = peer_sum.fresh &&
+                (peer_sum.inhibit_bits & protocol::kV3InhibitBatteryNotReady) == 0u;
             pin.main_physical_safe_high =
                 peer_sum.fresh &&
                 ((peer_sum.inhibit_bits & protocol::kV3InhibitPhysicalSafeAsserted) == 0);
@@ -687,7 +694,7 @@ void espNowMaintTask(void *arg) {
     portEXIT_CRITICAL(&g_data_mux);
 
     const bool liftoff_conf = g_cached_liftoff_confirmed.load(std::memory_order_acquire);
-    if ((liftoff_conf || st >= core::FlightState::kAscent) && g_espnow.isActive()) {
+    if (core::FlightStateMachine::shouldStopMaintenance(liftoff_conf, g_espnow.isActive())) {
       g_espnow.hardDisable();
     } else if (g_espnow.isActive()) {
       g_espnow.updateSnapshot(snap);

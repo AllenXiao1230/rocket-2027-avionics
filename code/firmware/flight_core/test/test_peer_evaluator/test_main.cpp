@@ -134,8 +134,26 @@ void testRestoreLatchesPreservesTakeover() {
                           static_cast<uint8_t>(ev.authorityState(makeBackupCtx(1000))));
 }
 
+void testBatteryLowReportedSeparatelyFromBrownout() {
+  PeerEvaluator peer;
+  auto main = makeMainPeer(1000);
+  main.fault_flags = rocket::protocol::kV3FaultBatteryLow;
+  peer.onPeerFrame(main);
+  const auto ctx = makeBackupCtx(1020);
+  TEST_ASSERT_EQUAL_UINT16(main.fault_flags, peer.evaluate(ctx).fault_flags);
+  TEST_ASSERT_TRUE(peer.authorityState(ctx) == AuthorityState::kBackupCo2Standby);
+  TEST_ASSERT_FALSE(peer.takeoverLatched());
+
+  main.rx_timestamp_ms = 1040;
+  main.fault_flags |= rocket::protocol::kV3FaultBrownout;
+  peer.onPeerFrame(main);
+  TEST_ASSERT_TRUE(peer.authorityState(makeBackupCtx(1060)) == AuthorityState::kBackupTakeover);
+  TEST_ASSERT_TRUE(peer.takeoverLatched());
+}
+
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(testBatteryLowReportedSeparatelyFromBrownout);
   RUN_TEST(testHealthyPeerStaysBackupCo2Standby);
   RUN_TEST(testPeerStaleDistinctFromMismatchLatch);
   RUN_TEST(testMismatchLatchesAndNeverAutoClears);

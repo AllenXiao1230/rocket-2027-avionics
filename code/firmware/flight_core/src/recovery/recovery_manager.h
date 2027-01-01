@@ -37,6 +37,8 @@ class RecoveryManager {
   ChannelState channelState() const { return state_; }
   bool isLockedOut() const { return state_ == ChannelState::kLockedOut; }
   bool commandExecuted() const { return command_executed_; }
+  // Persist immediately on acceptance, even before the pulse ends.
+  bool checkpointLockedOut() const { return command_executed_ || isLockedOut(); }
 
  private:
   RecoveryManagerConfig config_;

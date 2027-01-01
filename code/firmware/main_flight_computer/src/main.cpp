@@ -130,6 +130,7 @@ bool g_bq_present = false;
 uint8_t g_bq_aux_byte = 0;
 uint16_t g_battery_mv = 0;
 bool g_battery_valid = false;
+uint32_t g_battery_sample_ms = 0;
 bool g_water_detected = false;
 bool g_mag_switch_active = false;
 
@@ -272,6 +273,7 @@ void flightControlTask(void *arg) {
     uint8_t bq_aux = 0;
     uint16_t batt_mv = 0;
     bool batt_valid = false;
+    uint32_t battery_sample_ms = 0;
     bool water_wet = false;
     portENTER_CRITICAL(&g_data_mux);
     imu_copy = g_latest_imu;
@@ -283,6 +285,7 @@ void flightControlTask(void *arg) {
     bq_aux = g_bq_aux_byte;
     batt_mv = g_battery_mv;
     batt_valid = g_battery_valid;
+    battery_sample_ms = g_battery_sample_ms;
     water_wet = g_water_detected;
     portEXIT_CRITICAL(&g_data_mux);
 
@@ -314,7 +317,7 @@ void flightControlTask(void *arg) {
     }
 
     const bool phys_safe_high = readPhysicalSafeHigh();
-    bool espnow_active = g_espnow.isActive();
+    const bool espnow_active = g_espnow.isActive();
 
     core::TelemetryV3Sample snap;
     core::RecoveryOutput rec_out;
@@ -371,7 +374,8 @@ void flightControlTask(void *arg) {
         faults |= protocol::kV3FaultSensorSaturated;
       }
       if (imu_copy.fifo_overrun) faults |= protocol::kV3FaultFifoOverrun;
-      if (batt_valid && batt_mv < 6600) faults |= protocol::kV3FaultBatteryLow;
+      batt_valid = core::mainBatteryValid(batt_valid, batt_mv, eval_now_ms, battery_sample_ms);
+      if (batt_valid && batt_mv < core::kMainBatteryMinMv) faults |= protocol::kV3FaultBatteryLow;
       if (g_servo_stall_latched) faults |= protocol::kV3FaultServoStall;
 
       const bool fatal_fault = g_imu.i2cConflictDetected();
@@ -390,15 +394,14 @@ void flightControlTask(void *arg) {
       fin.vertical_speed_valid = alt_est.vertical_speed_valid;
       fin.vertical_speed_mps = alt_est.vertical_speed_mps;
       fin.water_detected = water_wet;
-      fin.authority_state = auth;
 
       const core::FlightEvents fev = g_fsm.update(fin);
       cur_state = g_fsm.state();
 
       // 2026-12-30 decision (avionics#25): tear down ESP-NOW on LAUNCH_CONFIRMED (never block Core 1).
-      if (g_fsm.liftoffConfirmed() && espnow_active) {
+      if (core::FlightStateMachine::shouldStopMaintenance(g_fsm.liftoffConfirmed(), espnow_active)) {
         g_espnow.requestHardDisable();
-        espnow_active = false;
+        // Keep the inhibit until Core 0 acknowledges shutdown.
       }
 
       if (fev.state_changed) {
@@ -441,11 +444,12 @@ void flightControlTask(void *arg) {
       ilock.fresh_auth_required = g_attest.freshAuthRequired();
       ilock.fatal_fault = fatal_fault;
       ilock.channel_locked_out = g_recovery.isLockedOut();
-      ilock.battery_ready = !batt_valid || batt_mv >= 6600;
-      ilock.has_recovery_authority = (auth == core::AuthorityState::kMainPrimary);
+      ilock.battery_ready = core::mainBatteryReady(batt_valid, batt_mv);
+      ilock.has_recovery_authority = eval_ctx.local_config_valid && eval_ctx.local_recovery_capable;
       ilock.liftoff_confirmed = g_fsm.liftoffConfirmed();
       ilock.allow_autonomous_inflight_recovery = g_fsm.isInFlight();
 
+      const bool already_executed = g_recovery.commandExecuted();
       rec_out = g_recovery.update(eval_now_ms, ilock, fev.drogue_request || test_actuate_req);
       if (rec_out.stall_cutoff_triggered) {
         g_servo_stall_latched = true;
@@ -538,7 +542,11 @@ void flightControlTask(void *arg) {
       g_latest_local_peer_status = self_peer;
       portEXIT_CRITICAL(&g_data_mux);
 
-      if (core::elapsedMs(eval_now_ms, last_checkpoint_ms) >= kCheckpointPeriodMs) {
+      // Record the transition before applying the first output. Do not wait
+      // for the periodic checkpoint or for the end of the one-shot.
+      const bool accepted = !already_executed && g_recovery.commandExecuted();
+      if (accepted || fev.drogue_request ||
+          core::elapsedMs(eval_now_ms, last_checkpoint_ms) >= kCheckpointPeriodMs) {
         last_checkpoint_ms = eval_now_ms;
         if (g_fsm.isInFlight()) {
           storage::FlightCheckpointData cp;
@@ -549,7 +557,7 @@ void flightControlTask(void *arg) {
           cp.altitude_zero_valid = g_fsm.altitudeZeroValid();
           cp.altitude_zero_m = g_fsm.altitudeZeroM();
           cp.flight_elapsed_ms = g_fsm.flightElapsedMs(eval_now_ms);
-          cp.drogue_locked_out = g_recovery.isLockedOut();
+          cp.drogue_locked_out = g_recovery.checkpointLockedOut();
           cp.mismatch_latched = g_peer_eval.mismatchLatched();
           cp.takeover_latched = false;
           // Pure RAM RTC write on Core 1; NVS Flash flush deferred to Core 0!
@@ -600,7 +608,7 @@ void auxSensorTask(void *arg) {
 
     if ((tick_count++ % 5U) == 0U) {
       uint16_t batt_mv = g_aux.readBatteryMv();
-      bool batt_valid = (batt_mv > 1000);
+      bool batt_valid = (batt_mv > 1000 && batt_mv != UINT16_MAX);
       const bool wet = g_aux.readWaterDetected();
       const bool mag_sw = g_aux.readMagSwitchActive();
 
@@ -635,6 +643,7 @@ void auxSensorTask(void *arg) {
       portENTER_CRITICAL(&g_data_mux);
       g_battery_mv = batt_mv;
       g_battery_valid = batt_valid;
+      g_battery_sample_ms = now_ms;
       g_water_detected = wet;
       g_mag_switch_active = mag_sw;
       g_bq_aux_byte = bq_aux_byte;
@@ -698,6 +707,16 @@ void gnssTask(void *arg) {
   }
 }
 
+// Called with g_state_mutex held, including the final two-phase commit check.
+bool mainPackReadyForArm() {
+  portENTER_CRITICAL(&g_data_mux);
+  const uint16_t mv = g_battery_mv;
+  const bool valid = g_battery_valid;
+  const uint32_t sampled = g_battery_sample_ms;
+  portEXIT_CRITICAL(&g_data_mux);
+  return core::mainBatteryReady(core::mainBatteryValid(valid, mv, millis(), sampled), mv);
+}
+
 void applyDualDecision(const core::DualDecisionResult &res) {
   if (!res.valid) {
     return;
@@ -709,8 +728,15 @@ void applyDualDecision(const core::DualDecisionResult &res) {
     if (xSemaphoreTake(g_state_mutex, pdMS_TO_TICKS(20)) == pdTRUE) {
       const auto code = static_cast<protocol::CmdV3CmdCode>(res.cmd.cmd_code);
       if (code == protocol::CmdV3CmdCode::kArmRequest) {
-        g_software_armed = true;
-        g_attest.clearFreshAuthAfterNewSession();
+        if (g_fsm.state() != core::FlightState::kReady || !readPhysicalSafeHigh() ||
+            !mainPackReadyForArm()) {
+          both_ok = false;
+          ack.main_status = static_cast<uint8_t>(protocol::CmdV3AckStatus::kRejected);
+          ack.main_reject_bits |= protocol::kCmdV3RejectFlightPhaseForbidden;
+        } else {
+          g_software_armed = true;
+          g_attest.clearFreshAuthAfterNewSession();
+        }
       } else if (code == protocol::CmdV3CmdCode::kDisarmRequest) {
         g_software_armed = false;
       } else if (code == protocol::CmdV3CmdCode::kGroundTestEnter) {
@@ -734,7 +760,7 @@ void applyDualDecision(const core::DualDecisionResult &res) {
         g_gnss_config_req.store(true);
       }
       ack.main_state = static_cast<uint8_t>(g_fsm.state());
-      applied = true;
+      applied = both_ok;
       xSemaphoreGive(g_state_mutex);
     } else {
       // Fail-closed: cannot acquire state lock to commit command.
@@ -874,6 +900,7 @@ void peerUartTask(void *arg) {
             eval_ctx.local_gnss_expected_cfg_id = id.gnss_expected_cfg_id;
             const core::EvaluatedPeerSummary peer_sum = g_peer_eval.evaluate(eval_ctx);
             core::PreArmGateInputs pin;
+            pin.main_battery_ready = mainPackReadyForArm();
             pin.main_physical_safe_high = readPhysicalSafeHigh();
             pin.backup_physical_safe_high =
                 peer_sum.fresh &&
@@ -1079,7 +1106,7 @@ void espNowMaintTask(void *arg) {
     portEXIT_CRITICAL(&g_data_mux);
 
     const bool liftoff_conf = g_cached_liftoff_confirmed.load(std::memory_order_acquire);
-    if ((liftoff_conf || st >= core::FlightState::kAscent) && g_espnow.isActive()) {
+    if (core::FlightStateMachine::shouldStopMaintenance(liftoff_conf, g_espnow.isActive())) {
       g_espnow.hardDisable();
     } else if (g_espnow.isActive()) {
       g_espnow.updateSnapshot(snap);

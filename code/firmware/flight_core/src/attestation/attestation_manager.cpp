@@ -79,6 +79,10 @@ uint8_t AttestationManager::gnssQualFlags() const {
 
 PreArmGateResult AttestationManager::evaluatePreArm(const PreArmGateInputs &in) const {
   PreArmGateResult res;
+  if (!in.main_battery_ready) {
+    // No free Command v3 reject bit. The heartbeat carries BatteryNotReady.
+    res.reject_bits |= protocol::kCmdV3RejectFlightPhaseForbidden;
+  }
   if (!in.main_physical_safe_high || !in.backup_physical_safe_high) {
     res.reject_bits |= protocol::kCmdV3RejectPhysicalInhibitMismatch;
   }

@@ -14,6 +14,10 @@ archive/    preserved but non-production code
 
 `archive/` 不可成為 production dependency。`diagnostics/` 可以依賴 production app 的 read-only presentation/serial components，但 production firmware/app 不得依賴 diagnostic 或 archive code。
 
+## Rev2 dual flight computers
+
+Main 與 Backup 的本機狀態機各送出一次阻力傘判定事件。RecoveryManager 負責逐週期檢查互鎖、保留暫時阻擋的請求，以及接受後的單次鎖定。PeerEvaluator 的接管狀態只供診斷。v3 通訊格式不變。詳見 [ADR-0078](../../docs/adr/0078-independent-local-drogue-requests.md)。
+
 ## Production data flow
 
 ```text

@@ -31,7 +31,7 @@ ESP-NOW 是 ESP32-S3 的 2.4 GHz Wi-Fi vendor-specific action-frame 通訊；SX1
 
 ESP-NOW MAC 層送達成功不保證應用層收達；需要的可靠性必須另以 sequence、ack、timeout、retry 與應用層統計驗證。Semtech 也指出 SX1280 對 Wi-Fi 的抗擾會隨 SF、頻寬、Wi-Fi 波形與頻率偏移改變。[Espressif ESP-NOW reliability note](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/network/esp_now.html)，[Semtech FAQ：SX1280 Wi-Fi immunity](https://www.semtech.com/design-support/faq/P60)
 
-既定 Ground-Only Maintenance Link 邊界維持不變：ESP-NOW 只在 `SAFE`、`READY` 或 Ground Test Session 使用，並在 `ARMED` 前關閉。它不承載 Recovery Authority、recovery command、ARM 或其他飛行關鍵功能。
+本文原先假設 ESP-NOW 在 `ARMED` 前關閉。依 [ADR-0078](../adr/0078-independent-local-drogue-requests.md)，Rev2 在 `ARMED` 期間保留診斷及已驗簽的 DISARM，確認升空後請求關閉。共存測試須涵蓋這段時間。ARM、回收命令與 GNSS 設定仍禁止使用此鏈路。
 
 ## 3. 最終 RF coexistence gate
 

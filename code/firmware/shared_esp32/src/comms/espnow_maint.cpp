@@ -167,11 +167,16 @@ void EspNowMaint::hardDisable() {
     xSemaphoreGive(mutex_);
     return;
   }
-  active_.store(false, std::memory_order_release);
   esp_now_unregister_recv_cb();
-  esp_now_deinit();
+  const esp_err_t stopped = esp_now_deinit();
   WiFi.disconnect(true);
-  WiFi.mode(WIFI_OFF);
+  const bool wifi_off = WiFi.mode(WIFI_OFF) && WiFi.getMode() == WIFI_OFF;
+  if ((stopped != ESP_OK && stopped != ESP_ERR_ESPNOW_NOT_INIT) || !wifi_off) {
+    // Core 0 retries. Core 1 continues reporting the active-radio inhibit.
+    xSemaphoreGive(mutex_);
+    return;
+  }
+  active_.store(false, std::memory_order_release);
   portENTER_CRITICAL(&g_snap_mux);
   g_diag_req_pending = false;
   g_cmd_pending = false;

@@ -36,6 +36,7 @@ Isolated POF payload (零 RF 飛行 / 零航電連線, 12-22 腳位)
 
 ## 安全狀態
 
+- [ADR-0078](../docs/adr/0078-independent-local-drogue-requests.md) 規範兩路獨立的阻力傘判定、解保電壓檢查和暫時互鎖。
 - `main_flight_computer` 與 `backup_flight_computer` 採**編譯期三級互斥安全旗標**，預設建置目標鎖定為 **`rev2_observe_only`**（`BUILD_SAFETY_OBSERVE_ONLY`，編譯期移除致動與 LEDC 輸出程式碼）；`rev2_flight_live` 僅得於硬體修復、台架連續測試與雙通道 HIL 雙簽後使用。
 - 舊版 `firmware/flight_computer/` 維持 ObserveOnly（`kInhibitObserveOnlyBuild` 永不解除）。
 - `firmware/ground_receiver/` 預設純下行 RX，僅在最近 `2000 ms` 收到合法 Main `Telemetry v3` 發射架幀（`TEST`/`SAFE`/`READY`/`ARMED`）時於下行後 10 ms 放行 Command v3 上行（fail-closed）。
