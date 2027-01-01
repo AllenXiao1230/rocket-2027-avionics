@@ -1,4 +1,4 @@
-"""讀取並檢查 docs/site/data/ 的五組資料檔。格式錯誤會列出檔名、項目和原因。"""
+"""讀取並檢查 docs/site/data/ 的五組資料檔和任務狀態樹。格式錯誤會列出檔名、項目和原因。"""
 from __future__ import annotations
 
 import datetime as dt
@@ -85,6 +85,29 @@ def _check_item(item: dict, where: str, errors: list[str]) -> None:
             errors.append(f"{where}：待辦要有 text 和 owner")
         elif todo.get("due") is not None and not _is_date(todo["due"]):
             errors.append(f"{where}：待辦「{todo['text']}」的 due 要寫成 2027-01-07，沒定就填 null")
+
+
+def load_mission(groups: list[dict], data_dir: pathlib.Path = DATA_DIR) -> tuple[dict, list[str]]:
+    """任務狀態樹。回傳（資料、錯誤訊息）。"""
+    name = "mission.json"
+    try:
+        data = json.loads((data_dir / name).read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError) as exc:
+        return {}, [f"{name}：讀不到或格式錯誤（{exc}）"]
+    ids = {item.get("id") for group in groups for item in group["items"]}
+    errors = [f"{name}：缺少 {key}" for key in ("steps", "outcomes", "faults", "curves", "station") if not data.get(key)]
+    for fault in data.get("faults", []):
+        where = f"{name}「{fault.get('name')}」"
+        if not _is_text(fault.get("name")) or not _is_text(fault.get("text")):
+            errors.append(f"{where}：要有 name 和 text")
+        if fault.get("step") not in data.get("steps", []):
+            errors.append(f"{where}：step 不在 steps 裡")
+        if not fault.get("out") or any(o not in data.get("outcomes", []) for o in fault["out"]):
+            errors.append(f"{where}：out 不在 outcomes 裡")
+        for ref in fault.get("items", []):
+            if ref not in ids:
+                errors.append(f"{where}：找不到項目「{ref}」")
+    return data, errors
 
 
 def load_groups(data_dir: pathlib.Path = DATA_DIR) -> tuple[list[dict], list[dict], list[str]]:

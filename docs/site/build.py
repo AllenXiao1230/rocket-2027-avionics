@@ -9,6 +9,7 @@ Zero third-party dependencies. Reads:
   - PCB/datasheet/*.pdf, BOM/*, Rocket_gerber/*
   - code/protocol/schema/*.json, code/firmware/*
   - docs/site/data/*.json (五組資料，格式錯誤會停止建置)
+  - docs/site/data/mission.json、docs/site/mission/* (任務狀態樹)
   - docs/site/assets/* (圖和字型，嵌進網頁，離線也能看)
   - docs/site/issues_snapshot.json (由 fetch_issues.py 更新)
 
@@ -28,7 +29,7 @@ import re
 import subprocess
 import sys
 
-from site_data import load_groups
+from site_data import load_groups, load_mission
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE_DIR = ROOT / "docs" / "site"
@@ -213,8 +214,10 @@ def embed_assets(html: str) -> str:
 
 def main() -> int:
     groups, people, errors = load_groups()
+    mission, mission_errors = load_mission(groups)
+    errors += mission_errors
     if errors:
-        print("五組資料有錯，網頁沒有更新：", file=sys.stderr)
+        print("資料有錯，網頁沒有更新：", file=sys.stderr)
         for message in errors:
             print(f"  - {message}", file=sys.stderr)
         return 1
@@ -246,6 +249,7 @@ def main() -> int:
         "groups": groups,
         "people": people,
         "parent": load_parent(),
+        "mission": mission,
     }
 
     tpl = TEMPLATE.read_text(encoding="utf-8")
@@ -256,6 +260,11 @@ def main() -> int:
         print(f"ERROR: marker {marker} missing in template", file=sys.stderr)
         return 1
 
+    for mark, name in (("/*__MISSION_CSS__*/", "tree.css"), ("<!--__MISSION_HTML__-->", "tree.html"), ("/*__MISSION_JS__*/", "tree.js")):
+        if tpl.count(mark) != 1:
+            print(f"ERROR: marker {mark} missing in template", file=sys.stderr)
+            return 1
+        tpl = tpl.replace(mark, (SITE_DIR / "mission" / name).read_text(encoding="utf-8").strip())
     html = embed_assets(tpl).replace(marker, f"window.__ROCKET_DATA__ = {data_json};", 1)
     DIST_HTML.parent.mkdir(parents=True, exist_ok=True)
     DIST_HTML.write_text(html, encoding="utf-8", newline="\n")

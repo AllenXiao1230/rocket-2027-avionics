@@ -228,6 +228,22 @@
   .links { margin-top: 24px; } .links .rel { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
   .go { display: inline-block; margin-top: 18px; padding: 8px 16px; border-radius: 9px; background: var(--pri); color: var(--onpri); text-decoration: none; font-weight: 600; }
   .go:hover { background: var(--bar); }
+
+  /* 任務狀態樹 */
+  [data-o] { --o: var(--amber); } [data-o="危險"] { --o: var(--red); } [data-o="部分成功"] { --o: var(--pri); } [data-o="完全成功"] { --o: var(--green); }
+  .oc { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--o); white-space: nowrap; }
+  .oc::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: var(--o); }
+  .plain li > a + .oc { float: right; margin-left: 12px; }
+  .seg-ctl a { padding: 6px 14px; border-radius: 7px; color: var(--ink2); text-decoration: none; white-space: nowrap; }
+  .seg-ctl a:hover { color: var(--ink); }
+  .seg-ctl a[aria-current] { background: light-dark(#FFFFFF, #35526D); color: var(--ink); font-weight: 700; box-shadow: 0 1px 3px rgb(0 0 0 / .18); }
+  .tree-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 40px; }
+  .mission { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 12px 40px; align-items: center; margin-top: 36px; background: var(--card); border-radius: var(--r); box-shadow: var(--sh); padding: 20px 24px; color: var(--ink); text-decoration: none; }
+  .mission:hover { box-shadow: var(--sh), 0 0 0 2px var(--pri); }
+  .mission h2 { font-size: 19px; line-height: 1.4; } .mission p { color: var(--ink2); margin: 4px 0 14px; max-width: 44ch; text-wrap: balance; }
+  .mission div div { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .mission svg { width: 100%; height: 132px; display: block; } .mission path { fill: none; stroke: var(--muted); stroke-width: 1.5; opacity: .45; vector-effect: non-scaling-stroke; }
+  .mission path:last-of-type { stroke: var(--pri); stroke-width: 3; opacity: 1; } .mission line { stroke: var(--line); vector-effect: non-scaling-stroke; }
   .fix { margin-top: 28px; }
 
   /* 總表 */
@@ -375,7 +391,7 @@
     .wrap { padding: 0 16px; }
     .head-row { padding: 12px 16px 6px; } .wordmark { font-size: 16px; } .mode { margin-left: auto; }
     .search { order: 3; flex: 0 0 100%; } .search input { height: 42px; font-size: 16px; } .search .ico { top: 12px; } .hits { right: auto; left: 0; }
-    .main-nav { gap: 0; justify-content: space-between; } .main-nav a { padding: 9px 6px; font-size: 14.5px; } .main-nav .gap { margin: 10px 3px; }
+    .main-nav { gap: 0; justify-content: space-between; } .main-nav a { padding: 9px 3px; font-size: 14px; } .main-nav .gap { margin: 10px 1px; }
     .hero { padding: 26px 0 24px; }
     .hero h1 { font-size: 42px; }
     .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; width: 100%; } .nums dd { font-size: 27px; }
@@ -399,7 +415,9 @@
     .day li a { grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 0 10px; padding: 6px 8px; } .day li span:last-child { grid-column: 2; text-align: left; }
     .band { padding: 20px 0; } .band h1 { font-size: 27px; } .band h1 .gi { width: 40px; height: 40px; }
     .cards { grid-template-columns: minmax(0, 1fr); gap: 10px; } .cards a { padding: 14px 16px; } .cards p { margin-bottom: 8px; }
-    .more-cols, .cols { grid-template-columns: minmax(0, 1fr); }
+    .more-cols, .cols, .mission { grid-template-columns: minmax(0, 1fr); }
+    body:has(.tree-head) .site-head { position: static; } /* 手機往下挑狀況時，留位置給黏在上面的曲線 */
+    .mission { padding: 16px; } .mission svg { height: 96px; } .tree-head .seg-ctl { display: flex; flex-wrap: nowrap; width: 100%; } .tree-head .seg-ctl a { flex: 1; text-align: center; padding: 8px 6px; }
     .flow { grid-template-columns: minmax(0, 1fr); gap: 34px; } .flow .me { order: 0; max-width: none; grid-auto-flow: column; justify-content: center; align-items: center; }
     .flow .me::before, .flow .me::after { left: 50%; right: auto; top: auto; margin: 0 0 0 -16px; transform: rotate(90deg); } .flow .me::before { bottom: calc(100% + 11px); } .flow .me::after { top: calc(100% + 11px); }
     .rows .hd { display: none !important; }
@@ -1126,9 +1144,13 @@
   <span>資料在 <a href="https://github.com/AllenXiao1230/rocket-2027-avionics/tree/main/docs/site/data" target="_blank" rel="noopener">GitHub 的 docs/site/data</a></span>
 </div></footer>
 
+<template id="missionTpl"><style>/*__MISSION_CSS__*/</style><!--__MISSION_HTML__--></template>
 <script>
 /*__ROCKET_DATA__*/
-const D = Object.assign({ meta: {}, adrs: [], glossary: [], docs: [], datasheets: [], bom: [], gerber: [], schemas: [], firmware: [], issues: [], groups: [], people: [], parent: {} }, window.__ROCKET_DATA__);
+function missionTree(ROOT, M, IMG, REL, MARK) {
+/*__MISSION_JS__*/
+}
+const D = Object.assign({ meta: {}, adrs: [], glossary: [], docs: [], datasheets: [], bom: [], gerber: [], schemas: [], firmware: [], issues: [], groups: [], people: [], parent: {}, mission: { faults: [], outcomes: [], curves: {} } }, window.__ROCKET_DATA__);
 const $ = id => document.getElementById(id);
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
@@ -1138,6 +1160,7 @@ const ITEMS = new Map();
 GROUPS.forEach(g => g.items.forEach(i => ITEMS.set(i.id, Object.assign(i, { g }))));
 const ISSUES = new Map(D.issues.map(i => [i.key, i]));
 const SE = GROUPS.find(g => g.key === 'se');
+const FAULTS = D.mission.faults, faultUrl = n => '#tree/' + encodeURIComponent(n);
 const EDGES = [...ITEMS.values()].flatMap(i => i.links.map(l => ({ ...l, from: i.id })));
 const CHAPTERS = {
   avsys: ['av', '航電系統圖'], power: ['av', '電源拓樸'], ic: ['av', '電路與 IC'], fsm: ['av', '狀態機模擬'],
@@ -1255,6 +1278,7 @@ function viewHome() {
         <span class="pips" role="img" aria-label="${count}" title="每格一項，填得越高越接近完成。${count}">${g.items.map(i => `<i class="${i.blocked ? 'stuck' : ''}" style="--p:${LEVEL[i.status]}%"></i>`).join('')}</span>
         <span class="foot"><span>${g.items.length} 項${stuck ? `，<span class="red">${stuck} 項卡住</span>` : ''}</span><span class="${d && daysTo(d.date) < 0 ? 'red' : ''}">${d ? `最近 ${md(d.date)}` : '期限未定'}</span></span></a>`;
     }).join('')}</div></section>
+    ${missionCard()}
     <div class="duo">
       <section class="panel"><h2>兩週內到期<small>${soon.length} 件${late ? `，<span class="red">${late} 件逾期</span>` : ''}</small></h2>
         <div class="strip" id="strip" role="group" aria-label="選一天">${Array.from({ length: 15 }, (_, n) => {
@@ -1338,6 +1362,7 @@ function viewItem(i) {
       ${listBox('測試', i.tests.map(t => `<li>${esc(t.name)}<small>${esc(t.id)}，${t.date ? `${md(t.date)}（${week(t.date)}）` : '日期待定'}${t.done ? '，已完成' : ''}${t.note && t.date ? `，${esc(t.note)}` : ''}</small></li>`))}
     </div><div>
       ${box('待辦', `<ul class="plain">${todoLis(i)}</ul>`)}
+      ${listBox('它出狀況會怎樣', FAULTS.filter(f => f.items.includes(i.id)).map(f => `<li><a href="${faultUrl(f.name)}">${esc(f.name)}</a>${outcome(f.out[0], f.out.join('或'))}<small>${esc(f.text)}</small></li>`))}
       ${listBox('文件', [...i.pages.map(p => `<li><a href="#${p}">${esc(CHAPTERS[p][1])}</a></li>`), ...i.docs.map(([n, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(n)}</a></li>`)])}
     </div></div>
     ${r.in.length + r.out.length + r.con.length ? `<section class="box" style="margin-top:20px"><h2>跟誰有關</h2>
@@ -1426,19 +1451,50 @@ function drawGraph() {
     (near.size ? '' : '<p class="muted" style="margin-top:12px">這種關係還沒有資料。</p>');
 }
 
+// ---- 任務狀態樹 ----
+// 資料在 data/mission.json，畫面在 mission/。畫面放進 shadow root，樣式不會跟手冊站互相影響
+const outcome = (o, label = o) => `<span class="oc" data-o="${esc(o)}">${esc(label)}</span>`;
+function missionCard() {
+  const c = Object.entries(D.mission.curves).sort((a, b) => (a[0] === '全部正常') - (b[0] === '全部正常')), end = Math.max(...c.map(x => x[1].alt.length));
+  return `<a class="mission" href="#tree"><div><h2>任務狀態樹</h2><p>從組裝到撈回，挑一種狀況，看火箭會飛成怎樣、走到哪種結局。</p><div>${D.mission.outcomes.map(o => outcome(o)).join('')}</div></div>
+    <svg viewBox="0 0 ${end} 3400" preserveAspectRatio="none" role="img" aria-label="各種狀況的模擬高度曲線"><line x1="0" x2="${end}" y1="3390" y2="3390"/>${c.map(([, v]) => `<path d="M${v.alt.map((h, t) => `${t} ${3390 - h}`).join('L')}"/>`).join('')}</svg></a>`;
+}
+const TREE_TABS = [['fly', '一趟飛行'], ['all', '整棵樹'], ['chute', '開傘'], ['gcs', '地面站']];
+let mission, missionHost;
+function viewTree(arg) {
+  const fault = FAULTS.some(f => f.name === arg) ? arg : '', tab = !fault && TREE_TABS.some(t => t[0] === arg) ? arg : 'fly';
+  $('view').innerHTML = `<div class="view-head tree-head"><div><h1>任務狀態樹</h1><p>火箭從組裝到撈回，哪裡出狀況，最後就會走到不同的結局。都是電腦模擬，還沒有實際飛過。</p></div>
+    <nav class="seg-ctl" aria-label="任務狀態樹的分頁">${TREE_TABS.map(([k, n]) => `<a href="#tree/${k}"${k === tab ? ' aria-current="page"' : ''}>${n}</a>`).join('')}</nav></div>`;
+  if (!missionHost) {
+    missionHost = document.createElement('div');
+    missionHost.attachShadow({ mode: 'open' }).append($('missionTpl').content.cloneNode(true));
+  }
+  $('view').append(missionHost);
+  if (!mission) {
+    // 借用火箭圖樣式裡已經嵌好的圖，不用再嵌一次
+    const probe = document.createElement('i'), wrap = document.createElement('div'); wrap.className = 'rk'; wrap.append(probe); document.body.append(wrap);
+    const img = getComputedStyle(probe).backgroundImage.slice(5, -2); wrap.remove();
+    const rel = n => { const ids = (FAULTS.find(f => f.name === n) || { items: [] }).items; return ids.length ? `<div class="rels">相關項目${ids.map(id => `<a href="#item/${id}">${esc(ITEMS.get(id).name)}</a>`).join('')}</div>` : ''; };
+    mission = missionTree(missionHost.shadowRoot, D.mission, img, rel, n => history.replaceState(null, '', faultUrl(n)));
+  }
+  mission.open(tab, fault);
+}
+
 // ---- 切換頁面 ----
-const NAV = [['home', '總覽'], ...GROUPS_ORDER.map(g => [g.key, g.group]), null, ['table', '總表'], ['graph', '關係圖']];
+const NAV = [['home', '總覽'], ...GROUPS_ORDER.map(g => [g.key, g.group]), null, ['table', '總表'], ['graph', '關係圖'], ['tree', '狀態樹']];
 $('mainNav').innerHTML = NAV.map(n => n ? `<a href="#${n[0]}" data-nav="${n[0]}">${esc(n[1])}</a>` : '<span class="gap"></span>').join('');
 function route() {
   const [name, arg] = decodeURIComponent(location.hash.slice(1)).split('/');
   const group = GROUPS.find(g => g.key === name), item = name === 'item' && ITEMS.get(arg), chapter = CHAPTERS[name];
   let nav = 'home', title = '';
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', !!chapter && p.id === 'tab-' + name));
+  if (mission && name !== 'tree') mission.hide();
   $('chapterHead').hidden = !chapter; $('view').hidden = !!chapter; $('top').innerHTML = '';
   if (group) { viewGroup(group); nav = name; title = group.full; }
   else if (item) { viewItem(item); nav = item.g.key; title = item.name; }
   else if (name === 'table') { viewTable(); nav = name; title = '總表'; }
   else if (name === 'graph') { viewGraph(arg); nav = name; title = '關係圖'; }
+  else if (name === 'tree') { viewTree(arg); nav = name; title = '任務狀態樹'; }
   else if (chapter) {
     const g = GROUPS.find(x => x.key === chapter[0]); nav = g.key; title = chapter[1];
     $('top').innerHTML = band(g.key, `<div class="crumb"><a href="#${g.key}">${esc(g.full)}</a></div><h1>${gi(g.key)}${esc(title)}</h1>`, '');
@@ -1458,6 +1514,7 @@ function search() {
   if (!q) { $('hits').hidden = true; return; }
   const out = [
     ...[...ITEMS.values()].filter(i => has([i.name, i.summary, i.owner, ...i.specs.flat()].join(' '))).map(i => ['#item/' + i.id, i.name, i.g.group]),
+    ...FAULTS.filter(f => has(f.name + ' ' + f.text)).map(f => [faultUrl(f.name), f.name, '狀態樹']),
     ...Object.entries(CHAPTERS).filter(([, c]) => has(c[1])).map(([k, c]) => ['#' + k, c[1], '詳細資料']),
     ...D.issues.filter(i => i.state === 'OPEN' && has(`#${i.number} ${i.title}`)).map(i => [i.url, issueTitle(i), `Issue #${i.number}`]),
   ].slice(0, 12);
@@ -1475,7 +1532,7 @@ $('globalSearch').addEventListener('focus', search);
 $('globalSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { const a = $('hits').querySelector('a'); if (a) a.click(); } });
 $('hits').addEventListener('click', e => {
   const a = e.target.closest('a'); if (!a) return;
-  if (/^#(item|avsys|power|fsm|firmware|checklist|competition|parent|recovery)/.test(a.getAttribute('href'))) { $('globalSearch').value = ''; $('globalSearch').dispatchEvent(new Event('input')); }
+  if (/^#(item|tree|avsys|power|fsm|firmware|checklist|competition|parent|recovery)/.test(a.getAttribute('href'))) { $('globalSearch').value = ''; $('globalSearch').dispatchEvent(new Event('input')); }
   $('hits').hidden = true;
 });
 document.addEventListener('click', e => { if (!e.target.closest('.search')) $('hits').hidden = true; });
