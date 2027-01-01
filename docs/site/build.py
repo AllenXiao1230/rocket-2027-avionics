@@ -9,6 +9,7 @@ Zero third-party dependencies. Reads:
   - PCB/datasheet/*.pdf, BOM/*, Rocket_gerber/*
   - code/protocol/schema/*.json, code/firmware/*
   - docs/site/data/*.json (五組資料，格式錯誤會停止建置)
+  - docs/site/assets/* (圖和字型，嵌進網頁，離線也能看)
   - docs/site/issues_snapshot.json (由 fetch_issues.py 更新)
 
 Outputs:
@@ -19,6 +20,7 @@ Outputs:
 """
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import json
 import pathlib
@@ -198,6 +200,17 @@ def collect_docs() -> list[dict]:
     return out
 
 
+def embed_assets(html: str) -> str:
+    """把範本裡的 "assets/檔名" 換成 data URI，輸出維持單一檔案。"""
+    mime = {".webp": "image/webp", ".woff2": "font/woff2"}
+
+    def data_uri(m: re.Match) -> str:
+        p = SITE_DIR / "assets" / m.group(1)
+        return f'"data:{mime[p.suffix]};base64,{base64.b64encode(p.read_bytes()).decode()}"'
+
+    return re.sub(r'"assets/([\w.-]+)"', data_uri, html)
+
+
 def main() -> int:
     groups, people, errors = load_groups()
     if errors:
@@ -243,7 +256,7 @@ def main() -> int:
         print(f"ERROR: marker {marker} missing in template", file=sys.stderr)
         return 1
 
-    html = tpl.replace(marker, f"window.__ROCKET_DATA__ = {data_json};", 1)
+    html = embed_assets(tpl).replace(marker, f"window.__ROCKET_DATA__ = {data_json};", 1)
     DIST_HTML.parent.mkdir(parents=True, exist_ok=True)
     DIST_HTML.write_text(html, encoding="utf-8", newline="\n")
     OVERVIEW_HTML.write_text(html, encoding="utf-8", newline="\n")
