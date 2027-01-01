@@ -92,6 +92,9 @@ html:not(.js) :is(.needs-js, .try-form label, .try-form input) { display: none; 
 .film-live .film-captions > li[data-ground] { bottom: 44%; }
 .film-title { font-size: clamp(1.625rem, 2.5vw, 2.25rem); }
 .film-text p { font-weight: 500; }
+/* 字幕底下墊一塊深藍：天空、雲、海面的明暗一直變，手機上還會疊到箭尾 */
+.film-live .film-text { padding: 1rem 1.25rem 1.125rem; border-radius: 0.25rem; background: rgb(20 32 61 / 72%); color: #fff; text-shadow: none; }
+.film-live .film-text p { margin-top: 0.375rem; }
 .film-live .film-stage[data-ink="white"] :is(.film-captions, .film-altimeter) { text-shadow: 0 0 0.75rem rgb(20 32 61 / 65%); }
 
 /* 沿著箭身走一趟：整枚箭身含尾翼都看得到，文字放在下面 */
@@ -197,14 +200,18 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary::after { content: ""; flex: none; width: 0.75rem; height: 0.75rem; border: solid; border-width: 0 3px 3px 0; rotate: 45deg; translate: -0.25rem -0.125rem; }
 .faq details[open] summary::after { rotate: 225deg; translate: -0.25rem 0.125rem; }
-.faq details p { max-width: 40rem; padding-bottom: 1.75rem; }
+.faq .answer { max-width: 40rem; padding-bottom: 1.75rem; }
+.faq .answer p + p { margin-top: 0.875rem; }
 @media (min-width: 60.01rem) {
-  .js .faq .section-body { min-height: 21.5rem; padding-right: 54%; }
-  .js .faq summary { padding-inline: 1.25rem; margin-inline: -1.25rem; }
+  /* 題目平分整個高度，11 題剛好一頁看完 */
+  .js .faq .section-body { display: flex; flex-direction: column; min-height: 27.5rem; padding-right: 54%; }
+  .js .faq details { flex: 1; display: flex; flex-direction: column; border-top-width: 2px; }
+  .js .faq details:last-child { border-bottom-width: 2px; }
+  .js .faq summary { flex: 1; padding: 0 1.25rem; margin-inline: -1.25rem; font-size: clamp(1.125rem, min(1.5vw, 2.6svh), 1.375rem); }
   .js .faq summary::after { rotate: -45deg; translate: 0 0; }
   .js .faq details[open] summary { background: var(--navy); color: var(--white); }
   .js .faq details[open] summary::after { rotate: -45deg; }
-  .js .faq details[open] p {
+  .js .faq details[open] .answer {
     position: absolute; right: 0; top: 0; bottom: 0; display: grid; align-content: center; width: 48%; max-width: none; padding: 3rem;
     background: var(--sky); font-size: clamp(1.25rem, 1.8vw, 1.625rem); font-weight: 500; line-height: 1.9;
   }

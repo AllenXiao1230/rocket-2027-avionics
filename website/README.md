@@ -34,7 +34,7 @@ python tools/serve.py
 
 ## 開場影片
 
-- 兩個檔：`assets/film/film.mp4`（桌機橫式）和 `film-m.mp4`（手機直式），每秒 120 格，約 27 秒，沒有聲音。每一格都是 Blender 算的，沒有補幀。
+- 兩個檔：`assets/film/film.mp4`（桌機橫式）和 `film-m.mp4`（手機直式），每秒 60 格，約 40 秒，沒有聲音。每一格都是 Blender 算的，沒有補幀。
 - 往下捲一下或按「看它怎麼飛」就開始播，播完才會進下一段。一直往下捲會快轉，往回捲會倒帶，按「跳過動畫」直接離開。
 - 字幕在 `index.html` 的 `.film-captions`，`data-from`、`data-to` 是起訖秒數，`data-ink` 是字的深淺。
 - 開了「減少動態」或「省流量」、關掉 JavaScript、影片載不到、或直接點開檔案時，會變成一張圖配一段字的靜態版。

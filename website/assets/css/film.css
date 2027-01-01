@@ -30,7 +30,7 @@
   object-fit: cover; object-position: var(--film-focus) 50%;
 }
 .film-intro { position: relative; padding: calc(var(--film-inset) + 1.5rem) var(--film-gutter) 1.5rem; }
-.film-video, .film-veil, .film-altimeter, .film picture[hidden] { display: none; }
+.film-video, .film-altimeter, .film picture[hidden] { display: none; }
 .film-captions { display: grid; gap: clamp(3rem, 8vw, 6rem); margin: 0; padding: clamp(2.5rem, 6vw, 5rem) var(--film-gutter); list-style: none; }
 .film-captions > li { display: grid; gap: 1.5rem clamp(1.5rem, 4vw, 4rem); align-items: center; }
 .film-still img { display: block; width: 100%; height: auto; max-height: 85vh; object-fit: cover; object-position: var(--film-focus) 50%; }
@@ -49,14 +49,13 @@
     height: calc(100lvh - var(--film-top));   /* 手機網址列收起來時底部不露縫 */
     overflow: hidden; overflow: clip;
   }
-  .film-live .film-poster, .film-live .film-poster img, .film-live .film-video, .film-live .film-veil {
+  .film-live .film-poster, .film-live .film-poster img, .film-live .film-video {
     display: block; position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
   }
   .film-live .film-video { opacity: 0; }
   .film-live .film-stage.is-drawn .film-video { opacity: 1; }
   .film-live .film-video { object-fit: cover; }
   .film-live .film-stage.is-drawn .film-poster { visibility: hidden; }
-  .film-live .film-veil { background: var(--film-fog); opacity: 0; pointer-events: none; will-change: opacity; }
 
   /* 文字層只用最小可視高度，網址列展開時也不會被切掉 */
   .film-live .film-intro, .film-live .film-captions, .film-live .film-altimeter {

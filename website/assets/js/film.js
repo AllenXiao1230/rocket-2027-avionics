@@ -9,8 +9,6 @@
   const REWIND = 14;        // 往回捲時，每秒最多倒幾秒
   const FADE = 0.4;         // 字幕淡入淡出（秒）
   const SHIFT = 16;         // 字幕位移（px）
-  const VEIL_REACH = 0.28;  // 穿雲白霧前後各幾秒
-  const VEIL_MAX = 0.6;
 
   const root = document.documentElement;
   root.classList.add("js");
@@ -29,10 +27,7 @@
     if (!section) return;
     const stage = section.querySelector(".film-stage");
     const video = section.querySelector("video");
-    const veil = section.querySelector(".film-veil");
-    const numbers = (s) => (s || "").split(",").filter((x) => x.trim()).map(Number);
     const last = Number(section.dataset.seconds);
-    const veils = numbers(section.dataset.veil);
     const captions = [...section.querySelectorAll(".film-captions > li")].map((el) => ({
       el, from: Number(el.dataset.from), to: Number(el.dataset.to), ink: el.dataset.ink || "navy",
     }));
@@ -149,9 +144,6 @@
         if (current) current.el.classList.add("is-active");
         active = current;
       }
-      const reach = veils.reduce((m, v) => Math.max(m, 1 - Math.abs(pos - v) / VEIL_REACH), 0);
-      put(veil, "opacity", (reach * reach * (3 - 2 * reach) * VEIL_MAX).toFixed(3));
-      if (reach > 0.4) tone = "navy";          // 霧裡白字看不見
       if (tone !== ink) stage.dataset.ink = ink = tone;
       if (altimeter) altimeter(pos, put);
       emit(tone);
