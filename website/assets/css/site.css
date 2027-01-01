@@ -111,7 +111,8 @@ html:not(.js) :is(.needs-js, .try-form label, .try-form input) { display: none; 
 .walk-rocket img:nth-child(2) { width: 662px; }
 .walk-rocket img:nth-child(3) { width: 459px; }
 .walk-rocket img:nth-child(4) { width: 1531px; }
-.walk-rocket img:nth-child(5) { width: 1470px; }
+/* 尾翼比箭身其他段高，這張圖上下各多 20 格（1540 對 1500） */
+.walk-rocket img:nth-child(5) { width: 1470px; height: 102.667%; margin-top: calc(var(--rocket-h) * -0.01333); }
 .walk-name {
   position: absolute; left: 45.4%; width: 20.6%; top: 50%; translate: 0 -50%; text-align: center; white-space: nowrap;
   font-size: calc(var(--rocket-h) * min(0.15, 1.36 / var(--chars, 5))); font-weight: 600; line-height: 1; letter-spacing: 0.04em; color: rgb(20 32 61 / 78%);
@@ -122,8 +123,9 @@ html:not(.js) :is(.needs-js, .try-form label, .try-form input) { display: none; 
 .stop-2 { left: 11.5%; }
 .stop-3 { left: 22.6%; }
 .stop-4 { left: 34.3%; }
-.stop-5 { left: 50%; }
-.stop-6 { left: 82%; width: 21rem; }
+.stop-5 { left: 47.4%; }
+.stop-6 { left: 61.1%; }
+.stop-7 { left: 82%; width: 21rem; }
 .walk-ruler { display: none; }
 .walk-note { position: absolute; right: var(--gutter); bottom: 1.25rem; font-size: 0.875rem; }
 /* 沒有捲動版時，箭身自己橫向捲 */
@@ -343,15 +345,21 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
 }
 @media (max-width: 45rem) {
   .walk-head { width: 84vw; }
-  .stop, .stop-6 { width: min(19rem, 80vw); }
-  .walk-note { right: auto; left: var(--gutter); bottom: 2.75rem; padding-right: var(--gutter); }
+  .stop, .stop-7 { width: min(19rem, 80vw); }
+  /* 附註會跟著頁面往上捲，停在尺標下面才不會壓到 */
+  .walk-note { right: auto; left: var(--gutter); bottom: 0.75rem; padding-right: var(--gutter); font-size: 0.8125rem; }
+  .walk.is-live .walk-ruler { bottom: 2.75rem; }
   .gates, .team, .tests, .faq, .schedule { height: auto; min-height: 0; padding-block: calc(var(--header) + 2rem) 3.5rem; }
   .groups { margin-top: 2.5rem; }
   .gate-list { display: block; }
   .gate-list li { display: block; margin-bottom: 2.5rem; }
   .gate-list li:nth-child(n) img { height: 17rem; margin-top: 0; }
   .test-list img { flex: none; height: 13rem; }
-  .film-live .film-skip { top: auto; bottom: auto; top: calc(var(--header) + 0.5rem); }
+  .film-live .film-skip { bottom: auto; top: calc(var(--header) + 0.5rem); }
+  .brand, .film-live .film-skip, .contact a { min-height: 2.75rem; }   /* 手指好按：至少 44 格高 */
+  .film-live .film-skip, .contact a { align-items: center; }
+  .film-live .film-skip { display: flex; }
+  .contact a { display: inline-flex; }
   .section-intro { margin-bottom: 2.25rem; }
   .deal { grid-template-columns: minmax(0, 1fr); }
   .course { margin-top: 2rem; }
