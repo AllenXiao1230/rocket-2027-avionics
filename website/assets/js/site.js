@@ -150,6 +150,9 @@
   $$(".faq summary").forEach((s) => s.addEventListener("click", (e) => {
     if (wide.matches && s.parentElement.open) e.preventDefault();
   }));
+  const openOne = () => { if (wide.matches && !$(".faq details[open]")) $(".faq details").open = true; };
+  wide.addEventListener("change", openOne);
+  openOne();                                      // 手機版一開始全部收起
 
   // 賽程：過了截止日標成完成
   const today = new Date();

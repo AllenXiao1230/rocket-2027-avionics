@@ -7,6 +7,7 @@
 }
 
 :root {
+  color-scheme: only light;   /* 只有淺色版：不讓手機的深色模式自己改色，改一半字會看不見 */
   --sky: #c9e0ef;
   --pink: #f5a1a0;
   --white: #f6f4f2;
@@ -105,6 +106,7 @@ html:not(.js) :is(.needs-js, .try-form label, .try-form input) { display: none; 
 .walk-head h2 { font-size: clamp(2.5rem, 4vw, 3.75rem); }
 .walk-head p { max-width: 25rem; margin-top: 1.5rem; font-weight: 500; }
 .walk-body { position: relative; flex: none; margin-right: 12vw; }
+.walk :is(.walk-head, .stop:not(.stop-7), .walk-ruler, .walk-note) { background: var(--sky); color: var(--navy); }   /* 字自己帶底色，被外掛改色時才會一起變 */
 .walk-rocket { position: relative; top: var(--axis); display: flex; height: var(--rocket-h); margin-top: calc(var(--rocket-h) / -2); }
 .walk-rocket img { flex: none; max-width: none; height: 100%; }
 .walk-rocket img:nth-child(1) { width: 275px; }
@@ -350,7 +352,6 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
   .walk-note { right: auto; left: var(--gutter); bottom: 0.75rem; padding-right: var(--gutter); font-size: 0.8125rem; }
   .walk.is-live .walk-ruler { bottom: 2.75rem; }
   .gates, .team, .tests, .faq, .schedule { height: auto; min-height: 0; padding-block: calc(var(--header) + 2rem) 3.5rem; }
-  .groups { margin-top: 2.5rem; }
   .gate-list { display: block; }
   .gate-list li { display: block; margin-bottom: 2.5rem; }
   .gate-list li:nth-child(n) img { height: 17rem; margin-top: 0; }
@@ -360,8 +361,6 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
   .film-live .film-skip, .contact a { align-items: center; }
   .film-live .film-skip { display: flex; }
   .contact a { display: inline-flex; }
-  .section-intro { margin-bottom: 2.25rem; }
-  .deal { grid-template-columns: minmax(0, 1fr); }
   .course { margin-top: 2rem; }
   .course-line, .dates li:nth-child(n).is-next::after { display: none; }
   .dates { border-left: 2px solid #fff; }
@@ -370,14 +369,42 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
   .dates li:last-child { padding-bottom: 0; }
   .gate-list, .test-list { grid-template-columns: minmax(0, 1fr); gap: 2.75rem; }
   .gate-list li:nth-child(n) img { height: 15rem; }
-  .groups { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .people { font-size: 1.25rem; }
   .team::after { background: rgb(14 18 38 / 68%); }
   .partner { overflow: clip; }
   .try-rocket { width: 175%; margin: 0 0 0 -75%; }
   .try-form .button { width: 100%; justify-content: center; }
   .try-form input { flex-basis: 100%; }
-  .deal { margin-top: 1rem; }
+
+  /* 手機字級：段標 41、小標 25、人名 24、引言 18、內文 17、註解 14。文字置中；問答和賽程是清單，維持靠左好讀 */
+  h2 { font-size: clamp(2.125rem, 10.5vw, 2.625rem); line-height: 1.2; }
+  :is(.gates-head, .team-head, .tests-head, .schedule-head, .faq > h2, .partner, .gate-list, .test-list, .groups, .site-footer) { text-align: center; }
+  /* 置中的字照標點斷行，不拆詞；一句放不下才硬斷 */
+  :is(.gates-head, .team-head, .tests-head, .schedule-head, .gate-list, .test-list, .groups, .partner, .site-footer) p, .deal dd { text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+  :is(.gates-head, .team-head, .tests-head, .schedule-head) p, .partner .section-intro { margin-top: 1rem; font-size: 1.125rem; line-height: 1.75; }
+  .tests-head { display: block; margin-bottom: 2.25rem; }
+  .gate-list h3, .test-list h3, .groups h3, .deal h3 { font-size: 1.5625rem; }
+  .gate-list p, .test-list p { margin-top: 0.5rem; }
+
+  .groups { display: block; margin-top: 3rem; }
+  .groups > li + li { margin-top: 3rem; }
+  .people { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; margin-top: 0.5rem; font-size: 1.5rem; line-height: 1.6; letter-spacing: 0.04em; }
+  .people small { margin-left: 0.375rem; font-size: 0.875rem; }
+  .groups p { max-width: none; margin-top: 0.5rem; font-size: 1.0625rem; line-height: 1.7; }
+
+  .partner { gap: 2.25rem; padding-block: 3.5rem; }
+  .partner .section-intro { margin: 1rem auto 1.75rem; }
+  .try-form input { text-align: center; }
+  .deal { grid-template-columns: minmax(0, 1fr); gap: 3.5rem; }
+  .deal h3 + p { margin-top: 0.5rem; }
+  .deal dl { display: block; margin-top: 1.5rem; }
+  .deal dt { margin-top: 1.25rem; font-size: 1.1875rem; }
+  .deal dd { margin-top: 0.125rem; }
+
+  .site-footer { display: flex; flex-direction: column; gap: 1rem; padding-block: 2.5rem; }
+  .site-footer img { width: 7.5rem; }
+  .contact { justify-content: center; }
+  .contact a:first-child { flex-basis: 100%; justify-content: center; }
+  .fine { margin: 0.75rem auto 0; }
 }
 @media (orientation: landscape) and (max-height: 34rem) {
   .film-intro .wordmark { width: 11rem; }
