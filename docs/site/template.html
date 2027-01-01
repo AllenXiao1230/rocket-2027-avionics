@@ -1444,7 +1444,7 @@ function route() {
     $('top').innerHTML = band(g.key, `<div class="crumb"><a href="#${g.key}">${esc(g.full)}</a></div><h1>${gi(g.key)}${esc(title)}</h1>`, '');
     $('chapterHead').innerHTML =
       (g.key === 'av' ? RELEASE : '') +
-      (OLD_DATA.includes(name) ? '<div class="notice"><strong>這一頁有 V12 的舊資料。</strong>現行構型是 V13，尺寸、重量和載重以各項目的頁面為準。</div>' : '');
+      (OLD_DATA.includes(name) ? '<div class="notice"><strong>這一頁有 V12 的舊資料。</strong>現行構型是 3D 全箭第 27 版，尺寸、重量和載重以各項目的頁面為準。</div>' : '');
   } else viewHome();
   document.querySelectorAll('[data-nav]').forEach(a => { if (a.dataset.nav === nav) { a.setAttribute('aria-current', 'page'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else a.removeAttribute('aria-current'); });
   document.title = title ? `${title}｜RAPTOR 工程手冊` : 'RAPTOR 工程手冊';
