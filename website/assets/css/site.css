@@ -388,8 +388,17 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
 }
 @media (orientation: portrait) {
   .film-live .film-intro { justify-content: flex-start; padding-top: 6svh; }
+  /* 第一頁發射架站在右邊（build120.py 的 PHONE_X），字留在左邊；高度還是 0，先不顯示 */
+  .film-live .film-intro p:not(.actions) { max-width: min(27rem, 70vw); word-break: keep-all; overflow-wrap: anywhere; }
+  .menu-button { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .film-live .film-altimeter { transition: color 200ms linear, opacity 400ms linear; }
+  .film-live .film-intro:not(.is-gone) ~ .film-altimeter { opacity: 0; }
   .film-live .film-captions > li[data-ground] { bottom: 3%; }
   .film-intro h1 span { margin-top: 1.5rem; font-size: clamp(2.5rem, 12.5vw, 6rem); }
+}
+@media (max-width: 22rem) {
+  .film-intro .wordmark { width: 55vw; }
+  .film-live .film-intro p:not(.actions) { max-width: 77vw; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
