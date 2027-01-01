@@ -1,6 +1,32 @@
 {
-  "fetched_at": "2026-12-31T20:47:50+00:00",
+  "fetched_at": "2027-01-01T18:49:28+00:00",
   "issues": [
+    {
+      "key": "av#42",
+      "repo": "av",
+      "number": 42,
+      "title": "系統工程組 → 航電組：航電盡量減重、往鼻錐方向擺（1/10 前回覆）",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-01-10",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/42",
+      "updatedAt": "2027-01-01T05:29:49Z"
+    },
+    {
+      "key": "av#41",
+      "repo": "av",
+      "number": 41,
+      "title": "系統工程組 → 航電暨酬載組：請審 POF 備案新板和酬載韌體（1/15 前）",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-01-15",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/41",
+      "updatedAt": "2027-01-01T04:01:22Z"
+    },
     {
       "key": "av#39",
       "repo": "av",
@@ -12,7 +38,7 @@
       ],
       "due": "2027-01-07",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/39",
-      "updatedAt": "2026-12-31T20:42:23Z"
+      "updatedAt": "2027-01-01T04:39:20Z"
     },
     {
       "key": "av#36",
@@ -64,7 +90,7 @@
       ],
       "due": null,
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/32",
-      "updatedAt": "2026-12-31T16:55:32Z"
+      "updatedAt": "2027-01-01T04:39:19Z"
     },
     {
       "key": "av#31",
@@ -435,6 +461,19 @@
       "updatedAt": "2026-12-26T10:27:18Z"
     },
     {
+      "key": "rec#15",
+      "repo": "rec",
+      "number": 15,
+      "title": "系統工程組 → 回收組：扁帶和五金盡量減重、往鼻錐方向擺（1/10 前回覆）",
+      "state": "OPEN",
+      "assignees": [
+        "pohan511"
+      ],
+      "due": "2027-01-10",
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/15",
+      "updatedAt": "2027-01-01T05:29:52Z"
+    },
+    {
       "key": "rec#8",
       "repo": "rec",
       "number": 8,
@@ -445,7 +484,20 @@
       ],
       "due": "2027-01-07",
       "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/8",
-      "updatedAt": "2026-12-31T20:42:33Z"
+      "updatedAt": "2027-01-01T04:31:41Z"
+    },
+    {
+      "key": "str#28",
+      "repo": "str",
+      "number": 28,
+      "title": "定心環加熱測試（1/10 前回覆做法，1/29 前備料，2/17 測）",
+      "state": "OPEN",
+      "assignees": [
+        "skskj1"
+      ],
+      "due": "2027-01-10",
+      "url": "https://github.com/skskj1/structure-team/issues/28",
+      "updatedAt": "2027-01-01T03:37:27Z"
     },
     {
       "key": "str#27",
@@ -501,7 +553,7 @@
       "key": "str#22",
       "repo": "str",
       "number": 22,
-      "title": "回收組 → 結構組：請確認傘艙放不放得下兩個主傘熔斷盒（每盒 198.5 × 70 × 29.6 mm，削角）",
+      "title": "回收組 → 結構組：請確認傘艙放不放得下一個主傘熔斷盒（184.4 × 49.4 × 35.9 mm，弧面）",
       "state": "OPEN",
       "assignees": [
         "skskj1",
@@ -509,7 +561,7 @@
       ],
       "due": "2027-01-07",
       "url": "https://github.com/skskj1/structure-team/issues/22",
-      "updatedAt": "2026-12-31T20:42:30Z"
+      "updatedAt": "2027-01-01T04:22:27Z"
     },
     {
       "key": "str#19",
@@ -535,7 +587,7 @@
       ],
       "due": "2027-01-03",
       "url": "https://github.com/skskj1/structure-team/issues/16",
-      "updatedAt": "2026-12-31T20:42:30Z"
+      "updatedAt": "2027-01-01T07:06:22Z"
     },
     {
       "key": "str#15",
@@ -548,7 +600,7 @@
       ],
       "due": "2027-01-03",
       "url": "https://github.com/skskj1/structure-team/issues/15",
-      "updatedAt": "2026-12-31T20:42:30Z"
+      "updatedAt": "2027-01-01T04:22:29Z"
     }
   ]
 }
