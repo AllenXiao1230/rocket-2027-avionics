@@ -71,7 +71,7 @@ _Avoid_: common recovery battery、flight-core rail
 _Avoid_: MCU-only arm、single logic switch
 
 **Independent 2S Power Domain**:
-Main 或 Backup 自己的 2S 18650 pack、charger with PowerPath、BMS、NTC、XT30 與下游 rails 所構成的能源 fault domain。
+Main 或 Backup 自己的 2S 18650 pack、USB-C 充電、外接 BMS（Rev2 無 NTC，PowerPath 未驗證，見 ADR-0079） 與下游 rails 所構成的能源 fault domain。
 _Avoid_: shared battery pack、shared power rail
 
 **Main Failure Model**:

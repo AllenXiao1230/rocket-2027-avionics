@@ -1,5 +1,26 @@
 # Rocket 2027 Rev2 航電全系統原理圖審查報告（`rocket_main_smd_Rev2`）
 
+> 2027-01-02　Rev2 供電改依 [ADR-0079](../adr/0079-rev2-power.md)。下文保留原版紀錄，舊網表與檢查結果不適用於本次修改。
+
+## 2027-01-02　#8 原理圖複核
+
+EasyEDA MCP 匯出後比對料號、元件腳號及網路，再次匯出結果一致。已接腳位按 enet 的非空 pinInfoMap.net 統計。
+
+| 原理圖 | 元件 | 網路 | 已接腳位 |
+| --- | ---: | ---: | ---: |
+| Power | 120 | 72 | 384 |
+| Cam & Mos | 40 | 31 | 122 |
+
+兩圖均無單腳網路，原生嚴格檢查 0 錯誤。各剩一組 ATTRMATCHCODE 警告，已對照修改前的料號，採購前仍須複核庫屬性和封裝。
+
+- Power 的 R3、R26 分別為 C25132、C21190。
+- Cam & Mos 的 Q1/Q3、R2/R5、R8/R10、J_ARM_M/B 依序為 C400894、C21190、C23138、C431092。
+
+網表通過只代表圖面接線符合設計。未驗證 BMS 與中點相容性、USB 充電、實體安全接點、低電壓帶載或光耦時序。
+
+## 舊版審查紀錄
+
+
 - **審查對象**：[rocket_main_smd_Rev2.eprj2](../../PCB/rocket_main_smd_Rev2.eprj2)（**2026-12-30 已完成 P0 + P1 + 可落地 P2 原理圖修正與 DRC/網表/視覺驗證**；修改前備份位於 `PCB/rocket_main_smd_Rev2_backup_20261230.eprj2`（僅留本機），交接清單見 [REV2_HARDWARE_HANDOFF.md](REV2_HARDWARE_HANDOFF.md)）
   - `main_Rev2`（210 元件 / 139 網路，DRC: 0 error / 0 fatalError / 0 short）
   - `power_Rev2`（96 元件 / 77 網路，DRC: 0 error / 0 fatalError / 0 short）

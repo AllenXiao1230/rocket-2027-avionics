@@ -1,5 +1,26 @@
 # Rocket 2027 Rev2 航電硬體交接文件（`rocket_main_smd_Rev2`）
 
+> 2027-01-02　Rev2 供電改依 [ADR-0079](../adr/0079-rev2-power.md)。下文保留原版紀錄，舊網表與檢查結果不適用於本次修改。
+
+## 2027-01-02　#8 原理圖交接
+
+已同步 EasyEDA 工作副本，原始檔 SHA-256 為 `C65012C1EA46F11987BAFC89117AD60A9DCD99DF7E92EE0CB70D40EE566DB86B`。
+只變更兩張原理圖，五份 PCB 版本均未變更。既有 PCB 與製造檔不可用於此設計。
+
+| 來源 | 去向 | 介面 |
+| --- | --- | --- |
+| USB1、USB2 | U5、U23 | 各自的 BQ25887，外接 BMS，無電芯測溫 |
+| CN1、CN2 | U3、U22 | 各自 2S，依序為負、正、中點。U6、U12 各輸出 5 V |
+| J20、J21 | U20、U21 | 兩組另外的受保護 2S，分別經 F20、F21 |
+| J22、J23 | Cam & Mos CN1、CN3 | 1 為對應回流、2 為標稱 6 V。分別經 J_ARM_M、J_ARM_B 到 J3、J1 |
+| 相機外部 5 V | Cam & Mos U15 | 1 為 CAM_GND、2 為 5V_CAM。OK1、OK2 隔離 GPIO13 同步 |
+
+J_VBAT_B 是備用量測座，未新增飛控 ADC。兩個伺服回流經控制線接到飛控共地。光耦隔離只涵蓋相機同步。
+充電、電池保護與台架放行條件見 [ADR-0079](../adr/0079-rev2-power.md)。
+
+## 舊版交接紀錄
+
+
 > **交接結論（BLUF）**：4 塊 Rev2 板（`power_Rev2`、`Cam&Mos_Rev2`、`main_Rev2`、`Ground_Terminal_Rev2`）的 **4 項 P0 必改缺陷與所有可落地 P1 / P2 項目已於原理圖全數修正完成**，EasyEDA DRC 與 `.enet` 網表驗證皆為 **0 error / 0 fatalError / 0 short / 0 dangling / 0 single-pin named net**；`main_rev2_pins.h` 分壓常數已對齊實板為 `kBatteryDividerScale = 3.2667f`（含 `power:J_VBAT_SENSE` 串聯 `R26 = 1 kΩ`）。**2026-12-30 第二輪（`/grill-me` Category A 決議）已再補：`Cam&Mos` 雙獨立 Arming Key 斷開座 `J_ARM_M/B`、`main` `PWM_M` 下拉 `R84`、`power` `J_VBAT_SENSE` 與 `PG#/INT#` 上拉＋測試點（見 §2.5）。**2026-12-31 已同步 Power PCB 網表。PCB DRC 尚有 137 筆錯誤，暫緩送板。台架、HIL 與飛行資格仍待驗證。**
 
 ---
