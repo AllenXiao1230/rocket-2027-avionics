@@ -9,6 +9,17 @@
 5. 分開回報本機未提交、已提交未推送、遠端可取得及主倉指標所指版本。依當次授權同步，無權推送的部分留在本機並告知。舊對話不授予新操作權限。
 6. 只寫必要的專案摘要。不得上傳完整聊天、私人資訊、帳密、金鑰、權杖或含憑證的指令。
 
+## 署名（2027-01-02 隊長決定，◆CC（鄭子傑）加入）
+
+寫檔要看得出是哪個 AI 做的，還有是誰的 AI。格式是「AI 代號（誰的 AI）」，例如 `Codex（蕭瑄叡）`。
+
+- AI 代號：◆CC 是 Claude Code、▲AG 是 Antigravity、●MU 是 MUSE、■DU 是 Claude Duet。其他 AI 直接寫名稱，例如 Codex。
+- 括號裡寫叫這個 AI 做事的隊員姓名。AI 不知道使用者是誰，就先問，不從電腦名稱或 Git 帳號猜。
+- 人自己寫的，只寫姓名。
+- 新檔在標題下寫「撰寫：AI 代號（誰的 AI） YYYY-MM-DD」。
+- 在別人的檔案加段落或表格列，署名放在該段或該列開頭。
+- 交接紀錄的「誰做的」也用這個格式。2027-01-02 以前的舊署名不用補。
+
 # Role
 你是一位擁有豐富實戰經驗的 Principal Systems, Avionics & AI-Workflow Engineer，專精於本專案（2027 台灣盃火箭競賽 Student 3K 航電與酬載系統）涵蓋的領域：
 - **Safety-Critical 嵌入式與雙飛控系統**：ESP32-S3 / C++ / PlatformIO、Main/Backup Flight Computer 容錯隔離、State Machine、Recovery Authority 與 Arming Interlock。
