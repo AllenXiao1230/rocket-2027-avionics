@@ -516,11 +516,11 @@
             <text x="28" y="321" fill="#56697D" font-size="11" font-family="var(--mono)">以下各自獨立，不跟航電接線（ADR-0030 &amp; LRR-F02）</text>
 
             <!-- Connectors -->
-            <line x1="174" y1="100" x2="230" y2="100" stroke="#2E5F8A" stroke-width="2" marker-end="url(#arrC)"/>
-            <line x1="174" y1="190" x2="230" y2="190" stroke="#2E5F8A" stroke-width="2" marker-end="url(#arrC)"/>
-            <line x1="174" y1="242" x2="230" y2="242" stroke="#A87B33" stroke-width="2" marker-end="url(#arr)"/>
+            <line x1="174" y1="100" x2="210" y2="100" stroke="#2E5F8A" stroke-width="2" marker-end="url(#arrC)"/>
+            <line x1="174" y1="190" x2="210" y2="190" stroke="#2E5F8A" stroke-width="2" marker-end="url(#arrC)"/>
+            <line x1="174" y1="242" x2="210" y2="242" stroke="#A87B33" stroke-width="2" marker-end="url(#arr)"/>
             <line x1="395" y1="100" x2="430" y2="100" stroke="#8096AB" stroke-width="2" marker-end="url(#arr)"/>
-            <line x1="312" y1="138" x2="312" y2="156" stroke="#7A76B3" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)"/>
+            <line x1="302" y1="138" x2="302" y2="156" stroke="#7A76B3" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)"/>
             <line x1="395" y1="190" x2="430" y2="190" stroke="#8096AB" stroke-width="2" marker-end="url(#arr)"/>
             <path d="M 395 82 C 560 82, 560 95, 608 95" fill="none" stroke="#2E5F8A" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrC)"/>
             <line x1="766" y1="95" x2="766" y2="155" stroke="#2E5F8A" stroke-width="2" marker-end="url(#arrC)"/>
@@ -528,7 +528,7 @@
 
             <!-- Nodes -->
             <g class="node selected" data-detail="sys-power">
-              <rect x="30" y="60" width="144" height="205" rx="10" fill="#EEF4FA" stroke="#A87B33"/>
+              <rect x="30" y="60" width="144" height="214" rx="10" fill="#EEF4FA" stroke="#A87B33"/>
               <text x="102" y="88" text-anchor="middle" fill="#7A5200" font-weight="700" font-size="13">power_Rev2</text>
               <text x="102" y="108" text-anchor="middle" fill="#56697D" font-size="11">BQ25887 (2S 主電)</text>
               <text x="102" y="126" text-anchor="middle" fill="#56697D" font-size="11">TPS62133 → 5V_MAIN</text>
@@ -541,17 +541,18 @@
             </g>
 
             <g class="node" data-detail="sys-main">
-              <rect x="230" y="60" width="165" height="78" rx="10" fill="#EEF4FA" stroke="#2E5F8A"/>
-              <text x="312" y="84" text-anchor="middle" fill="#12304D" font-weight="700" font-size="13">Main FC (U1)</text>
-              <text x="312" y="102" text-anchor="middle" fill="#56697D" font-size="11">ESP32-S3-N16R2 · 200Hz IMU</text>
-              <text x="312" y="119" text-anchor="middle" fill="#1F4E79" font-size="10" font-family="var(--mono)">ICM42688 / BMP580 / LIS3MDL / GNSS</text>
+              <rect x="210" y="60" width="185" height="78" rx="10" fill="#EEF4FA" stroke="#2E5F8A"/>
+              <text x="302" y="80" text-anchor="middle" fill="#12304D" font-weight="700" font-size="13">Main FC (U1)</text>
+              <text x="302" y="97" text-anchor="middle" fill="#56697D" font-size="11">ESP32-S3-N16R2 · 200Hz IMU</text>
+              <text x="302" y="113" text-anchor="middle" fill="#1F4E79" font-size="10" font-family="var(--mono)">ICM42688 / BMP580</text>
+              <text x="302" y="127" text-anchor="middle" fill="#1F4E79" font-size="10" font-family="var(--mono)">LIS3MDL / GNSS</text>
             </g>
 
             <g class="node" data-detail="sys-backup">
-              <rect x="230" y="156" width="165" height="66" rx="10" fill="#F2F1F9" stroke="#7A76B3"/>
-              <text x="312" y="180" text-anchor="middle" fill="#12304D" font-weight="700" font-size="13">Backup FC (U15)</text>
-              <text x="312" y="198" text-anchor="middle" fill="#56697D" font-size="11">ESP32-S3-N16R2 · RX-Only GNSS</text>
-              <text x="312" y="213" text-anchor="middle" fill="#4E4A86" font-size="10" font-family="var(--mono)">Peer UART 隔離 (SN74LVC1G125)</text>
+              <rect x="210" y="156" width="185" height="66" rx="10" fill="#F2F1F9" stroke="#7A76B3"/>
+              <text x="302" y="180" text-anchor="middle" fill="#12304D" font-weight="700" font-size="13">Backup FC (U15)</text>
+              <text x="302" y="198" text-anchor="middle" fill="#56697D" font-size="11">ESP32-S3-N16R2 · RX-Only GNSS</text>
+              <text x="302" y="213" text-anchor="middle" fill="#4E4A86" font-size="10" font-family="var(--mono)">Peer UART 隔離 (SN74LVC1G125)</text>
             </g>
 
             <g class="node" data-detail="sys-cammos">
@@ -567,8 +568,9 @@
             </g>
 
             <g class="node" data-detail="sys-main">
-              <rect x="230" y="232" width="292" height="33" rx="8" fill="#EEF4FA" stroke="#A87B33"/>
-              <text x="376" y="252" text-anchor="middle" fill="#7A5200" font-size="11">main:CN5 狀態回讀 · R84 (100k) 下拉 PWM_M · U11/U26 USBLC6</text>
+              <rect x="210" y="232" width="312" height="42" rx="8" fill="#EEF4FA" stroke="#A87B33"/>
+              <text x="366" y="249" text-anchor="middle" fill="#7A5200" font-size="11">main:CN5 狀態回讀 · R84 (100k) 下拉 PWM_M</text>
+              <text x="366" y="265" text-anchor="middle" fill="#7A5200" font-size="11">U11/U26 USBLC6</text>
             </g>
 
             <g class="node" data-detail="sys-grx">
@@ -1662,24 +1664,24 @@ const pwrSvgs = {
       <rect x="20" y="162" width="150" height="44" rx="8" fill="#EEF4FA" stroke="#3B8573"/><text x="95" y="188" text-anchor="middle" fill="#12304D" font-size="12">1S 相機 (3-4.2V)</text>
       <rect x="20" y="228" width="150" height="44" rx="8" fill="#EEF4FA" stroke="#8096AB"/><text x="95" y="254" text-anchor="middle" fill="#12304D" font-size="12">回收 2S ×2 (獨立)</text>
 
-      <rect x="240" y="25" width="210" height="54" rx="8" fill="#EEF4FA" stroke="#2E5F8A"/><text x="345" y="49" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">M_Power: BQ25887 + TPS62133</text><text x="345" y="67" text-anchor="middle" fill="#56697D" font-size="10">5V_MAIN (U6) · R26 1k → J_VBAT_SENSE</text>
-      <rect x="240" y="91" width="210" height="54" rx="8" fill="#F2F1F9" stroke="#7A76B3"/><text x="345" y="115" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">B_Power: MCP73831 + TPS63020</text><text x="345" y="133" text-anchor="middle" fill="#56697D" font-size="10">BQ29700 保護 · 5V_BACKUP (U12)</text>
-      <rect x="240" y="157" width="210" height="54" rx="8" fill="#EDF6F3" stroke="#3B8573"/><text x="345" y="181" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">CAM_Power: MCP73831 + TPS63020</text><text x="345" y="199" text-anchor="middle" fill="#56697D" font-size="10">BQ29700 保護 · 5V_CAM (U15)</text>
-      <rect x="240" y="223" width="210" height="54" rx="8" fill="#F3F6F9" stroke="#8096AB"/><text x="345" y="247" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">J_ARM_M / J_ARM_B (XT30)</text><text x="345" y="265" text-anchor="middle" fill="#56697D" font-size="10">SAFE 實體切斷回收能量</text>
+      <rect x="228" y="25" width="234" height="54" rx="8" fill="#EEF4FA" stroke="#2E5F8A"/><text x="345" y="49" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">M_Power: BQ25887 + TPS62133</text><text x="345" y="67" text-anchor="middle" fill="#56697D" font-size="10">5V_MAIN (U6) · R26 1k → J_VBAT_SENSE</text>
+      <rect x="228" y="91" width="234" height="54" rx="8" fill="#F2F1F9" stroke="#7A76B3"/><text x="345" y="115" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">B_Power: MCP73831 + TPS63020</text><text x="345" y="133" text-anchor="middle" fill="#56697D" font-size="10">BQ29700 保護 · 5V_BACKUP (U12)</text>
+      <rect x="228" y="157" width="234" height="54" rx="8" fill="#EDF6F3" stroke="#3B8573"/><text x="345" y="181" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">CAM_Power: MCP73831 + TPS63020</text><text x="345" y="199" text-anchor="middle" fill="#56697D" font-size="10">BQ29700 保護 · 5V_CAM (U15)</text>
+      <rect x="228" y="223" width="234" height="54" rx="8" fill="#F3F6F9" stroke="#8096AB"/><text x="345" y="247" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">J_ARM_M / J_ARM_B (XT30)</text><text x="345" y="265" text-anchor="middle" fill="#56697D" font-size="10">SAFE 實體切斷回收能量</text>
 
       <rect x="540" y="25" width="290" height="54" rx="8" fill="#EEF4FA" stroke="#2E5F8A"/><text x="685" y="49" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">main_Rev2 Main 域 (M_PWR1 + USB1)</text><text x="685" y="67" text-anchor="middle" fill="#56697D" font-size="10">VCC_5V → 3V3 / SEN_3V3 / TPS7A2033 GPS</text>
       <rect x="540" y="91" width="290" height="54" rx="8" fill="#F2F1F9" stroke="#7A76B3"/><text x="685" y="115" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">main_Rev2 Backup 域 (B_PWR1 + USB2)</text><text x="685" y="133" text-anchor="middle" fill="#56697D" font-size="10">VCC_5V_B → VCC_3V3_B → SEN_3V3_B</text>
       <rect x="540" y="157" width="290" height="54" rx="8" fill="#EDF6F3" stroke="#3B8573"/><text x="685" y="181" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">Cam&amp;Mos: ESP32-CAM ×2 + SMBJ5.0A</text><text x="685" y="199" text-anchor="middle" fill="#56697D" font-size="10">OV5640 分段錄影 + CAM_1/2 同步</text>
       <rect x="540" y="223" width="290" height="54" rx="8" fill="#F3F6F9" stroke="#8096AB"/><text x="685" y="247" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">AOD4185 High-Side → MR30 伺服</text><text x="685" y="265" text-anchor="middle" fill="#56697D" font-size="10">B340A-13-F 續流 · 330Ω PWM 保護</text>
 
-      <line x1="170" y1="52" x2="240" y2="52" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="170" y1="118" x2="240" y2="118" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="170" y1="184" x2="240" y2="184" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="170" y1="250" x2="240" y2="250" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="450" y1="52" x2="540" y2="52" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="450" y1="118" x2="540" y2="118" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="450" y1="184" x2="540" y2="184" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
-      <line x1="450" y1="250" x2="540" y2="250" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="170" y1="52" x2="228" y2="52" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="170" y1="118" x2="228" y2="118" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="170" y1="184" x2="228" y2="184" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="170" y1="250" x2="228" y2="250" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="462" y1="52" x2="540" y2="52" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="462" y1="118" x2="540" y2="118" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="462" y1="184" x2="540" y2="184" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
+      <line x1="462" y1="250" x2="540" y2="250" stroke="#2E5F8A" stroke-width="2" marker-end="url(#pa)"/>
     </svg>`
   },
   power: {
@@ -1715,7 +1717,8 @@ const pwrSvgs = {
 
       <rect x="20" y="178" width="820" height="76" rx="10" fill="rgba(167,139,250,0.04)" stroke="#7A76B3"/>
       <text x="36" y="200" fill="#4E4A86" font-weight="700" font-size="12">Backup 域：B_PWR1 (D7) + USB2 (D6) → VCC_5V_B</text>
-      <text x="36" y="226" fill="#12304D" font-size="12">U16 SGM2212-3.3 → VCC_3V3_B（U15 ESP32-S3, U14 CP2102N, U29 &amp; U31 SN74LVC1G125） → L4 → SEN_3V3_B（U18, U22） · USB2 經 U26 USBLC6-2SC6</text>
+      <text x="36" y="222" fill="#12304D" font-size="12">U16 SGM2212-3.3 → VCC_3V3_B（U15 ESP32-S3, U14 CP2102N, U29 &amp; U31 SN74LVC1G125）</text>
+      <text x="36" y="242" fill="#12304D" font-size="12">→ L4 → SEN_3V3_B（U18, U22） · USB2 經 U26 USBLC6-2SC6</text>
     </svg>`
   },
   cammos: {
