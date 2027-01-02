@@ -1,6 +1,19 @@
 {
-  "fetched_at": "2027-01-02T05:58:00+00:00",
+  "fetched_at": "2027-01-02T06:05:37+00:00",
   "issues": [
+    {
+      "key": "av#45",
+      "repo": "av",
+      "number": 45,
+      "title": "航電組待辦總表：1/3 起，合併之前的 Issue",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-01-03",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/45",
+      "updatedAt": "2027-01-02T06:05:19Z"
+    },
     {
       "key": "av#44",
       "repo": "av",
@@ -19,144 +32,144 @@
       "repo": "av",
       "number": 42,
       "title": "系統工程組 → 航電組：航電盡量減重、往鼻錐方向擺（1/10 前回覆）",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": "2027-01-10",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/42",
-      "updatedAt": "2027-01-01T05:29:49Z"
+      "updatedAt": "2027-01-02T06:01:06Z"
     },
     {
       "key": "av#41",
       "repo": "av",
       "number": 41,
       "title": "系統工程組 → 航電暨酬載組：請審 POF 備案新板和酬載韌體（1/15 前）",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": "2027-01-15",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/41",
-      "updatedAt": "2027-01-01T04:01:22Z"
+      "updatedAt": "2027-01-02T06:01:34Z"
     },
     {
       "key": "av#39",
       "repo": "av",
       "number": 39,
       "title": "系統工程組 → 航電組：主傘熔斷板太佔位置，請評估一塊板放兩套（1/7 前回覆）",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": "2027-01-07",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/39",
-      "updatedAt": "2027-01-01T04:39:20Z"
+      "updatedAt": "2027-01-02T06:01:32Z"
     },
     {
       "key": "av#36",
       "repo": "av",
       "number": 36,
       "title": "系統工程組 → 航電暨酬載組：POF 光纖製作步驟與試片，請先看過（1/10 前回覆）",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": "2027-01-10",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/36",
-      "updatedAt": "2026-12-31T20:42:23Z"
+      "updatedAt": "2027-01-02T06:01:30Z"
     },
     {
       "key": "av#35",
       "repo": "av",
       "number": 35,
       "title": "鼻錐要放金屬配重，請確認天線空間",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": "2027-01-10",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/35",
-      "updatedAt": "2026-12-31T20:42:23Z"
+      "updatedAt": "2027-01-02T06:01:18Z"
     },
     {
       "key": "av#34",
       "repo": "av",
       "number": 34,
       "title": "航電段洩壓孔貼透氣防水膜：請確認膜的尺寸和透氣量",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": "2027-01-10",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/34",
-      "updatedAt": "2026-12-31T20:42:23Z"
+      "updatedAt": "2027-01-02T06:01:04Z"
     },
     {
       "key": "av#32",
       "repo": "av",
       "number": 32,
       "title": "系統工程組 → 航電組：請評估用飛控代收熔斷板與酬載狀態，經 LoRa 傳回並做地面警報（構想）",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": null,
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/32",
-      "updatedAt": "2027-01-01T04:39:19Z"
+      "updatedAt": "2027-01-02T06:01:16Z"
     },
     {
       "key": "av#31",
       "repo": "av",
       "number": 31,
       "title": "【安全】系統工程組 → 航電組：Main 低電壓時會擋住阻力傘，而且放傘指令被擋後不會重試",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": null,
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/31",
-      "updatedAt": "2027-01-01T20:22:43Z"
+      "updatedAt": "2027-01-02T06:01:27Z"
     },
     {
       "key": "av#30",
       "repo": "av",
       "number": 30,
       "title": "系統工程組 → 航電組：POF 酬載韌體改 12 kS/s 與 ADS8353，麵包板版移植後封存（接續主 repo #60）",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": "2027-01-03",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/30",
-      "updatedAt": "2026-12-31T20:42:25Z"
+      "updatedAt": "2027-01-02T06:01:14Z"
     },
     {
       "key": "av#29",
       "repo": "av",
       "number": 29,
       "title": "航電組 → 系統工程組：ADR-0010 接管仲裁規則確認（雙向互監 vs. 硬體 Authority Latch）與 Rev2/Rev3 分板規劃",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230",
         "Jack6Zheng"
       ],
       "due": null,
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/29",
-      "updatedAt": "2027-01-01T20:22:46Z"
+      "updatedAt": "2027-01-02T06:01:25Z"
     },
     {
       "key": "av#28",
       "repo": "av",
       "number": 28,
       "title": "[Stage 2 / TBD] Rev2 送廠前檢核、實板 Bring-Up、射頻與相機實測、HIL 前待辦清單",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": "2027-02-26",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/28",
-      "updatedAt": "2026-12-31T20:42:25Z"
+      "updatedAt": "2027-01-02T06:01:12Z"
     },
     {
       "key": "av#27",
@@ -211,13 +224,13 @@
       "repo": "av",
       "number": 23,
       "title": "系統工程組 → 航電暨酬載組：酬載小零件請下單（1/5 前）",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": "2027-01-05",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/23",
-      "updatedAt": "2026-12-31T20:42:25Z"
+      "updatedAt": "2027-01-02T06:01:22Z"
     },
     {
       "key": "av#22",
@@ -259,13 +272,13 @@
       "repo": "av",
       "number": 19,
       "title": "系統工程組 → 航電組：PDR 前待回覆、測試設備與日期、阻力傘時序、防水盒與文件對齊（1/3 起）",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": "2027-01-03",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/19",
-      "updatedAt": "2026-12-31T20:42:25Z"
+      "updatedAt": "2027-01-02T06:01:09Z"
     },
     {
       "key": "av#18",
@@ -388,13 +401,13 @@
       "repo": "av",
       "number": 8,
       "title": "電源板設計與續航衝突：Backup 1S vs ADR-0020 2S、相機 3.3 V 供電與 Main 續航不足",
-      "state": "OPEN",
+      "state": "CLOSED",
       "assignees": [
         "AllenXiao1230"
       ],
       "due": null,
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/8",
-      "updatedAt": "2027-01-02T04:40:54Z"
+      "updatedAt": "2027-01-02T06:01:20Z"
     },
     {
       "key": "av#7",
@@ -474,146 +487,30 @@
       "updatedAt": "2026-12-26T10:27:18Z"
     },
     {
-      "key": "rec#15",
+      "key": "rec#16",
       "repo": "rec",
-      "number": 15,
-      "title": "系統工程組 → 回收組：扁帶和五金盡量減重、往鼻錐方向擺（1/10 前回覆）",
-      "state": "OPEN",
-      "assignees": [
-        "pohan511"
-      ],
-      "due": "2027-01-10",
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/15",
-      "updatedAt": "2027-01-01T05:29:52Z"
-    },
-    {
-      "key": "rec#8",
-      "repo": "rec",
-      "number": 8,
-      "title": "系統工程組 → 回收組：PDR 前待補數據、測試設備、扁帶縫法、熔斷板與規格書（1/3 起）",
-      "state": "OPEN",
-      "assignees": [
-        "pohan511"
-      ],
-      "due": "2027-01-07",
-      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/8",
-      "updatedAt": "2027-01-01T04:31:41Z"
-    },
-    {
-      "key": "str#28",
-      "repo": "str",
-      "number": 28,
-      "title": "定心環加熱測試（1/10 前回覆做法，1/29 前備料，2/17 測）",
-      "state": "OPEN",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": "2027-01-10",
-      "url": "https://github.com/skskj1/structure-team/issues/28",
-      "updatedAt": "2027-01-01T03:37:27Z"
-    },
-    {
-      "key": "str#27",
-      "repo": "str",
-      "number": 27,
-      "title": "四項測試的零件和步驟：靜載定位環、尾翼敲擊架、全箭秤重、浮水（1/10 前回覆）",
-      "state": "OPEN",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": "2027-01-10",
-      "url": "https://github.com/skskj1/structure-team/issues/27",
-      "updatedAt": "2026-12-31T20:42:27Z"
-    },
-    {
-      "key": "str#26",
-      "repo": "str",
-      "number": 26,
-      "title": "做尾翼測試座（量頻率用）",
-      "state": "OPEN",
-      "assignees": [],
-      "due": "2027-01-08",
-      "url": "https://github.com/skskj1/structure-team/issues/26",
-      "updatedAt": "2026-12-31T20:42:27Z"
-    },
-    {
-      "key": "str#25",
-      "repo": "str",
-      "number": 25,
-      "title": "全箭 3D 改版：尾翼夾法、定心環、可拆耦合管、鼻錐配重請核可",
-      "state": "OPEN",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": "2027-01-10",
-      "url": "https://github.com/skskj1/structure-team/issues/25",
-      "updatedAt": "2026-12-31T20:42:28Z"
-    },
-    {
-      "key": "str#23",
-      "repo": "str",
-      "number": 23,
-      "title": "系統工程組 → 結構組：重算尾翼顫振速度，改用含非定常氣動力的方法（1/3 回覆做法、1/10 交結果）",
-      "state": "OPEN",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": "2027-01-03",
-      "url": "https://github.com/skskj1/structure-team/issues/23",
-      "updatedAt": "2026-12-31T20:42:28Z"
-    },
-    {
-      "key": "str#22",
-      "repo": "str",
-      "number": 22,
-      "title": "回收組 → 結構組：請確認傘艙放不放得下一個主傘熔斷盒（184.4 × 49.4 × 35.9 mm，弧面）",
-      "state": "OPEN",
-      "assignees": [
-        "skskj1",
-        "pohan511"
-      ],
-      "due": "2027-01-07",
-      "url": "https://github.com/skskj1/structure-team/issues/22",
-      "updatedAt": "2027-01-01T04:22:27Z"
-    },
-    {
-      "key": "str#19",
-      "repo": "str",
-      "number": 19,
-      "title": "系統工程組 → 結構組：POF 量尾翼震顫的做法（1/7 前）、耦合器、應變規與加速規",
-      "state": "OPEN",
-      "assignees": [
-        "skskj1"
-      ],
-      "due": "2027-01-07",
-      "url": "https://github.com/skskj1/structure-team/issues/19",
-      "updatedAt": "2026-12-31T20:42:30Z"
-    },
-    {
-      "key": "str#16",
-      "repo": "str",
       "number": 16,
-      "title": "系統工程組 → 結構組：反力架與吊秤、新下隔板加工、治具、靜載測試與尾翼壓製（1/3–4/2）",
+      "title": "回收組待辦總表：1/5 起，合併之前的 Issue",
       "state": "OPEN",
       "assignees": [
-        "skskj1"
+        "pohan511"
       ],
-      "due": "2027-01-03",
-      "url": "https://github.com/skskj1/structure-team/issues/16",
-      "updatedAt": "2027-01-01T07:06:22Z"
+      "due": "2027-01-05",
+      "url": "https://github.com/pohan511/ROCAFA-Recycle-/issues/16",
+      "updatedAt": "2027-01-02T06:00:47Z"
     },
     {
-      "key": "str#15",
+      "key": "str#29",
       "repo": "str",
-      "number": 15,
-      "title": "系統工程組 → 結構組：PDR 前設計定案、代理人、鼻錐配重、開孔與發泡試塊（1/3 起）",
+      "number": 29,
+      "title": "結構組待辦總表：1/3 起，合併之前的 Issue",
       "state": "OPEN",
       "assignees": [
         "skskj1"
       ],
       "due": "2027-01-03",
-      "url": "https://github.com/skskj1/structure-team/issues/15",
-      "updatedAt": "2027-01-01T04:22:29Z"
+      "url": "https://github.com/skskj1/structure-team/issues/29",
+      "updatedAt": "2027-01-02T06:05:19Z"
     }
   ]
 }
