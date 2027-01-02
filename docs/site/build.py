@@ -29,10 +29,12 @@ import re
 import subprocess
 import sys
 
+import team_page
 from site_data import load_groups, load_mission, load_team
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SITE_DIR = ROOT / "docs" / "site"
+WEBSITE = "https://raptor.studioxuan.qzz.io/"
 TEMPLATE = SITE_DIR / "template.html"
 DIST_HTML = SITE_DIR / "dist" / "index.html"
 OVERVIEW_HTML = ROOT / "docs" / "rocket_2027_overview.html"
@@ -212,13 +214,13 @@ def embed_assets(html: str) -> str:
     return re.sub(r'"assets/([\w.-]+)"', data_uri, html)
 
 
-def embed_photos(team: dict) -> dict:
-    """團隊照片嵌進網頁，網站只有一個檔案"""
-    for m in [team["teacher"], *(m for g in team["groups"] for m in g["members"])]:
-        if m["photo"]:
-            path = SITE_DIR / "assets" / "people" / m["photo"]
-            m["photo"] = f"data:image/{path.suffix[1:].replace('jpg', 'jpeg')};base64," + base64.b64encode(path.read_bytes()).decode()
-    return team
+def team_srcdoc(team: dict) -> str:
+    """團隊頁：用官網 website/ 的頁首、頁尾和樣式組成，之後整頁搬到官網就能用"""
+    def uri(path: pathlib.Path, kind: str) -> str:
+        return f"data:{kind};base64," + base64.b64encode(path.read_bytes()).decode()
+    photo = lambda name: uri(SITE_DIR / "assets" / "people" / name, "image/" + name.rsplit(".", 1)[1].replace("jpg", "jpeg"))
+    page = (ROOT / "website" / "flight.html").read_text(encoding="utf-8")
+    return team_page.official(page, team_page.render(team, photo, draft=True), WEBSITE, uri(SITE_DIR / "assets" / "team-font.woff", "font/woff"))
 
 
 def main() -> int:
@@ -258,7 +260,7 @@ def main() -> int:
         "issues_at": snapshot["fetched_at"],
         "groups": groups,
         "people": people,
-        "team": embed_photos(team),
+        "team": team_srcdoc(team),
         "parent": load_parent(),
         "mission": mission,
     }

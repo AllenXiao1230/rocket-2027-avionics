@@ -95,6 +95,9 @@ def load_team() -> tuple[dict, list[str]]:
         members = [("指導教官", team["teacher"])] + [(g["key"], m) for g in team["groups"] for m in g["members"]]
     except (OSError, ValueError, KeyError, TypeError) as error:
         return {}, [f"team.json：讀不到或格式不對（{error}）"]
+    for g in team["groups"]:
+        if not _is_text(g.get("name")) or not isinstance(g.get("use"), str) or not isinstance(g.get("intro"), list) or not all(_is_text(x) for x in g["intro"]):
+            errors.append(f"team.json {g['key']}：name、use 要填文字，intro 要寫成 [\"第一段\", \"第二段\"]")
     for group, m in members:
         where = f"team.json {group} {m.get('name') or '沒有姓名'}"
         for key in ("name", "role", "dept", "about", "skills", "photo"):

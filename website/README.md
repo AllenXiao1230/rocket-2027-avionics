@@ -1,6 +1,6 @@
 # RAPTOR 對外官網
 
-撰寫：◆CC 2026-12-31。狀態：第三版，請蕭瑄叡看過並提建議。
+撰寫：◆CC 2026-12-31。狀態：第四版，2027-01-02 上線，共五頁。
 
 空軍官校短期火箭研發小組的對外網站，給一般大眾和可能合作的公司看。隊內的工程手冊是 `docs/site/`，兩個站分開。
 
@@ -21,9 +21,10 @@ python tools/serve.py
 
 | 路徑 | 內容 |
 | --- | --- |
-| `index.html` | 全部文案 |
-| `assets/css/site.css` | 顏色、版面、手機版 |
+| `index.html`、`flight.html`、`race.html`、`progress.html`、`partner.html` | 首頁、飛行、比賽、進度、合作。由隊長工作區的程式產生，直接改會被下一版蓋掉，要改請開 Issue |
+| `assets/css/site.css`、`assets/css/pages.css` | 顏色、版面、手機版；`pages.css` 是各分頁的樣式 |
 | `assets/css/film.css`、`assets/js/film.js` | 開場影片的播放、字幕和高度計 |
+| `assets/js/pages.js` | 首頁點火箭拉開、進度頁的版本、更新紀錄篩選 |
 | `assets/js/site.js` | 選單、沿箭身橫移、賽程狀態、公司名稱試印 |
 | `assets/film/` | 開場影片、海報圖和靜態版的圖 |
 | `assets/life/` | 箭身側面圖，分五張接起來 |

@@ -90,6 +90,13 @@
       }
       wake();
     }
+    function leave() {       // 一口氣跳過這一段：停在結尾。不能再加長，不然瀏覽器會跟著往下推，越推越長
+      pause();
+      const p = passed(), over = extra;
+      if (over) { setExtra(0); jump(window.scrollY - passed() + p - over); }
+      pos = last;
+      video.currentTime = last - 0.05;
+    }
     function giveUp() {
       broken = true;
       apply();
@@ -100,6 +107,7 @@
       if (mode !== "live") return;
       const dt = lastTime ? Math.min(now - lastTime, 100) / 1000 : 0.016;
       const p = passed(), s = span();
+      if (playing && p > s + extra + 1) leave();
       let moving = playing;
       if (playing) {
         pos = Math.min(video.currentTime, last);
@@ -204,7 +212,7 @@
 
     document.addEventListener("click", (e) => {
       const link = e.target.closest && e.target.closest('a[href^="#"]');
-      if (!link || mode !== "live") return;
+      if (!link || link.dataset.seg || mode !== "live") return;      // 火箭的段落由 pages.js 處理
       if (link.hasAttribute("data-play")) {
         e.preventDefault();
         const p = passed();

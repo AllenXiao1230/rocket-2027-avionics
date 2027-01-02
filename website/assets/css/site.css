@@ -1,7 +1,7 @@
 /* RAPTOR 官網。色票取自火箭塗裝：粉 F5A1A0、白 F6F4F2、深藍 14203D，天空藍 C9E0EF。 */
 @font-face {
   font-family: "Noto Sans TC Site";
-  src: url("../fonts/notosanstc-site.woff?v=9b3c2297") format("woff");
+  src: url("../fonts/notosanstc-site.woff?v=a3587fc6") format("woff");
   font-weight: 100 900;
   font-display: swap;
 }
@@ -69,9 +69,9 @@ html:not(.js) :is(.needs-js, .try-form label, .try-form input) { display: none; 
 .brand img { border-radius: 50%; background: #000; }
 .brand-word { display: block; width: auto; height: 1.125rem; fill: currentColor; }
 .site-nav { display: flex; align-items: center; gap: clamp(1rem, 2.4vw, 2.25rem); }
-.site-nav a { padding: 0.5rem 0; font-weight: 600; text-decoration: none; }
-.site-nav a:hover { text-decoration: underline; }
-.site-nav .nav-cta { padding: 0.375rem 1.125rem; background: var(--pink); color: var(--navy); border-radius: 0.25rem; }
+.nav-top { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.nav-top:is(:hover, [aria-current]):not(.nav-cta) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.4em; }
+.nav-top.nav-cta { min-height: 2.5rem; padding: 0 1.125rem; background: var(--pink); color: var(--navy); border-radius: 0.25rem; }
 .menu-button { display: none; min-height: 2.75rem; padding: 0 1rem; border: 2px solid; border-radius: 0.25rem; background: none; color: inherit; font: inherit; font-weight: 600; }
 
 /* 開場影片 */
@@ -98,65 +98,71 @@ html:not(.js) :is(.needs-js, .try-form label, .try-form input) { display: none; 
 .film-live .film-text p { margin-top: 0.375rem; }
 .film-live .film-stage[data-ink="white"] :is(.film-captions, .film-altimeter) { text-shadow: 0 0 0.75rem rgb(20 32 61 / 65%); }
 
-/* 沿著箭身走一趟：整枚箭身含尾翼都看得到，文字放在下面 */
-.walk { --rocket-h: 608px; --axis: max(calc(var(--rocket-h) / 2), 42%); position: relative; background: var(--sky); }
-.walk-stage { position: relative; overflow: hidden; padding-top: var(--header); }
-.walk-track { position: relative; display: flex; width: max-content; height: max(38rem, 100svh - var(--header)); overflow-anchor: none; }
-.walk-head { flex: none; align-self: center; width: 46vw; padding: 0 2rem 6rem var(--gutter); }
-.walk-head h2 { font-size: clamp(2.5rem, 4vw, 3.75rem); }
-.walk-head p { max-width: 25rem; margin-top: 1.5rem; font-weight: 500; }
-.walk-body { position: relative; flex: none; margin-right: 12vw; }
-.walk :is(.walk-head, .stop:not(.stop-7), .walk-ruler, .walk-note) { background: var(--sky); color: var(--navy); }   /* 字自己帶底色，被外掛改色時才會一起變 */
-.walk-rocket { position: relative; top: var(--axis); display: flex; height: var(--rocket-h); margin-top: calc(var(--rocket-h) / -2); }
-.walk-rocket img { flex: none; max-width: none; height: 100%; }
-.walk-rocket img:nth-child(1) { width: 275px; }
-.walk-rocket img:nth-child(2) { width: 662px; }
-.walk-rocket img:nth-child(3) { width: 459px; }
-.walk-rocket img:nth-child(4) { width: 1531px; }
-/* 尾翼比箭身其他段高，這張圖上下各多 20 格（1540 對 1500） */
-.walk-rocket img:nth-child(5) { width: 1470px; height: 102.667%; margin-top: calc(var(--rocket-h) * -0.01333); }
-.walk-name {
-  position: absolute; left: 45.4%; width: 20.6%; top: 50%; translate: 0 -50%; text-align: center; white-space: nowrap;
-  font-size: calc(var(--rocket-h) * min(0.15, 1.36 / var(--chars, 5))); font-weight: 600; line-height: 1; letter-spacing: 0.04em; color: rgb(20 32 61 / 78%);
-}
-.stop { position: absolute; top: calc(var(--axis) + var(--rocket-h) * 0.194 + 1.75rem); width: 23rem; }
-.stop p { margin-top: 0.375rem; font-weight: 500; }
-.stop-1 { left: 0.7%; }
-.stop-2 { left: 11.5%; }
-.stop-3 { left: 22.6%; }
-.stop-4 { left: 34.3%; }
-.stop-5 { left: 47.4%; }
-.stop-6 { left: 61.1%; }
-.stop-7 { left: 82%; width: 21rem; }
-.walk-ruler { display: none; }
-.walk-note { position: absolute; right: var(--gutter); bottom: 1.25rem; font-size: 0.875rem; }
-/* 沒有捲動版時，箭身自己橫向捲 */
-.walk:not(.is-live) .walk-stage { overflow-x: auto; }
-.walk:not(.is-live) .walk-note { position: static; padding: 0 var(--gutter) 1.5rem; }
-.walk.is-live { scroll-margin-top: calc(var(--header) * -1); }
-.walk.is-live .walk-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: clip; }
-.walk.is-live .walk-track { height: 100%; will-change: transform; }
-.walk.is-live .walk-ruler {
-  position: absolute; left: var(--gutter); bottom: 1.25rem; display: flex; align-items: center; gap: 1.25rem; font-size: 0.875rem; font-weight: 600;
-}
-.walk-bar { position: relative; width: min(20rem, 34vw); height: 2px; background: rgb(20 32 61 / 30%); }
-.walk-bar i { position: absolute; left: 0; top: -2px; width: 100%; height: 6px; background: var(--navy); transform-origin: 0 50%; transform: scaleX(0); }
-.walk-mm { font-variant-numeric: tabular-nums; }
 
 /* 一般段落 */
 h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing: 0.03em; }
 .partner { padding: clamp(3rem, 9svh, 6rem) var(--gutter); }
 /* 這幾段都貼滿一個畫面：上到頁首，下到視窗底 */
-.gates, .team, .tests, .faq, .schedule {
+.sim, .gates, .tests, .faq, .schedule {
   /* 多 1px：螢幕縮放 125%、150% 時捲動位置會有小數，少了它底下會露出下一段的白邊 */
   scroll-margin-top: calc(var(--header) * -1); display: flex; flex-direction: column; min-height: 100vh; min-height: calc(100svh + 1px);
   padding: calc(var(--header) + clamp(1.25rem, 4svh, 3rem)) var(--gutter) clamp(1.5rem, 4svh, 3rem);
 }
 
+/* 飛行模擬：曲線下面是日出的海，飛過的部分才完整顯示；右上角曲線到不了，標題和讀數放那裡 */
+.sim { --m: 3.45svh; position: relative; overflow-x: clip; background: var(--white); }
+.sim-defs { position: absolute; }
+.sim-head { position: absolute; z-index: 1; left: 42%; right: var(--gutter); }
+.sim-head :is(h1, h2) { font-size: clamp(2.5rem, min(4.6vw, 8svh), 4.5rem); }
+.sim-head p { margin-top: 0.625rem; font-size: 1.125rem; line-height: 1.75; }
+.sim-read { position: absolute; z-index: 1; right: var(--gutter); top: calc(var(--header) + clamp(1.25rem, 4svh, 3rem) + clamp(2.5rem, min(4.6vw, 8svh), 4.5rem) * 1.1 + 4rem); display: flex; gap: clamp(1.5rem, 2.6vw, 2.75rem); }
+.sim-read dt { font-size: 1rem; line-height: 1.5; white-space: nowrap; }
+.sim-read dd { line-height: 1.15; }
+.sim-read b { display: inline-block; font-size: clamp(2rem, 3vw, 2.75rem); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sim-read b { min-width: 2.6em; }
+.sim-stage { --x: 100%; --y: 100%; flex: 1; position: relative; min-height: 0; margin-top: 17svh; clip-path: inset(-100vh -100vw 0); }
+.sim-sky { position: absolute; inset: 0; background: url("../images/sim-sky.webp?v=2d36a724") 50% 100% / cover; clip-path: url("#sim-clip"); }
+.sim-rest { opacity: 0.26; }
+.sim-flown { position: absolute; inset: 0; clip-path: inset(-1rem calc(100% - var(--x)) 0 -1rem); }
+.sim-flown svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.sim-flown path { fill: none; stroke: var(--navy); stroke-width: 4px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.sim-peak { position: absolute; right: 91%; bottom: calc(100% - 0.75rem); font-weight: 600; line-height: 1.4; text-align: right; white-space: nowrap; }
+.js .sim-stage:not(.is-past) .sim-peak { opacity: 0; }      /* 飛到最高點才出現，不會被上升中的火箭擦到 */
+/* 四張圖都把箭尾對準線頭 */
+.sim-craft { position: absolute; left: var(--x); top: var(--y); }
+.craft { position: absolute; filter: drop-shadow(0 0 1px rgb(20 32 61 / 45%)); max-width: none; width: auto; opacity: 0; scale: 0.8; transition: opacity 180ms linear, scale 420ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+.craft.is-on { opacity: 1; scale: 1; }
+.craft-burn { height: calc(var(--m) * 8.3); translate: -41% -52.6%; transform-origin: 41% 52.6%; }
+.craft-coast { height: calc(var(--m) * 4.36); translate: -24% -98.5%; transform-origin: 24% 98.5%; }
+.craft-drogue { height: calc(var(--m) * 5.5); translate: -15% -99%; transform-origin: 15% 99%; }
+.craft-main { height: calc(var(--m) * 8.6); translate: -18% -99%; transform-origin: 18% 99%; }
+.sim-range { -webkit-appearance: none; appearance: none; display: block; width: calc(100% + 1.75rem); height: 2.75rem; margin: -1.25rem -0.875rem -0.5rem; background: none; cursor: grab; position: relative; z-index: 1; touch-action: pan-y; }
+.sim-range:active { cursor: grabbing; }
+.sim-range::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(90deg, var(--navy) var(--x, 0%), #b9c3d3 0) 50% 0 / calc(100% - 1.75rem) 4px no-repeat; }
+.sim-range::-moz-range-track { height: 4px; background: linear-gradient(90deg, var(--navy) var(--x, 0%), #b9c3d3 0) 50% 0 / calc(100% - 1.75rem) 4px no-repeat; }
+.sim-range::-webkit-slider-thumb { -webkit-appearance: none; width: 1.75rem; height: 1.75rem; margin-top: -0.75rem; border: 4px solid var(--navy); border-radius: 50%; background: var(--white); }
+.sim-range::-moz-range-thumb { box-sizing: border-box; width: 1.75rem; height: 1.75rem; border: 4px solid var(--navy); border-radius: 50%; background: var(--white); }
+.sim-legs { display: grid; grid-template-columns: minmax(max-content, 25.6fr) 145.4fr minmax(max-content, 32.8fr); }
+.sim-legs button { width: 100%; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.sim-legs button:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+.sim-legs b { font-weight: 600; }
+.sim-legs .is-on { color: var(--navy); }
+.sim-legs .is-on b { box-shadow: inset 0 -0.5em var(--pink); }
+.sim-foot { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 27rem); align-items: center; gap: 1.75rem; margin-top: clamp(0.5rem, 1.5svh, 1rem); }
+.sim-play { min-width: 6.5rem; justify-content: center; }
+.sim-say { font-size: clamp(1.125rem, 1.5vw, 1.375rem); font-weight: 500; line-height: 1.6; }
+.js .sim-say { display: grid; }
+.js .sim-say li { grid-area: 1 / 1; visibility: hidden; }
+.js .sim-say li.is-on { visibility: visible; }
+.sim-note { font-size: 1rem; line-height: 1.65; }
+html:not(.js) .sim-foot { grid-template-columns: minmax(0, 1fr); }
+html:not(.js) .sim-stage { flex: none; height: 20rem; }
+html:not(.js) .sim-legs button { cursor: default; text-decoration: none; }
+
 /* 三關：三張圖從頁首貼到底，一關比一關高；字在圖下面 */
 .gates { height: calc(100svh + 1px); min-height: 38rem; padding-bottom: clamp(1.5rem, 4.5svh, 3rem); background: linear-gradient(#27416d, #5c5672 62%, #a8747a); color: #fff; }
 .gates-head { position: absolute; max-width: min(24rem, 29vw); }
-.gates-head p, .team-head p, .tests-head p { margin-top: 0.625rem; font-size: 1.125rem; line-height: 1.75; }
+.gates-head p p, .tests-head p { margin-top: 0.625rem; font-size: 1.125rem; line-height: 1.75; }
 .gate-list { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) auto; min-height: 0; column-gap: clamp(1.5rem, 3vw, 2.75rem); }
 .gate-list li { display: grid; grid-row: 1 / 3; grid-template-rows: subgrid; min-height: 0; }
 .gate-list img { align-self: end; width: 100%; min-height: 0; object-fit: cover; }
@@ -167,15 +173,6 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
 .gate-list p, .test-list p { margin-top: 0.25rem; font-size: 1.0625rem; line-height: 1.7; }
 
 /* 團隊：名單放在雲海上 */
-.team { position: relative; overflow: hidden; background: var(--navy); color: #fff; }
-.team-sky { position: absolute; inset: var(--header) 0 0; width: 100%; height: calc(100% - var(--header)); object-fit: cover; object-position: 100% 0; }
-.team::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(28 36 66 / 58%), rgb(22 28 54 / 34%) 26%, rgb(16 21 43 / 72%) 58%, rgb(15 22 40 / 88%)); }
-.team-head, .groups { position: relative; z-index: 1; }
-.groups { flex: 1; align-content: center; display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 2.5rem clamp(1.5rem, 3vw, 3rem); }
-.groups h3 { font-size: clamp(1.125rem, 1.6vw, 1.5rem); color: #ffc9b0; }
-.people { margin-top: 0.875rem; font-size: clamp(1.5rem, min(2.5vw, 5svh), 2.5rem); font-weight: 500; line-height: 1.75; letter-spacing: 0.08em; white-space: nowrap; }
-.people small { margin-left: 0.5rem; font-size: 1rem; font-weight: 400; letter-spacing: 0; }
-.groups p { max-width: 14.5rem; margin-top: clamp(0.75rem, 2.5svh, 1.5rem); font-size: 1.125rem; line-height: 1.8; }
 
 /* 測試：六項兩排，一個畫面看完 */
 .tests { background: #0f1628; color: #fff; }
@@ -188,11 +185,11 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
 .test-list li:nth-child(2) img { object-position: 50% 66%; }
 .test-list li:nth-child(4) img { object-position: 50% 14%; }
 .test-list li:nth-child(5) img { object-position: 50% 52%; }
-:is(.gates, .team, .tests, .schedule) :focus-visible { outline-color: var(--pink); }
+:is(.gates, .tests, .schedule) :focus-visible { outline-color: var(--pink); }
 
 /* 問答：電腦上左邊選題、右邊看答案；手機上一題一題展開 */
 .faq { background: var(--white); }
-.faq > h2 { margin-bottom: clamp(1.25rem, 4svh, 2.5rem); }
+.faq > :is(h1, h2) { margin-bottom: clamp(1.25rem, 4svh, 2.5rem); }
 .faq .section-body { flex: 1; }
 .faq .section-body { position: relative; }
 .faq details { border-top: 3px solid var(--navy); }
@@ -281,12 +278,11 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
   background: var(--white); color: var(--navy); font: inherit;
 }
 .try-form input::placeholder { color: #5c6780; }
-.deal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem clamp(2rem, 5vw, 5rem); }
-.deal h3 { font-size: 1.5rem; }
-.deal h3 + p { margin-top: 0.25rem; }
-.deal dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 1.5rem; margin-top: 0.625rem; }
-.deal, .deal dl { line-height: 1.65; }
-.deal dt { font-weight: 600; }
+
+.partner-more { display: flex; align-items: end; justify-content: space-between; gap: 1.25rem clamp(2rem, 5vw, 5rem); }
+.partner-more dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem clamp(2rem, 4vw, 4rem); flex: 1; max-width: 62rem; }
+.partner-more dt { font-size: 1.3125rem; font-weight: 600; line-height: 1.5; }
+.partner-more .button { flex: none; }
 
 /* 頁尾：跟合作放在同一個畫面 */
 .site-footer {
@@ -308,25 +304,27 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
   .partner { gap: 0.75rem; padding-block: 1.125rem 0.875rem; }
   .partner .section-intro { margin-top: 0.25rem; line-height: 1.55; }
   .note { margin-top: 0.25rem; }
-  .deal { margin-top: -0.75rem; }
-  .deal, .deal dl { line-height: 1.5; }
-  .deal h3 { font-size: 1.3125rem; }
-  .deal h3 + p { margin-top: 0; }
-  .deal dl { gap: 0.125rem 1.5rem; margin-top: 0.375rem; }
 }
 @media (min-width: 60.01rem) and (max-height: 47rem) {
+  .sim { --m: 2.9svh; }
+  .sim-head :is(h1, h2) { font-size: 2.5rem; }
+  .sim-read { top: calc(var(--header) + clamp(1.25rem, 4svh, 3rem) + 2.5rem * 1.1 + 3.1875rem); }
+  .sim-read b { font-size: 2rem; }
   .partner { gap: 0.375rem; padding-block: 0.75rem 0.5rem; }
   .partner h2 { font-size: 2rem; }
-  .partner .section-intro, .deal { font-size: 0.9375rem; }
+  .partner .section-intro, .partner-more { font-size: 0.9375rem; }
   .try-form input, .try-form .button { min-height: 2.5rem; }
-  .deal h3 { font-size: 1.1875rem; }
 }
 @media (max-width: 60rem) {
   .menu-button { display: block; }
   .js .site-nav { display: none; position: absolute; inset: 100% 0 auto; flex-direction: column; align-items: stretch; gap: 0; padding: 0.5rem var(--gutter) 1.5rem; background: var(--white); color: var(--navy); border-bottom: 3px solid var(--navy); }
   .js .site-nav.is-open { display: flex; }
-  .js .site-nav a { padding: 0.75rem 0; font-size: 1.125rem; }
-  .js .site-nav .nav-cta { margin-top: 0.5rem; padding-inline: 1rem; }
+  .js .site-nav.is-open { max-height: calc(100svh - 100%); overflow-y: auto; overscroll-behavior: contain; }
+  .nav-top { width: 100%; min-height: 3.25rem; justify-content: space-between; font-size: 1.1875rem; }
+  .nav-top.nav-cta { min-height: 3.25rem; margin-top: 0.5rem; padding-inline: 1rem; }
+  html:not(.js) .site-nav { flex-direction: column; align-items: stretch; gap: 0; width: 100%; }
+  .partner-more { flex-direction: column; align-items: stretch; }
+  .partner-more .button { justify-content: center; }
   html:not(.js) .menu-button { display: none; }
   html:not(.js) .site-header { position: static; flex-wrap: wrap; }
   .partner-head { grid-template-columns: minmax(0, 1fr); }
@@ -334,24 +332,21 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
   .site-footer { grid-template-columns: auto minmax(0, 1fr); }
   .footer-side { grid-column: 1 / -1; }
   .gates-head { position: static; max-width: none; margin-bottom: 2rem; }
-  .groups { grid-template-columns: repeat(3, auto); }
   .test-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 60rem), (max-height: 50rem) {
-  .walk { --rocket-h: 486px; }
-  .walk-rocket img:nth-child(1) { width: 220px; }
-  .walk-rocket img:nth-child(2) { width: 530px; }
-  .walk-rocket img:nth-child(3) { width: 367px; }
-  .walk-rocket img:nth-child(4) { width: 1225px; }
-  .walk-rocket img:nth-child(5) { width: 1175px; }
+  .sim { --m: max(2svh, 14px); }
+  .sim-head, .sim-read { position: static; text-align: center; }
+  .sim-read { align-self: center; justify-content: space-between; width: 100%; max-width: 30rem; gap: 0.5rem; margin-top: 1.125rem; text-align: left; }
+  .sim-read b { min-width: 0; font-size: 1.875rem; }
+  .sim-read dt { font-size: 0.9375rem; }
+  .sim-stage { margin-top: calc(var(--m) * 5 + 1rem); }
+  .sim-peak { display: none; }
+  .sim-legs { grid-template-columns: repeat(3, auto); justify-content: space-between; }
+  .sim-legs b { display: block; width: max-content; }
+  .sim-legs button { line-height: 1.5; }
+  .sim-foot { grid-template-columns: minmax(0, 1fr); gap: 0.875rem; margin-top: 1rem; }
 }
 @media (max-width: 45rem) {
-  .walk-head { width: 84vw; }
-  .stop, .stop-7 { width: min(19rem, 80vw); }
-  /* 附註會跟著頁面往上捲，停在尺標下面才不會壓到 */
-  .walk-note { right: auto; left: var(--gutter); bottom: 0.75rem; padding-right: var(--gutter); font-size: 0.8125rem; }
-  .walk.is-live .walk-ruler { bottom: 2.75rem; }
-  .gates, .team, .tests, .faq, .schedule { height: auto; min-height: 0; padding-block: calc(var(--header) + 2rem) 3.5rem; }
+  .sim, .gates, .tests, .faq, .schedule { height: auto; min-height: 0; padding-block: calc(var(--header) + 2rem) 3.5rem; }
   .gate-list { display: block; }
   .gate-list li { display: block; margin-bottom: 2.5rem; }
   .gate-list li:nth-child(n) img { height: 17rem; margin-top: 0; }
@@ -369,7 +364,6 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
   .dates li:last-child { padding-bottom: 0; }
   .gate-list, .test-list { grid-template-columns: minmax(0, 1fr); gap: 2.75rem; }
   .gate-list li:nth-child(n) img { height: 15rem; }
-  .team::after { background: rgb(14 18 38 / 68%); }
   .partner { overflow: clip; }
   .try-rocket { width: 175%; margin: 0 0 0 -75%; }
   .try-form .button { width: 100%; justify-content: center; }
@@ -377,28 +371,30 @@ h2 { font-size: clamp(2rem, 3.4vw, 3.125rem); line-height: 1.25; letter-spacing:
 
   /* 手機字級：段標 41、小標 25、人名 24、引言 18、內文 17、註解 14。文字置中；問答和賽程是清單，維持靠左好讀 */
   h2 { font-size: clamp(2.125rem, 10.5vw, 2.625rem); line-height: 1.2; }
-  :is(.gates-head, .team-head, .tests-head, .schedule-head, .faq > h2, .partner, .gate-list, .test-list, .groups, .site-footer) { text-align: center; }
+  :is(.gates-head, .tests-head, .schedule-head, .faq > :is(h1, h2), .partner, .gate-list, .test-list, .site-footer) { text-align: center; }
   /* 置中的字照標點斷行，不拆詞；一句放不下才硬斷 */
-  :is(.gates-head, .team-head, .tests-head, .schedule-head, .gate-list, .test-list, .groups, .partner, .site-footer) p, .deal dd { text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
-  :is(.gates-head, .team-head, .tests-head, .schedule-head) p, .partner .section-intro { margin-top: 1rem; font-size: 1.125rem; line-height: 1.75; }
+  :is(.gates-head, .tests-head, .schedule-head, .gate-list, .test-list, .partner, .site-footer) p, .partner-more dd { text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+  :is(.gates-head, .tests-head, .schedule-head) p, .partner .section-intro { margin-top: 1rem; font-size: 1.125rem; line-height: 1.75; }
   .tests-head { display: block; margin-bottom: 2.25rem; }
-  .gate-list h3, .test-list h3, .groups h3, .deal h3 { font-size: 1.5625rem; }
+  /* 手機的網址列會佔掉一截，844 高的手機實際看得到約 660：標題到說明文字都要排進去 */
+  .sim { padding-block: calc(var(--header) + 0.5rem) 2.5rem; }
+  .sim-head :is(h1, h2) { font-size: 7.3vw; }
+  .sim-head p { margin-top: 0.5rem; font-size: 1.0625rem; line-height: 1.55; }
+  .sim-read { margin-top: 0.75rem; }
+  .sim-stage { flex: none; height: clamp(9rem, 24svh, 15rem); margin-top: calc(var(--m) * 4.6 + 1rem); }
+  .sim-legs button { line-height: 1.35; }
+  .js .sim-foot { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0.875rem; margin-top: 0.5rem; }
+  .sim-play { min-width: 5rem; padding-inline: 0.75rem; }
+  .sim-say { font-size: 1rem; line-height: 1.55; }
+  .sim-note { grid-column: 1 / -1; }
+  .gate-list h3, .test-list h3 h3, .partner-more dt { font-size: 1.5625rem; }
   .gate-list p, .test-list p { margin-top: 0.5rem; }
 
-  .groups { display: block; margin-top: 3rem; }
-  .groups > li + li { margin-top: 3rem; }
-  .people { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; margin-top: 0.5rem; font-size: 1.5rem; line-height: 1.6; letter-spacing: 0.04em; }
-  .people small { margin-left: 0.375rem; font-size: 0.875rem; }
-  .groups p { max-width: none; margin-top: 0.5rem; font-size: 1.0625rem; line-height: 1.7; }
 
   .partner { gap: 2.25rem; padding-block: 3.5rem; }
   .partner .section-intro { margin: 1rem auto 1.75rem; }
   .try-form input { text-align: center; }
-  .deal { grid-template-columns: minmax(0, 1fr); gap: 3.5rem; }
-  .deal h3 + p { margin-top: 0.5rem; }
-  .deal dl { display: block; margin-top: 1.5rem; }
-  .deal dt { margin-top: 1.25rem; font-size: 1.1875rem; }
-  .deal dd { margin-top: 0.125rem; }
+  .partner-more dl { grid-template-columns: minmax(0, 1fr); }
 
   .site-footer { display: flex; flex-direction: column; gap: 1rem; padding-block: 2.5rem; }
   .site-footer img { width: 7.5rem; }

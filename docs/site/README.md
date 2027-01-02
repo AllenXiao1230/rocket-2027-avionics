@@ -20,7 +20,9 @@
 
 一樣東西只放在一組，其他組用 `links` 連過去。
 
-團隊頁的資料在 [`data/team.json`](data/team.json)：`about` 自我介紹、`history` 經歷、`skills` 專長、`links` 連結。照片放 `assets/people/`，`photo` 寫檔名，直式 4:5。只放本人同意公開的內容。這一頁補完、隊長看過才會放上官網。
+團隊頁的資料在 [`data/team.json`](data/team.json)：`about` 自我介紹、`history` 經歷、`skills` 專長、`links` 連結。照片放 `assets/people/`，`photo` 寫檔名，直式 4:5。只放本人同意公開的內容。
+
+團隊頁長得跟官網一樣：`team_page.py` 排內容，頁首、頁尾和樣式借 `website/flight.html` 和官網的 CSS。補完、隊長看過，就用同一份內容放上官網。`assets/team-font.woff` 只有這一頁用到的字（Noto Sans TC，SIL OFL 1.1，授權在 `website/assets/fonts/`），新增的字會先用系統字型，隊長那邊重做字型後才會一致。
 
 ### 欄位
 
