@@ -81,7 +81,7 @@
     if (live) stage.scrollLeft = 0;
     ["tabindex", "role", "aria-label"].forEach((name, i) => {
       if (live) stage.removeAttribute(name);
-      else stage.setAttribute(name, ["0", "region", "沿著箭身走一趟，可以左右捲動"][i]);
+      else stage.setAttribute(name, ["0", "region", "火箭構造，可以左右捲動"][i]);
     });
     if (live && ratio !== null) scrollTo({ top: walk.getBoundingClientRect().top + scrollY + ratio * distance, behavior: "instant" });
     queue();
