@@ -138,7 +138,6 @@ void testMainFiresCo2ImmediatelyAfterDrogueCriteria() {
   in.altitude_m = 2850.0f;
   in.vertical_speed_valid = true;
   in.vertical_speed_mps = -5.0f;
-  in.authority_state = AuthorityState::kMainPrimary;
   uint32_t fire_t = 0;
   for (uint32_t t = 6700; t <= 9000; t += 20) {
     in.now_ms = t;
@@ -154,8 +153,7 @@ void testMainFiresCo2ImmediatelyAfterDrogueCriteria() {
                           static_cast<uint8_t>(fsm.state()));
 }
 
-void testBackupNominalHoldsFireUntilTakeover() {
-  // ADR-0017 / avionics#20 (2026-12-30): NO unconditional 800 ms double-fire.
+void testSameTrajectoryBothRolesRequestAtSameTime() {
   FlightStateMachine main_fsm(FcId::kMain);
   FlightStateMachine bkp_fsm(FcId::kBackup);
   armMachine(main_fsm);
@@ -171,48 +169,6 @@ void testBackupNominalHoldsFireUntilTakeover() {
   in_m.altitude_m = in_b.altitude_m = 2850.0f;
   in_m.vertical_speed_valid = in_b.vertical_speed_valid = true;
   in_m.vertical_speed_mps = in_b.vertical_speed_mps = -5.0f;
-  in_m.authority_state = AuthorityState::kMainPrimary;
-  in_b.authority_state = AuthorityState::kBackupCo2Standby;
-
-  bool main_fired = false;
-  bool bkp_fired = false;
-  for (uint32_t t = 6700; t <= 12000; t += 20) {
-    in_m.now_ms = in_b.now_ms = t;
-    if (main_fsm.update(in_m).drogue_request) main_fired = true;
-    if (bkp_fsm.update(in_b).drogue_request) bkp_fired = true;
-  }
-  TEST_ASSERT_TRUE(main_fired);
-  TEST_ASSERT_FALSE(bkp_fired);
-  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(FlightState::kApogee),
-                          static_cast<uint8_t>(bkp_fsm.state()));
-
-  // If Main fails later while Backup is still waiting in kApogee, Backup fires immediately!
-  in_b.now_ms = 12020;
-  in_b.authority_state = AuthorityState::kBackupTakeover;
-  const auto ev = bkp_fsm.update(in_b);
-  TEST_ASSERT_TRUE(ev.drogue_request);
-  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(FlightState::kDescent),
-                          static_cast<uint8_t>(bkp_fsm.state()));
-}
-
-void testBackupTakeoverFiresWithZeroDelay() {
-  FlightStateMachine main_fsm(FcId::kMain);
-  FlightStateMachine bkp_fsm(FcId::kBackup);
-  armMachine(main_fsm);
-  armMachine(bkp_fsm);
-  triggerLiftoffAndConfirm(main_fsm, 200);
-  triggerLiftoffAndConfirm(bkp_fsm, 200);
-  reachApogee(main_fsm, 6000);
-  reachApogee(bkp_fsm, 6000);
-
-  FlightInputs in_m, in_b;
-  in_m.physical_safe_high = in_b.physical_safe_high = true;
-  in_m.altitude_valid = in_b.altitude_valid = true;
-  in_m.altitude_m = in_b.altitude_m = 2850.0f;
-  in_m.vertical_speed_valid = in_b.vertical_speed_valid = true;
-  in_m.vertical_speed_mps = in_b.vertical_speed_mps = -5.0f;
-  in_m.authority_state = AuthorityState::kMainPrimary;
-  in_b.authority_state = AuthorityState::kBackupTakeover;
 
   uint32_t t_main = 0, t_bkp = 0;
   for (uint32_t t = 6700; t <= 10000; t += 20) {
@@ -220,6 +176,7 @@ void testBackupTakeoverFiresWithZeroDelay() {
     if (main_fsm.update(in_m).drogue_request && t_main == 0) t_main = t;
     if (bkp_fsm.update(in_b).drogue_request && t_bkp == 0) t_bkp = t;
   }
+  TEST_ASSERT_NOT_EQUAL(0, t_main);
   TEST_ASSERT_EQUAL_UINT32(t_main, t_bkp);
 }
 
@@ -336,8 +293,7 @@ int main() {
   RUN_TEST(testLiftoffHoldRequires100ms);
   RUN_TEST(testPadBump4gNeverFiresCo2AndReverts);
   RUN_TEST(testMainFiresCo2ImmediatelyAfterDrogueCriteria);
-  RUN_TEST(testBackupNominalHoldsFireUntilTakeover);
-  RUN_TEST(testBackupTakeoverFiresWithZeroDelay);
+  RUN_TEST(testSameTrajectoryBothRolesRequestAtSameTime);
   RUN_TEST(testBaroFailure25sFallback);
   RUN_TEST(testInFlightRebootRestoreDoesNotDoubleFire);
   RUN_TEST(testMainObservationAt300mAgl);

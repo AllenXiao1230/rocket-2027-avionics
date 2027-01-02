@@ -14,8 +14,8 @@
 
 - Rocket 2027 雙飛控（`main_flight_computer` / `backup_flight_computer` / `flight_core`）預設建置目標鎖定為 **`rev2_observe_only`**（`BUILD_SAFETY_OBSERVE_ONLY`）；`kInhibitObserveOnlyBuild` 在 ObserveOnly 建置中永不解除，編譯期移除所有致動/LEDC 輸出程式碼。`rev2_ground_test` / `rev2_flight_live` 僅得於硬體修復、台架連續測試與雙通道 HIL 簽核後使用。
 - 舊版 `firmware/flight_computer/` 維持 ObserveOnly（GPIO21 非 arm 訊號、GPIO16/5/6 維持 inactive、`ActuatorController` 不新增硬體輸出 API）。
-- **ADR-0017（`avionics#20`）**：Backup CO₂ #2 **僅於 `kBackupTakeover` 時立即觸發**，取消原 800 ms 無條件雙發。
-- **ESP-NOW 維護鏈路（`avionics#25` / `rocafarocket#58`）**：鎖定 Wi-Fi **Ch 1**（避開回收 Ch 11），於 `ARMED` 期間維持啟用並接受已驗簽 `DISARM_REQUEST`，直到 **`LAUNCH_CONFIRMED`（`>= ASCENT`）** 才無鎖硬關閉。
+- **ADR-0078（#29、#31）** 採兩路本機獨立判定。Backup 不等待接管。保留雙端解保、實體 SAFE、致命故障和單次鎖定保護。
+- **ESP-NOW 維護鏈路（`avionics#25` / `rocafarocket#58`）**：鎖定 Wi-Fi **Ch 1**（避開回收 Ch 11），於 `ARMED` 期間維持啟用並接受已驗簽 `DISARM_REQUEST`，直到 **`LAUNCH_CONFIRMED`** 才請求關閉，等待背景任務確認。
 
 ## Canonical architecture
 
@@ -268,3 +268,8 @@ git diff --check
 - **韌體**：`main_rev2_pins.h` `kBatteryDividerScale = 3.2667f`（`(1+33+15)/15`）；`BQ25887` 探測維持選配且缺席時靜默。
 - **追蹤**：已開立 [Issue #29](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/29)（指派 `@Jack6Zheng`）確認 ADR-0010（雙向互監 vs. 單向硬體 Authority Latch）與 ADR-0025 Rev2/Rev3 分板規劃。
 - **驗證**：4 張原理圖 EasyEDA DRC 0 error / 0 fatalError，`.enet` 斷言通過；不等於 PCB Layout 完成、台架量測、HIL Pass 或飛行資格。
+
+### 2027-01-02
+
+- ADR-0078 取代 ADR-0017 對兩路阻力傘的接管前提。Main 在 ARM 前檢查電壓，確認升空後保留告警。回收控制器只保留短暫互鎖的請求，首次接受即記錄，重啟不補發。
+- 新增 `test_dual_recovery`，以三個 native 環境驗證主備各自判定、單側故障及互鎖。預設韌體維持 ObserveOnly。

@@ -20,6 +20,7 @@ InterlockInputs allReadyInputs(FlightState state = FlightState::kApogee) {
   in.fatal_fault = false;
   in.channel_locked_out = false;
   in.battery_ready = true;
+  in.has_recovery_authority = true;
   return in;
 }
 
@@ -202,13 +203,97 @@ void testInterlockBlocksNoAuthorityAndMidPulseSafeKey() {
   const auto aborted = rm2.update(1200, in2, false);
   TEST_ASSERT_FALSE(aborted.mosfet_enable);
   TEST_ASSERT_FALSE(aborted.pwm_active);
-  TEST_ASSERT_EQUAL_UINT8(static_cast<uint8_t>(ChannelState::kInhibited),
-                          static_cast<uint8_t>(aborted.channel_state));
+  TEST_ASSERT_TRUE(rm2.isLockedOut());
+  in2.physical_safe_high = true;
+  TEST_ASSERT_FALSE(rm2.update(1220, in2, true).pwm_active);
 #endif
+}
+
+void testNoFlightOutputAfterCancellation() {
+  for (int reason = 0; reason < 5; ++reason) {
+    RecoveryManager manager;
+    auto in = allReadyInputs(FlightState::kDescent);
+    in.liftoff_confirmed = in.allow_autonomous_inflight_recovery = true;
+    in.espnow_disabled = false;
+    TEST_ASSERT_FALSE(manager.update(1000, in, true).pwm_active);
+    switch (reason) {
+      case 0: in.physical_safe_high = false; break;
+      case 1: in.software_armed = false; break;
+      case 2: in.fatal_fault = true; break;
+      case 3: in.flight_state = FlightState::kLanded; break;
+      case 4: in.flight_state = FlightState::kAbort; break;
+    }
+    TEST_ASSERT_FALSE(manager.update(1020, in, false).mosfet_enable);
+    in = allReadyInputs(FlightState::kDescent);
+    in.liftoff_confirmed = in.allow_autonomous_inflight_recovery = true;
+    const auto out = manager.update(1040, in, false);
+    TEST_ASSERT_FALSE(out.pwm_active);
+    TEST_ASSERT_FALSE(out.mosfet_enable);
+    TEST_ASSERT_FALSE(manager.commandExecuted());
+  }
+}
+
+void testUnconfirmedLaunchDoesNotRelaxBatteryGate() {
+  RecoveryManager manager;
+  auto in = allReadyInputs(FlightState::kDescent);
+  in.allow_autonomous_inflight_recovery = true;
+  in.liftoff_confirmed = false;
+  in.battery_ready = false;
+  const auto out = manager.update(1000, in, true);
+  TEST_ASSERT_BITS_HIGH(rocket::protocol::kV3InhibitBatteryNotReady, out.inhibit_bits);
+  TEST_ASSERT_FALSE(out.mosfet_enable);
+  TEST_ASSERT_FALSE(out.pwm_active);
+}
+
+void testGroundRequestCannotSurviveInhibit() {
+  RecoveryManager manager;
+  auto in = allReadyInputs(FlightState::kTest);
+  in.physical_safe_high = false;
+  TEST_ASSERT_FALSE(manager.update(1000, in, true).mosfet_enable);
+  in.physical_safe_high = true;
+  TEST_ASSERT_FALSE(manager.update(1020, in, false).mosfet_enable);
+  TEST_ASSERT_FALSE(manager.commandExecuted());
+}
+
+void testRestoredLockSurvivesTransientInhibitAndFreshRequest() {
+  RecoveryManager manager;
+  manager.restoreLockedOut();
+  auto in = allReadyInputs(FlightState::kDescent);
+  in.liftoff_confirmed = in.allow_autonomous_inflight_recovery = true;
+  for (unsigned i = 0; i < 10; ++i) {
+    in.espnow_disabled = i > 1;
+    const auto out = manager.update(1000 + 20 * i, in, true);
+    TEST_ASSERT_TRUE(manager.isLockedOut());
+    TEST_ASSERT_FALSE(out.pwm_active);
+    TEST_ASSERT_FALSE(out.mosfet_enable);
+  }
+}
+
+void testPulseDoesNotRestartOnRepeatedRequests() {
+  RecoveryManager manager;
+#if defined(BUILD_SAFETY_GROUND_TEST)
+  auto in = allReadyInputs(FlightState::kTest);
+#else
+  auto in = allReadyInputs(FlightState::kDescent);
+  in.liftoff_confirmed = in.allow_autonomous_inflight_recovery = true;
+#endif
+  for (uint32_t t = 0; t <= 2000; t += 20) {
+    const auto out = manager.update(1000 + t, in, true);
+    const bool expected_active = !kIsObserveOnlyBuild && t < 1000;
+    TEST_ASSERT_EQUAL(expected_active, out.mosfet_enable);
+    TEST_ASSERT_EQUAL(expected_active, out.pwm_active);
+  }
+  TEST_ASSERT_EQUAL(!kIsObserveOnlyBuild, manager.isLockedOut());
+  TEST_ASSERT_EQUAL(!kIsObserveOnlyBuild, manager.commandExecuted());
 }
 
 int main() {
   UNITY_BEGIN();
+  RUN_TEST(testPulseDoesNotRestartOnRepeatedRequests);
+  RUN_TEST(testNoFlightOutputAfterCancellation);
+  RUN_TEST(testUnconfirmedLaunchDoesNotRelaxBatteryGate);
+  RUN_TEST(testGroundRequestCannotSurviveInhibit);
+  RUN_TEST(testRestoredLockSurvivesTransientInhibitAndFreshRequest);
   RUN_TEST(testSafetyBuildTierEnforcedAtCompileTime);
   RUN_TEST(testInterlockBlocksWhenEspNowActive);
   RUN_TEST(testInterlockBlocksWhenPhysicalSafeLow);

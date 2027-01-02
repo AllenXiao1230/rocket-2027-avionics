@@ -1,5 +1,26 @@
 # Rocket 2027 Rev2 航電硬體交接文件（`rocket_main_smd_Rev2`）
 
+> 2027-01-02　Rev2 供電改依 [ADR-0079](../adr/0079-rev2-power.md)。下文保留原版紀錄，舊網表與檢查結果不適用於本次修改。
+
+## 2027-01-02　#8 原理圖交接
+
+已同步 EasyEDA 工作副本，原始檔 SHA-256 為 `C65012C1EA46F11987BAFC89117AD60A9DCD99DF7E92EE0CB70D40EE566DB86B`。
+只變更兩張原理圖，五份 PCB 版本均未變更。既有 PCB 與製造檔不可用於此設計。
+
+| 來源 | 去向 | 介面 |
+| --- | --- | --- |
+| USB1、USB2 | U5、U23 | 各自的 BQ25887，外接 BMS，無電芯測溫 |
+| CN1、CN2 | U3、U22 | 各自 2S，依序為負、正、中點。U6、U12 各輸出 5 V |
+| J20、J21 | U20、U21 | 兩組另外的受保護 2S，分別經 F20、F21 |
+| J22、J23 | Cam & Mos CN1、CN3 | 1 為對應回流、2 為標稱 6 V。分別經 J_ARM_M、J_ARM_B 到 J3、J1 |
+| 相機外部 5 V | Cam & Mos U15 | 1 為 CAM_GND、2 為 5V_CAM。OK1、OK2 隔離 GPIO13 同步 |
+
+J_VBAT_B 是備用量測座，未新增飛控 ADC。兩個伺服回流經控制線接到飛控共地。光耦隔離只涵蓋相機同步。
+充電、電池保護與台架放行條件見 [ADR-0079](../adr/0079-rev2-power.md)。
+
+## 舊版交接紀錄
+
+
 > **交接結論（BLUF）**：4 塊 Rev2 板（`power_Rev2`、`Cam&Mos_Rev2`、`main_Rev2`、`Ground_Terminal_Rev2`）的 **4 項 P0 必改缺陷與所有可落地 P1 / P2 項目已於原理圖全數修正完成**，EasyEDA DRC 與 `.enet` 網表驗證皆為 **0 error / 0 fatalError / 0 short / 0 dangling / 0 single-pin named net**；`main_rev2_pins.h` 分壓常數已對齊實板為 `kBatteryDividerScale = 3.2667f`（含 `power:J_VBAT_SENSE` 串聯 `R26 = 1 kΩ`）。**2026-12-30 第二輪（`/grill-me` Category A 決議）已再補：`Cam&Mos` 雙獨立 Arming Key 斷開座 `J_ARM_M/B`、`main` `PWM_M` 下拉 `R84`、`power` `J_VBAT_SENSE` 與 `PG#/INT#` 上拉＋測試點（見 §2.5）。**2026-12-31 已同步 Power PCB 網表。PCB DRC 尚有 137 筆錯誤，暫緩送板。台架、HIL 與飛行資格仍待驗證。**
 
 ---
@@ -20,8 +41,8 @@
 | 板別 | 元件數 | 網路數 | EasyEDA DRC 結果 | 單腳懸空命名網路 |
 | --- | ---: | ---: | --- | ---: |
 | `power_Rev2` | 102 | 60 | 0 error / 0 fatalError / 0 short / 4 warn (`ATTRMATCHCODE`) | 0 |
-| `Cam&Mos_Rev2` | 36 | 24 | 0 error / 0 fatalError / 0 short（warn 皆為既有 `OBJECTOUTSIDESHEET` / `CHECKFLOATPIN` / 10× `ATTRMATCHCODE`） | 0 |
-| `main_Rev2` | 211 | 144 | 0 error / 0 fatalError / 0 dangling / 0 float / 0 overlap（已補齊 `U11`/`U26`、`U29–U31`、`C5`/`C63`/`C64`、`R6.1`） | 0 |
+| `Cam&Mos_Rev2` | 36 | 24 | 0 error / 0 fatalError / 0 short / 2 warn（`ATTRMATCHCODE` 10、`CHECKFLOATPIN` 22；已擴 A2 消除 250 筆 `OBJECTOUTSIDESHEET`） | 0 |
+| `main_Rev2` | 215 | 145 | 0 error / 0 fatalError / 0 short / warn 僅 `ATTRMATCHCODE` 11、`CHECKFLOATPIN` 30+8（已修 `U2.9`、`CARD1/2.1`、`C68`、`R87` 與重複 `SEN_3V3`） | 0 |
 | `Ground_Terminal_Rev2` | 10 | 12 | 0 error / 0 short / 2 warn | 0 |
 
 ---
@@ -114,6 +135,24 @@
 
 > Power 已匯入上述元件，待手動擺放與拉線。Cam&Mos 及 main 仍須從原理圖更新 PCB。`J_ARM_M/B` 為高電流路徑（XT30，銅寬參考 `CN1/CN3`）。第二輪 DRC：4 張圖 0 error / 0 fatalError；`.enet` 斷言通過（`CN1.2=J_ARM_M.1`、`J_ARM_M.2=VIN+_M`、`CN3.2=J_ARM_B.1`、`J_ARM_B.2=VIN+_B`、`PWM_M={U1.15,CN2.3,R84.2}`、`BQ_PG_N={U5.1,R27.1,TP_PG.1}`、`BQ_INT_N={U5.6,R28.1,TP_INT.1}`）。
 > **外觀／目視備註**：`Cam&Mos` 的 `J_ARM_M/B` 周圍標籤略擠、`power` 的 `R28` 位於 `M_Power` 框外（皆為純外觀問題，電氣連線已由網表確認）；`main:R84` 放大截圖未拍到正確區域，僅靠 `.enet` 網表驗證，建議開圖時順手目視確認。
+
+---
+
+### 2.6 第三輪原理圖修正與同步 — 2026-12-31（接手 Codex 中斷任務，未更新 PCB）
+
+針對 `bc081cb` 逐網複核發現的問題，在 EasyEDA 副本（`PowerRev2-af58a68.eprj2`）完成修正後，已同步回 [rocket_main_smd_Rev2.eprj2](../../PCB/rocket_main_smd_Rev2.eprj2)（SHA-256：`FFC6275AD8F05755051494A673471BF9F0B39C7849E9E17F0808CA98D6892196`，`PRAGMA integrity_check = ok`；修正前備份位於 `Rev2-schematic-20261231/_備份/rocket_main_smd_Rev2_before原理圖修正_20261231.eprj2`，SHA-256：`56EEDCCE9DC2EF92C69EB7A7979CF9FF6D737694552F7B7585BCCA49178B110C`）。**本次未更新任何 PCB 文件**（SQLite `documents` 表完全一致，僅更新 Main 與 Cam&Mos 兩張原理圖縮圖與 `history_data` 紀錄 `544–552`）。
+
+| 板別 | 位號／項目 | 操作 | 實際驗證結果（`.enet`） |
+| --- | --- | --- | --- |
+| `main` | `U2.9`, `C1.1`, `C2.1`, `C3.1`, `C4.2` | 補線接回主電源 | 由孤立網 `$1N50265` 接回 `VCC_3V3`；`VCC_3V3` 總去耦 `8.410 µF`（符合 `SGM2212-3.3` `1–10 µF`） |
+| `main` | `CARD1.1`, `CARD2.1`, `R85`, `R86` | 清除 DAT2 No-Connect，新增 10 kΩ 上拉 | `R85` (`VCC_3V3`→`$1N50464`=`CARD1.1`)、`R86` (`VCC_3V3_B`→`$1N50465`=`CARD2.1`)，`ARG03FTC1002` |
+| `main` | `R23, R32, R36, R51, R61, R62` | 統一 SD 上拉值 | 由 `4.7 kΩ` (`AR03FTDX4701A`) 改為 `10 kΩ` (`ARG03FTC1002`) |
+| `main` | `C68` | 新增 GPS 穩壓器輸入旁路 | `1 µF` (`CGA0603X5R105K500JT`) 接 `$1N50462` (`L5.2`, `U24.1`, `U24.3`) 至 `GND` |
+| `main` | `R87` | 新增備援 PWM 下拉 | `100 kΩ` (`0603WAF1003T5E`) 接 `PWM_B` (`U15.35`, `CN1.3`) 至 `GND` |
+| `main` | `SEN_3V3` 重複標籤與註記 | 清理重複網名、補 4 則註記 | 重複 `SEN_3V3` ERC 警告消除；補註 `GPS_INT`、`UART1 115200`（已調位存檔）、`U29–U31`、`U14/U25` |
+| `Cam&Mos` | 圖框與警告註記 | 保留供電架構，A4→A2，補 6 則註記 | 36 元件 / 130 腳位 / 24 網零電氣差異；消除 250 筆 `OBJECTOUTSIDESHEET`；標註 `ADR-0026` / `DS3218MG 4.8–6.8 V` / `2S 8.4 V` 限制與 `GPIO13` 確認 |
+
+> **尚未完成**：`main` / `Cam&Mos` / `Ground_Terminal` 三板仍待由原理圖更新 PCB；`power` PCB 仍有 137 筆 DRC 錯誤；`UART` 單側斷電架構維持原樣待量測；`Cam&Mos` 致動器供電規格與線束待確認；實板電氣與 HIL 驗證未進行。同步前若於 EasyEDA 開啟新版，建議再目視複核 `main` 上 `GPS_INT` / `UART1` 註記位置及重新匯出一份 `main`/`cam` 網表。
 
 ---
 

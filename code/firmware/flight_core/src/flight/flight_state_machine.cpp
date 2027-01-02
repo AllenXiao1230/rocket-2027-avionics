@@ -20,13 +20,11 @@ void FlightStateMachine::resetFlightTracking() {
   altitude_zero_valid_ = false;
   altitude_zero_m_ = 0.0f;
   liftoff_confirmed_ = false;
-  drogue_commanded_ = false;
-  drogue_criteria_latched_ = false;
+  drogue_requested_ = false;
   main_obs_latched_ = false;
   prior_flight_elapsed_ms_ = 0;
   liftoff_ms_ = 0;
   apogee_ms_ = 0;
-  drogue_criteria_ms_ = 0;
   last_ascent_sample_ms_ = 0;
   liftoff_confirm_accum_ms_ = 0;
   clearConditionTimers();
@@ -75,7 +73,7 @@ void FlightStateMachine::restoreInFlightState(FlightState restored_state,
                                               float altitude_zero_m,
                                               bool altitude_zero_valid,
                                               bool liftoff_confirmed,
-                                              bool drogue_commanded,
+                                              bool drogue_requested,
                                               uint32_t now_ms) {
   resetFlightTracking();
   state_ = restored_state;
@@ -86,7 +84,7 @@ void FlightStateMachine::restoreInFlightState(FlightState restored_state,
   altitude_zero_m_ = altitude_zero_m;
   altitude_zero_valid_ = altitude_zero_valid;
   liftoff_confirmed_ = liftoff_confirmed;
-  drogue_commanded_ = drogue_commanded;
+  drogue_requested_ = drogue_requested;
   last_ascent_sample_ms_ = ts;
   if (restored_state == FlightState::kApogee) {
     apogee_ms_ = ts;
@@ -159,10 +157,8 @@ FlightEvents FlightStateMachine::update(const FlightInputs &inputs) {
         prior_flight_elapsed_ms_ = 0;
         liftoff_ms_ = ts;
         apogee_ms_ = 0;
-        drogue_criteria_ms_ = 0;
         liftoff_confirmed_ = false;
-        drogue_commanded_ = false;
-        drogue_criteria_latched_ = false;
+        drogue_requested_ = false;
         main_obs_latched_ = false;
         liftoff_confirm_accum_ms_ = 0;
         last_ascent_sample_ms_ = ts;
@@ -231,7 +227,7 @@ FlightEvents FlightStateMachine::update(const FlightInputs &inputs) {
               ? (inputs.altitude_m - altitude_zero_m_)
               : 0.0f;
 
-      if (!drogue_criteria_latched_ &&
+      if (!drogue_requested_ &&
           elapsedMs(ts, apogee_ms_) >= thresholds_.after_apogee_ms) {
         const bool alt_ok =
             inputs.altitude_valid && altitude_zero_valid_ &&
@@ -244,25 +240,14 @@ FlightEvents FlightStateMachine::update(const FlightInputs &inputs) {
             (!inputs.altitude_valid && flight_elapsed >= thresholds_.drogue_fallback_ms) ||
             (liftoff_confirmed_ && flight_elapsed >= thresholds_.stuck_ascent_fallback_ms);
         if (drogue_held || fallback_ok) {
-          drogue_criteria_latched_ = true;
-          drogue_criteria_ms_ = ts;
-        }
-      }
-
-      if (drogue_criteria_latched_ && !drogue_commanded_) {
-        // ADR-0017 / avionics#20 (2026-12-30): NO unconditional Backup double-fire.
-        // Backup remains armed in kApogee and fires ONLY if authority transfers to kBackupTakeover.
-        const bool backup_standby =
-            (role_ == FcId::kBackup &&
-             inputs.authority_state != AuthorityState::kBackupTakeover);
-        if (!backup_standby &&
-            elapsedMs(ts, drogue_criteria_ms_) >= thresholds_.second_drogue_delay_ms) {
-          drogue_commanded_ = true;
+          // ADR-0078: each FC announces its own criteria exactly once. Descent
+          // tracking continues even while the local channel has a pending request.
+          drogue_requested_ = true;
           ev.drogue_request = true;
           clearConditionTimers();
           state_ = FlightState::kDescent;
         }
-      } else if (drogue_commanded_) {
+      } else if (drogue_requested_) {
         state_ = FlightState::kDescent;
       }
       break;

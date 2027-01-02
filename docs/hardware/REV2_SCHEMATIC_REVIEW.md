@@ -1,5 +1,26 @@
 # Rocket 2027 Rev2 航電全系統原理圖審查報告（`rocket_main_smd_Rev2`）
 
+> 2027-01-02　Rev2 供電改依 [ADR-0079](../adr/0079-rev2-power.md)。下文保留原版紀錄，舊網表與檢查結果不適用於本次修改。
+
+## 2027-01-02　#8 原理圖複核
+
+EasyEDA MCP 匯出後比對料號、元件腳號及網路，再次匯出結果一致。已接腳位按 enet 的非空 pinInfoMap.net 統計。
+
+| 原理圖 | 元件 | 網路 | 已接腳位 |
+| --- | ---: | ---: | ---: |
+| Power | 120 | 72 | 384 |
+| Cam & Mos | 40 | 31 | 122 |
+
+兩圖均無單腳網路，原生嚴格檢查 0 錯誤。各剩一組 ATTRMATCHCODE 警告，已對照修改前的料號，採購前仍須複核庫屬性和封裝。
+
+- Power 的 R3、R26 分別為 C25132、C21190。
+- Cam & Mos 的 Q1/Q3、R2/R5、R8/R10、J_ARM_M/B 依序為 C400894、C21190、C23138、C431092。
+
+網表通過只代表圖面接線符合設計。未驗證 BMS 與中點相容性、USB 充電、實體安全接點、低電壓帶載或光耦時序。
+
+## 舊版審查紀錄
+
+
 - **審查對象**：[rocket_main_smd_Rev2.eprj2](../../PCB/rocket_main_smd_Rev2.eprj2)（**2026-12-30 已完成 P0 + P1 + 可落地 P2 原理圖修正與 DRC/網表/視覺驗證**；修改前備份位於 `PCB/rocket_main_smd_Rev2_backup_20261230.eprj2`（僅留本機），交接清單見 [REV2_HARDWARE_HANDOFF.md](REV2_HARDWARE_HANDOFF.md)）
   - `main_Rev2`（210 元件 / 139 網路，DRC: 0 error / 0 fatalError / 0 short）
   - `power_Rev2`（96 元件 / 77 網路，DRC: 0 error / 0 fatalError / 0 short）
@@ -18,6 +39,8 @@
 > 四塊 Rev2 板的 **4 項 P0 必改缺陷及所有可落地 P1/P2 原理圖項目已於 2026-12-30 修正完成**（見 §6.2 狀態欄與 [REV2_HARDWARE_HANDOFF.md](REV2_HARDWARE_HANDOFF.md)）；最終匯出之 4 份 `.enet` 網表皆為 **0 error、0 fatalError、0 短路、0 單腳懸空命名網路**，且 `main_Rev2` 兩路 `SGM2212-3.3` 輸出電容已壓回規範內（`VCC_3V3 = 8.41 µF`、`VCC_3V3_B = 7.90 µF`）。韌體 `main_rev2_pins.h` 已對齊 `kBatteryDividerScale = 3.2667f`（含 `power:J_VBAT_SENSE` 串聯 `R26 = 1 kΩ`）並通過 3 環境編譯。**第二輪（2026-12-30，Category A 決議）另補 `Cam&Mos:J_ARM_M/B`、`main:R84`、`power:J_VBAT_SENSE/R26/R27/R28/TP_PG/TP_INT`，4 張圖 DRC 0 error / 0 fatalError。**
 
 > **2026-12-31 PCB 進度**　Power 已完成網表同步，PCB DRC 仍有 64 筆間距錯誤、73 筆連接性錯誤。其餘三板仍須從原理圖更新 PCB。依[交接清單 §2](REV2_HARDWARE_HANDOFF.md)完成布局、重拉與 DRC 複核後，再進入 §5 上電量測。
+
+> **2026-12-31 原理圖複核修正（第三輪）**　已同步 `main_Rev2`（215 件 / 145 網：`U2.9` 與 `C1–C4` 接回 `VCC_3V3`、`CARD1/2.1` DAT2 補 `R85/R86` 10 kΩ、SD 上拉 `R23/R32/R36/R51/R61/R62` 統一 10 kΩ、`L5.2` 後補 `C68` 1 µF、`PWM_B` 補 `R87` 100 kΩ、移除重複 `SEN_3V3` 標籤並補 4 則註記）與 `Cam&Mos_Rev2`（36 件 / 24 網零電氣差異，A4 擴 A2 消除 250 筆圖框警告並標註致動器供電限制）。**本輪未更新任何 PCB**，詳見[交接清單 §2.6](REV2_HARDWARE_HANDOFF.md#26-第三輪原理圖修正與同步--2026-12-31接手-codex-中斷任務未更新-pcb)。
 
 ### 1.1 四塊板發現項目嚴重度統計
 

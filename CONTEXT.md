@@ -35,7 +35,7 @@ _Avoid_: disposable bring-up board、late flight integration
 ## Recovery
 
 **Recovery Authority**:
-在某次 mission 中被允許使 recovery command 穿過硬體 interlock 的唯一所有權。它由完整 authority state machine 表達，並可在 Backup takeover 後鎖定至 mission 結束。
+任務中的權限仲裁狀態。依 ADR-0078，Rev2 兩條阻力傘通道各自判定，本機互鎖獨立生效。接管狀態供診斷，Rev3 共用資源的硬體仲裁範圍待定。
 _Avoid_: `backup_has_authority` boolean、active controller
 
 **Arming Interlock**:
@@ -71,7 +71,7 @@ _Avoid_: common recovery battery、flight-core rail
 _Avoid_: MCU-only arm、single logic switch
 
 **Independent 2S Power Domain**:
-Main 或 Backup 自己的 2S 18650 pack、charger with PowerPath、BMS、NTC、XT30 與下游 rails 所構成的能源 fault domain。
+Main 或 Backup 自己的 2S 18650 pack、USB-C 充電、外接 BMS（Rev2 無 NTC，PowerPath 未驗證，見 ADR-0079） 與下游 rails 所構成的能源 fault domain。
 _Avoid_: shared battery pack、shared power rail
 
 **Main Failure Model**:
@@ -79,7 +79,7 @@ _Avoid_: shared battery pack、shared power rail
 _Avoid_: equal N-of-M vote、heartbeat-only failure、mismatch-only takeover
 
 **Independent Recovery-Path Failure**:
-指向 Main recovery path 實際失效的獨立證據，而非單純未觀察到 deployment effectiveness。它與已確認 Main failure、Backup recovery capability 及 Backup Recovery Authority 共同構成 Backup 使用對應 channel 的必要條件。
+指向 Main recovery path 實際失效的獨立證據，而非單純未觀察到 deployment effectiveness。ADR-0017 的接管條件不適用於 ADR-0078 的兩條獨立阻力傘通道。
 _Avoid_: effect-not-confirmed retry、automatic duplicate command
 
 **Ground Test Session**:
@@ -373,7 +373,7 @@ _Avoid_: historical-rule compliance、stale-2027-version compliance、assumed co
 _Avoid_: approved 2027 class、fixed historical 3K requirements、tracker-optional 3K
 
 **Ground-Only Maintenance Link**:
-只在 `SAFE`、`READY` 或 Ground Test Session 使用的近距離維護通訊；在進入 `ARMED` 前必須關閉，且不承載 Recovery Authority、recovery command、ARM 或其他飛行關鍵功能。
+Rev2 地面維護鏈路可在 `ARMED` 期間維持運作，接受已驗簽且經雙端核准的 `DISARM_REQUEST`。確認升空後請求關閉，等待背景任務回報。此鏈路不承載 ARM、回收命令或 GNSS 設定，詳見 ADR-0078。
 _Avoid_: flight backup radio、recovery link、in-flight ESP-NOW
 
 **Complete Status Snapshot**:

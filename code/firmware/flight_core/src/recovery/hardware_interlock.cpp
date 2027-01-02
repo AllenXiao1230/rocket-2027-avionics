@@ -8,7 +8,7 @@ uint16_t HardwareInterlock::evaluate(const InterlockInputs &in) const {
 
   // Compile-time 3-tier safety isolation (NO runtime bypass for ObserveOnly).
 #if defined(BUILD_SAFETY_FLIGHT_LIVE)
-  if (in.flight_state == FlightState::kTest) {
+  if (in.flight_state != FlightState::kApogee && in.flight_state != FlightState::kDescent) {
     mask |= protocol::kV3InhibitGroundTestOnly;
   }
   if (!in.software_armed) {
@@ -43,7 +43,7 @@ uint16_t HardwareInterlock::evaluate(const InterlockInputs &in) const {
     mask |= protocol::kV3InhibitGnssUnqualified;
   }
   if (!in.has_recovery_authority) {
-    // ADR-0017: Backup without takeover authority may never actuate drogue.
+    // Local capability only. Peer takeover is diagnostic for the two drogue paths.
     mask |= protocol::kV3InhibitPeerInhibitMismatch;
   }
   if ((in.liftoff_confirmed || in_flight) && !in.espnow_disabled) {
@@ -59,7 +59,9 @@ uint16_t HardwareInterlock::evaluate(const InterlockInputs &in) const {
   if (in.channel_locked_out) {
     mask |= protocol::kV3InhibitChannelLockedOut;
   }
-  if (!in.battery_ready) {
+  // Before positive launch confirmation (including a pad bump), stay fail-closed.
+  // The Main pack measurement does not represent either recovery supply.
+  if (!in.battery_ready && !(autonomous_inflight && in.liftoff_confirmed)) {
     mask |= protocol::kV3InhibitBatteryNotReady;
   }
   return mask;

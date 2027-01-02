@@ -1,5 +1,7 @@
 # Rocket 2027 — 航電、韌體與地面站
 
+Rev2 主備飛控的阻力傘判定與回歸測試見 [ADR-0078](docs/adr/0078-independent-local-drogue-requests.md)。硬體預設維持 ObserveOnly。
+
 2027 台灣盃火箭競賽（Student 3K 組）之航電系統、飛行電腦韌體、地面接收器、相機端點、地面站軟體與通訊協定倉庫。
 
 > **重要聲明**：本倉庫同時包含「現行軟體基線」、「已匯出硬體設計」與「2027 雙飛控目標架構規範」。**編譯通過、單元測試通過、CAD／BOM 產出或 ADR 文件，皆不等於飛行資格、實測驗證或發射許可。**
@@ -11,8 +13,8 @@
 | 層級 | 狀態 | 目前實際內容 |
 | --- | --- | --- |
 | **軟體實作（`code/`）** | Phase 1–4 實作完成 | **Rev2 雙飛控 v3 全系統**：`flight_core`、`main_flight_computer`（U1）、`backup_flight_computer`（U15）、**Telemetry v3**（104 B、5 Hz、內嵌 16 B 對稱 Peer Summary）＋ **Command v3**（Challenge-Response / HMAC-SHA256 `MAC64` / Dual Acceptance）、`ground_receiver`（`921.5 MHz / 500 kHz / SF8` fail-closed 閘控半雙工）、PyQt5 雙機地面站、`camera`（SD MJPEG-AVI + `GPIO13` 事件同步脈衝）與完全隔離零 RF 之 POF `payload`（50 Hz / 4 kHz + 32 KB 預觸發 + CRC-32）。保留舊版 `flight_computer/` 與 Telemetry v2 供歷史相容／回歸。 |
-| **硬體資料（`PCB/`、`BOM/`、`Rocket_gerber/`）** | Power Rev2 網表已同步，暫緩送板 | 原版三塊板（`main` 4L、`power` 2L、`Cam&Mos` 2L）於 2026-10-06 匯出製造檔；`PCB/rocket_main_smd.eprj2` 保持原狀未動。`PCB/rocket_main_smd_Rev2.eprj2` 已於 2026-12-30 完成 4 塊板 P0 4 項與可落地 P1/P2 原理圖修正（DRC 0 error / 0 short / 0 dangling），並歸檔 33 份原廠 PDF 至 `PCB/datasheet/`；2026-12-31 已同步 Power PCB 的 102 個元件及 60 條有效網路，PCB DRC 仍有 64 筆間距與 73 筆連接性錯誤。其餘三板待更新 PCB，交接細節見 [`docs/hardware/REV2_HARDWARE_HANDOFF.md`](docs/hardware/REV2_HARDWARE_HANDOFF.md)。 |
-| **目標架構（`CONTEXT.md`、`docs/adr/`）** | 規範中 | 雙獨立飛控 Fault Domain（Main／Backup）、各自獨立 2S 18650 電源域與回收支路、雙接點 Keyed Safe/Arm、硬體 Authority Latch、共享 GNSS 鎖定、隔離任務酬載與官方 GPS 追蹤器共存邊界（ADR-0001～0077，其中 0051 已由 0057 取代）。現行 `main_Rev2` 單板雙 MCU 與 ADR-0025 分板差異列於 [`docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md`](docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md) §10。 |
+| **硬體資料（`PCB/`、`BOM/`、`Rocket_gerber/`）** | 原理圖第三輪已同步；Power PCB 尚待修 DRC | 原版三塊板（`main` 4L、`power` 2L、`Cam&Mos` 2L）於 2026-10-06 匯出製造檔；`PCB/rocket_main_smd.eprj2` 保持原狀未動。`PCB/rocket_main_smd_Rev2.eprj2` 已於 2026-12-30 完成 4 塊板 P0 4 項與可落地 P1/P2 原理圖修正，並歸檔 33 份原廠 PDF 至 `PCB/datasheet/`；2026-12-31 已同步 Power PCB（102 件 / 60 網，DRC 尚有 64 筆間距與 73 筆連接性錯誤），並完成第三輪 `main`（215 件 / 145 網）與 `Cam&Mos`（36 件 / 24 網、A2 圖框與限制註記）原理圖修正同步（未更新 PCB）。交接細節見 [`docs/hardware/REV2_HARDWARE_HANDOFF.md`](docs/hardware/REV2_HARDWARE_HANDOFF.md)。 |
+| **目標架構（`CONTEXT.md`、`docs/adr/`）** | 規範中 | 雙獨立飛控 Fault Domain（Main／Backup）、各自獨立 2S 18650 電源域與回收支路、雙接點 Keyed Safe/Arm、硬體 Authority Latch、共享 GNSS 鎖定、隔離任務酬載與官方 GPS 追蹤器共存邊界（ADR-0001～0078，其中 0051 已由 0057 取代）。現行 `main_Rev2` 單板雙 MCU 與 ADR-0025 分板差異列於 [`docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md`](docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md) §10。 |
 
 ---
 
@@ -24,7 +26,7 @@ rocket-2027-avionics/
 ├── CONTEXT.md                      # 雙飛控航電領域詞彙表
 ├── Document/                       # 2027 競賽官方文件、系統規格書、需求矩陣、LRR 台帳、MDR 大綱
 ├── docs/
-│   ├── adr/                        # 架構決策紀錄（0001–0077）
+│   ├── adr/                        # 架構決策紀錄（0001–0078）
 │   ├── hardware/                   # Rev2 IC 設計總典、原理圖審查與硬體交接文件
 │   ├── site/                       # 隊內工程手冊網站（五組資料在 site/data/，改法見 site/README.md）
 │   ├── research/                   # RF 頻段比較、ESP-NOW 共存、ICM42688+LIS3MDL AHRS 研究
@@ -94,7 +96,7 @@ pio run -d firmware/payload -e payload_ads7253 -e payload_bench_internal_adc
 
 - **編譯期三級安全隔離（雙飛控 Rev2）**：`main_flight_computer` 與 `backup_flight_computer` 預設建置目標皆為 `rev2_observe_only`（`BUILD_SAFETY_OBSERVE_ONLY`，編譯期移除所有致動與 LEDC 輸出程式碼）；`rev2_flight_live` 僅得於硬體修復、台架連續測試與雙通道 HIL 雙簽後使用。
 - **舊版 ObserveOnly 飛控**：`firmware/flight_computer/` 之 `kInhibitObserveOnlyBuild` 永遠啟用且不可於執行期解除；`GPIO 16 / 5 / 6` 維持 inactive。
-- **Fail-Closed 地面接收器與鏈路權限**：`ground_receiver` 預設為純下行 RX，僅於最近 `2000 ms` 內收到合法發射架 v3 幀（`TEST`/`SAFE`/`READY`）時才放行 Command v3 上行；Ground Station 預設 `LORA_GROUND_RECEIVER`（downlink-only），`GNSS_CONFIG_WRITE` 嚴限實體 USB 直連且 `SAFE` 插銷插入，ESP-NOW 維護僅唯讀且進入 `ARMED` 前強制關閉。
+- **Fail-Closed 地面接收器與鏈路權限**：`ground_receiver` 預設為純下行 RX，僅於最近 `2000 ms` 內收到合法發射架 v3 幀（`TEST`/`SAFE`/`READY`）時才放行 Command v3 上行；Ground Station 預設 `LORA_GROUND_RECEIVER`（downlink-only），`GNSS_CONFIG_WRITE` 嚴限實體 USB 直連且 `SAFE` 插銷插入，ESP-NOW 在 `ARMED` 期間保留診斷與已驗簽的 DISARM，確認升空後關閉。
 - **隔離零 RF POF 酬載**：`firmware/payload/` 不引入 Wi-Fi/BLE 標頭並於開機呼叫 `btStop()`，與航電零電源線／零資料線連接。
 - **不安全原型隔離**：舊版 `fuse_cutter` 隔離於 `code/archive/unsafe_actuation/`，禁止加入 workspace、build 或部署至已接能源的硬體。
 - **公開倉庫守則**：請勿將個人身分證明、聯絡方式、金鑰或敏感財務文件提交至本倉庫。
