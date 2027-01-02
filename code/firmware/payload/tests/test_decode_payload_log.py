@@ -13,8 +13,8 @@ from decode_payload_log import (  # noqa: E402
 )
 
 
-def _pack_block(seq: int, ts_us: int, mode: int, samples: list[tuple[int, int]]) -> bytes:
-    body = struct.pack("<4sIQHBB", b"POF1", seq, ts_us, len(samples), mode, 0)
+def _pack_block(seq: int, ts_us: int, mode: int, samples: list[tuple[int, int]], flags: int = 0) -> bytes:
+    body = struct.pack("<4sIQHBB", b"POF1", seq, ts_us, len(samples), mode, flags)
     for m, r in samples:
         body += struct.pack("<HH", m, r)
     return body + struct.pack("<I", zlib.crc32(body) & 0xFFFFFFFF)
@@ -33,6 +33,12 @@ class PayloadDecoderTests(unittest.TestCase):
         self.assertEqual(rows[0][4:], (100, 200))
         self.assertEqual(rows[2][4:], (500, 600))
         self.assertGreater(skipped, 0)
+
+    def test_adc_gap_and_unsigned_counts(self):
+        block = _pack_block(7, 123456789, 2, [(0x8001, 0xFFFF)], flags=1)
+        rows, skipped = decode_pof_stream(block)
+        self.assertEqual(skipped, 0)
+        self.assertEqual(tuple(rows[0]), (7, 123456789, 2, 1, 32769, 65535))
 
     def test_restart_log_decode(self):
         header = struct.pack("<4sIII", b"RST1", 2, 0, RESTART_ENTRIES)

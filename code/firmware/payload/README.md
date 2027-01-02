@@ -34,3 +34,13 @@ python3 firmware/payload/tools/decode_payload_log.py /path/to/restart_log.bin
 ```
 
 > 腳位位於 `src/payload_pins.h`；`rocket_payload` PCB 投板定案後須逐腳核對並覆寫 `-D` 旗標。編譯與測試通過**不等於飛行資格**。
+
+## ADS8353 讀回驗證（航電 #45）
+
+Codex（蕭瑄叡）2027-01-02 更新。沿用建置名稱 `payload_ads7253`，預設為 ADS8353。啟動時檢查 CFR 0x3440、REFDAC_A 0x1FF8、REFDAC_B 0x2FF8，
+包含暫存器識別位元。失敗遮罩的位元 0、1、2 分別代表這三項。失敗時關閉光源，停止啟動採集，
+從 115200 baud 序列埠回報，SD 可用時附加至 /adc_errors.txt。排除故障後重新啟動。
+取樣框前 16 位非零時捨棄該框，序列埠回報累計次數，下一個成功入列的資料塊 flags 位元 0 標記曾有錯誤。
+此旗標不提供逐筆缺號位置。實際參考電壓、SPI 時序及持續取樣仍需上板驗證。
+
+執行 pio test -e native 及 python -m unittest discover -s tests 驗證驅動、記錄及解碼。

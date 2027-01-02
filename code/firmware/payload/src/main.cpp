@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <atomic>
 #include <SD.h>
 #include <SPI.h>
 #include <Wire.h>
@@ -64,6 +65,10 @@ uint32_t g_queue_drop_count = 0;
 PofSamplePair g_batch_pairs[kBlockSamples];
 uint16_t g_batch_count = 0;
 uint64_t g_batch_ts_us = 0;
+
+std::atomic<uint32_t> g_adc_read_errors{0};
+bool g_adc_start_failed = false;
+bool g_adc_gap_pending = false;  // sampleTask owns this flag.
 
 void onSampleTimerTick(void *arg) {
   (void)arg;
@@ -145,12 +150,14 @@ void enqueueBlock(PayloadMode mode, const PofSamplePair *samples, uint16_t count
     return;
   }
   EncodedBlock blk;
-  const size_t n = encodePayloadRecord(++g_record_seq, ts_us, mode, 0,
+  const size_t n = encodePayloadRecord(++g_record_seq, ts_us, mode, g_adc_gap_pending ? 1 : 0,
                                        samples, count, blk.bytes, sizeof(blk.bytes));
   if (n > 0) {
     blk.len = static_cast<uint16_t>(n);
     if (xQueueSend(g_block_queue, &blk, 0) != pdTRUE) {
       g_queue_drop_count++;
+    } else {
+      g_adc_gap_pending = false;
     }
   }
 }
@@ -194,6 +201,8 @@ void sampleTask(void *arg) {
 
     PofSamplePair pair;
     if (!g_adc.readPair(&pair)) {
+      g_adc_read_errors.fetch_add(1, std::memory_order_relaxed);
+      g_adc_gap_pending = true;
       continue;
     }
 
@@ -293,6 +302,7 @@ void sdWriterTask(void *arg) {
 void setup() {
   // Enforce complete RF isolation during flight (ADR-0030).
   btStop();
+  Serial.begin(115200);
 
   // Single shared optical source (2026-12-30): LED_EN_A HIGH, LED_EN_B LOW.
   pinMode(kPinLedEnA, OUTPUT);
@@ -309,15 +319,29 @@ void setup() {
   g_sd_ready = SD.begin(kPinSdCs, g_sd_spi, 16000000);
   if (g_sd_ready) {
     updateRestartLogOnSd();
-    if (!openAppendOnlyDataFile()) {
-      g_sd_ready = false;
-    }
   }
   g_last_flush_ms = millis();
 
   Wire.begin(kPinI2cSda, kPinI2cScl, 400000);
   (void)g_imu.begin();
-  (void)g_adc.begin();
+  if (!g_adc.begin()) {
+    g_adc_start_failed = true;
+    digitalWrite(kPinLedEnA, LOW);
+    char message[128] = "ADC init failed";
+#if !defined(PAYLOAD_USE_INTERNAL_ADC) || PAYLOAD_USE_INTERNAL_ADC == 0
+    snprintf(message, sizeof(message), "ADC init failed mask=%u CFR=%04X REFDAC_A=%04X REFDAC_B=%04X",
+             unsigned(g_adc.registerErrors()), unsigned(g_adc.readCfr()),
+             unsigned(g_adc.readRefA()), unsigned(g_adc.readRefB()));
+#endif
+    Serial.println(message);
+    if (g_sd_ready) {
+      File errors = SD.open("/adc_errors.txt", FILE_APPEND);
+      if (!errors || !errors.println(message)) Serial.println("ADC error log unavailable");
+      errors.close();
+    }
+    return;  // No timer, tasks, empty science file or implicit ADC fallback.
+  }
+  if (g_sd_ready) g_sd_ready = openAppendOnlyDataFile();
 
   esp_timer_create_args_t timer_args{};
   timer_args.callback = &onSampleTimerTick;
@@ -334,5 +358,12 @@ void setup() {
 }
 
 void loop() {
+  static uint32_t reported = 0;
+  const uint32_t errors = g_adc_read_errors.load(std::memory_order_relaxed);
+  if (g_adc_start_failed) Serial.println("ADC unavailable; recording disabled");
+  if (errors != reported) {
+    Serial.printf("ADC invalid frames: %lu\n", static_cast<unsigned long>(errors));
+    reported = errors;
+  }
   vTaskDelay(pdMS_TO_TICKS(1000));
 }

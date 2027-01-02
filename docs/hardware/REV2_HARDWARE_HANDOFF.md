@@ -8,7 +8,7 @@
 
 ### 下一位接手者先看
 
-截至補記時，下列 Issue 均開啟。先確認未決條件，將實測與估算分開記錄。
+Codex（蕭瑄叡）2027-01-02 更新。下表保留舊單作為追溯，未完成事項依 [#45 總表](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/45) 和 [#44 伺服](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/44) 追蹤。
 
 | 追蹤 | 已完成 | 仍待處理 |
 | --- | --- | --- |
@@ -18,6 +18,8 @@
 | [#28 實板驗證](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/28) 與 [#19 跨組待辦](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/19) | 已列出原理圖與板件差異 | 複核料庫與封裝、USB 限流及溫度管理、相機錄影與光耦時序。量各板電池端平均與峰值電流，確認續航 ≥ 5 h，回填 PDR 4.5。 |
 
 ### 對話與決議沿革
+
+- Codex（蕭瑄叡）2027-01-02 14:26，#45 本機完成 ADS8353 麵包板移植（主倉 POFADC2，16 位元，設定每通道 12,001.2 Hz，舊檔仍可解碼）。飛行酬載核對 CFR 0x3440、REFDAC_A 0x1FF8、REFDAC_B 0x2FF8，失敗停止採集並回報，壞框計數及標記。飛行版仍為 4 kS/s。兩倉原始碼比對隔離建置副本一致。台架、飛行與內建 ADC 三個環境編譯通過，酬載 native 6/6、Python 3/3、台架自測通過。待實板驗證 SPI、參考電壓、持續取樣及 SD 缺號。未改 PCB、未燒錄。
 
 - **2026-12-30 至 12-31，環境與原理圖。** 本機曾啟動地面站及回收模擬器。EasyEDA 桌面來源 `https://client` 曾遭拒，使用者僅同意在 MCP 允許該來源並維持本機監聽。換機先確認連線及工程識別，不沿用舊分頁 ID。航電組長當時選擇保留 UART 隔離、加備援 PWM 100 kΩ 下拉，線束未定先註記供電限制。第三輪修正見 `5e01a36`，舊供電圖後由 ADR-0079 取代。
 - **2027-01-01，環境複核。** 主倉事件記錄顯示已對齊 Antigravity 的 23 個一般技能與 8 個 CAD 技能，GemCAD MCP 初始化成功。離線原理圖 95 項和 PCB 21 項通過，僅代表當時工具測試。換機依 [技能清單](../agents/skills.md) 和 [地面站說明](../../code/apps/ground_station/README.md) 核對本機環境。

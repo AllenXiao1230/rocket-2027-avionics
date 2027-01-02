@@ -13,6 +13,10 @@ class Ads7253Adc final : public IPofAdc {
   Ads7253Adc(SPIClass &spi, int sck, int miso, int mosi, int cs);
   bool begin() override;
   bool readPair(PofSamplePair *out) override;
+  enum RegisterError : uint8_t { kCfrError = 1, kRefAError = 2, kRefBError = 4 };
+  uint8_t registerErrors() const { return register_errors_; }
+  uint16_t readRefA() const { return last_ref_a_; }
+  uint16_t readRefB() const { return last_ref_b_; }
   uint16_t readCfr() const { return last_cfr_; }
 
  private:
@@ -25,6 +29,9 @@ class Ads7253Adc final : public IPofAdc {
   int mosi_;
   int cs_;
   uint16_t last_cfr_ = 0;
+  uint16_t last_ref_a_ = 0;
+  uint16_t last_ref_b_ = 0;
+  uint8_t register_errors_ = 0;
   bool ready_ = false;
 };
 
