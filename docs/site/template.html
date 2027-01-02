@@ -1532,7 +1532,7 @@ function viewTeam() {
   const sec = (title, intro, list, teacher) => `<section class="crew"><div class="crew-text"><h2>${title}</h2>${intro.filter(Boolean).map(p => `<p>${esc(p)}</p>`).join('')}</div><ul>${list.map(m => memberCard(m, teacher)).join('')}</ul></section>`;
   $('view').innerHTML = `<div class="view-head"><h1>團隊</h1><p>${all.length} 位學生分成五組，由${esc(D.team.teacher.name)}教官指導。</p></div>
     <div class="notice"><strong>這一頁先放在這裡給隊員補資料。</strong>大家補完、隊長看過以後，才會放上正式官網。${left ? `現在還有 ${left} 人可以補。` : ''}<br>
-      想補什麼就到 <a href="${TEAM_ISSUE}" target="_blank" rel="noopener">主 repo Issue #69</a> 留言，寫錯的也請更正，不想放的可以不放。電話、學號、信箱不要寫。</div>
+      想補什麼就到 <a href="${TEAM_ISSUE}" target="_blank" rel="noopener">主 repo Issue #69</a> 留言，寫錯的也請更正，不想放的可以不放。電話、學號、信箱不要寫。<br>Issue 打不開的，把內容傳給組長代貼；公關行政組傳給隊長。</div>
     ${sec('指導教官', [], [D.team.teacher], true)}
     ${D.team.groups.map(g => { const x = GROUPS.find(y => y.key === g.key); return sec(`${gi(g.key)}${esc(x.full)}`, g.intro, g.members); }).join('')}`;
 }
