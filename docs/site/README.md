@@ -20,6 +20,8 @@
 
 一樣東西只放在一組，其他組用 `links` 連過去。
 
+團隊頁的資料在 [`data/team.json`](data/team.json)：`about` 自我介紹、`history` 經歷、`skills` 專長、`links` 連結。照片放 `assets/people/`，`photo` 寫檔名，直式 4:5。只放本人同意公開的內容。這一頁補完、隊長看過才會放上官網。
+
 ### 欄位
 
 | 欄位 | 填什麼 |

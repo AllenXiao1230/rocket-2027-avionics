@@ -87,6 +87,29 @@ def _check_item(item: dict, where: str, errors: list[str]) -> None:
             errors.append(f"{where}：待辦「{todo['text']}」的 due 要寫成 2027-01-07，沒定就填 null")
 
 
+def load_team() -> tuple[dict, list[str]]:
+    """團隊頁：data/team.json。照片放 assets/people/，這裡只檢查格式"""
+    path, errors = DATA_DIR / "team.json", []
+    try:
+        team = json.loads(path.read_text(encoding="utf-8"))
+        members = [("指導教官", team["teacher"])] + [(g["key"], m) for g in team["groups"] for m in g["members"]]
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return {}, [f"team.json：讀不到或格式不對（{error}）"]
+    for group, m in members:
+        where = f"team.json {group} {m.get('name') or '沒有姓名'}"
+        for key in ("name", "role", "dept", "about", "skills", "photo"):
+            if not isinstance(m.get(key), str):
+                errors.append(f"{where}：{key} 要填文字，沒有就留空字串")
+        if not isinstance(m.get("history"), list) or not all(_is_text(x) for x in m["history"]):
+            errors.append(f'{where}：history 要寫成 ["經歷一", "經歷二"]')
+        links = m.get("links")
+        if not isinstance(links, list) or not all(isinstance(x, list) and len(x) == 2 and _is_text(x[0]) and str(x[1]).startswith("https://") for x in links):
+            errors.append(f'{where}：links 要寫成 [["IG", "https://..."]]')
+        if m.get("photo") and not (DATA_DIR.parent / "assets" / "people" / m["photo"]).is_file():
+            errors.append(f"{where}：找不到照片 assets/people/{m['photo']}")
+    return team, errors
+
+
 def load_mission(groups: list[dict], data_dir: pathlib.Path = DATA_DIR) -> tuple[dict, list[str]]:
     """任務狀態樹。回傳（資料、錯誤訊息）。"""
     name = "mission.json"
