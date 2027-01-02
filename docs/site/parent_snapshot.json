@@ -2,9 +2,9 @@
   "meta": {
     "parent_repo": "Jack6Zheng/rocafarocket",
     "recycle_repo": "8twrzkxd4f-dev/ROCAFA-Recycle-",
-    "baseline": "V12（2026-12-29 拍板 + 2026-12-31 設計檢查更新）",
+    "baseline": "3D 全箭第 27 版（2027-01-01）",
     "note": "已自動排除公關行政、贊助經費、個人聯絡資訊與私有檔案。",
-    "updated_at": "2026-12-31",
+    "updated_at": "2027-01-02",
     "parent_commit": "0e2e408"
   },
   "roadmap": [

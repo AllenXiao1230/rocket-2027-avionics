@@ -471,9 +471,9 @@
   <section class="tab-panel" id="tab-avsys">
     <div class="kpi-strip">
       <div class="kpi">
-        <div class="label">V12 構型（2026-12-29 決定）</div>
-        <div class="val">V12 / 3K</div>
-        <div class="sub">Pioneer-10K · ~28.4 kg · 3,124.4 m</div>
+        <div class="label">現行構型（分析值）</div>
+        <div class="val">第 27 版</div>
+        <div class="sub">Pioneer-10K · 28.4 kg · 最高點 3,202 m</div>
       </div>
       <div class="kpi">
         <div class="label">Rev2 原理圖驗證</div>
@@ -657,8 +657,8 @@
               <tr><td>點火</td><td>主辦單位負責</td><td><strong>本隊嚴禁自建點火路徑</strong>（RQ-MEC-02）</td></tr>
               <tr><td>發射仰角 / 風速</td><td>東向 <strong>83°</strong>（官方 84° ± 1°）</td><td>官方 ≥ 6 m/s 禁飛；<strong>隊內地面風上限依風向 2.4–4.0 m/s</strong>；有探空時，1.5 km 高空風 &gt; 7 m/s 也不飛</td></tr>
               <tr><td>穩定度</td><td>靜態 <strong>2D–4D</strong> / 動態 <strong>1.5D–6D</strong></td><td>CP 位於 CG 後方（Mach &lt; 0.3 最差 CG）</td></tr>
-              <tr><td>結構 / 剪力銷</td><td>安全係數 <strong>&gt; 2</strong> · 靜載 4.70 kN</td><td>剪力銷 1.05–2.95 kN；顫振 &gt; 1.5× 最大速度</td></tr>
-              <tr><td>兩段開傘</td><td>阻力傘 1.10 m；主傘 <strong>300 m AGL</strong></td><td>主傘規範 150–450 m AGL；總飛時 ~190 s</td></tr>
+              <tr><td>結構 / 剪力銷</td><td>安全係數 <strong>&gt; 2</strong> · 靜載 4.70 kN</td><td>剪力銷 1.08–2.95 kN；顫振 &gt; 1.5× 最大速度</td></tr>
+              <tr><td>兩段開傘</td><td>阻力傘 1.10 m；主傘 <strong>300 m AGL</strong></td><td>主傘規範 150–450 m AGL；總飛時約 204 s（無風，分析值）</td></tr>
               <tr><td>終端速度 / 防水</td><td><strong>&lt; 12 m/s</strong> · 防水 1 m / 90 min</td><td>浮力 &gt; 火箭總重（海面漂浮）</td></tr>
               <tr><td>電池續航</td><td>官方 ≥ 1.5 h / <strong>隊內 ≥ 5 h</strong></td><td>避免 LiPo 軟包與鉛酸電池</td></tr>
               <tr><td>遙測 / 感測</td><td>距離 <strong>≥ 4 km</strong> · 更新率 <strong>≥ 3 Hz</strong></td><td>起飛 &gt; 3 g / 100 ms；衝擊 12 g / 55 g</td></tr>
@@ -1037,14 +1037,14 @@
   <!-- TAB 11: PARENT REPO (rocafarocket) -->
   <section class="tab-panel" id="tab-parent">
     <div class="grid g-4" style="margin-bottom:16px">
-      <div class="card kpi"><div class="label">V12 構型（2026-12-29 決定）</div><div class="val" style="color:var(--cyan)">V12</div><div class="sub">含保麗龍芯 Ø120×700 mm + 139 g 下隔板</div></div>
-      <div class="card kpi"><div class="label">起飛重 / 乾重（分析值）</div><div class="val">~28.4 kg</div><div class="sub">V11: 27.827 kg / 乾 12.527 kg（上限 13.20）</div></div>
-      <div class="card kpi"><div class="label">最高點 / 離軌速度（V12）</div><div class="val" style="color:var(--emerald)">3,124.4 m</div><div class="sub">V11: 3,170.0 m · V12 離軌 16.72 m/s</div></div>
-      <div class="card kpi"><div class="label">離軌靜穩定度（V12）</div><div class="val" style="color:var(--amber)">2.557 cal</div><div class="sub">離軌後最低 2.521 cal（規範 &gt; 2.0）</div></div>
+      <div class="card kpi"><div class="label">現行構型（2027-01-01）</div><div class="val" style="color:var(--cyan)">第 27 版</div><div class="sub">尾翼翼展 125 mm，空腔段全塞保麗龍</div></div>
+      <div class="card kpi"><div class="label">起飛重 / 乾重（分析值）</div><div class="val">28.4 kg</div><div class="sub">乾重 13.1 kg（上限 28.5 / 13.20 kg）</div></div>
+      <div class="card kpi"><div class="label">最高點 / 離軌速度（分析值）</div><div class="val" style="color:var(--emerald)">3,202 m</div><div class="sub">離軌 17.5 m/s · 無風、仰角 83°</div></div>
+      <div class="card kpi"><div class="label">離軌靜穩定度（分析值）</div><div class="val" style="color:var(--amber)">2.67 cal</div><div class="sub">離軌後最低 2.63 cal（規範 &gt; 2.0）</div></div>
     </div>
 
     <div class="card" style="margin-bottom:16px">
-      <h2>箭體分段（由前往後，2026-12-29 會議定案）</h2>
+      <h2>箭體分段（由前往後，示意圖）</h2>
       <div class="svg-stage">
         <svg viewBox="0 0 920 150" width="920" height="150">
           <!-- Nosecone -->
@@ -1053,11 +1053,11 @@
           <!-- Avionics -->
           <rect x="145" y="42" width="140" height="66" fill="#EEF4FA" stroke="#2E5F8A" stroke-width="2"/>
           <text x="215" y="71" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">航電段</text>
-          <text x="215" y="88" text-anchor="middle" fill="#56697D" font-size="10">雙飛控 / GNSS / POF</text>
+          <text x="215" y="88" text-anchor="middle" fill="#56697D" font-size="10">雙飛控 / GNSS</text>
           <!-- Release mechanism -->
           <rect x="285" y="42" width="120" height="66" fill="#F2F1F9" stroke="#7A76B3" stroke-width="2"/>
           <text x="345" y="71" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">釋放機構</text>
-          <text x="345" y="88" text-anchor="middle" fill="#4E4A86" font-size="10">CO2 + 139g 下隔板</text>
+          <text x="345" y="88" text-anchor="middle" fill="#4E4A86" font-size="10">兩組 CO₂ + 前隔板</text>
           <!-- Separation plane -->
           <line x1="405" y1="20" x2="405" y2="132" stroke="#8096AB" stroke-width="2.5" stroke-dasharray="6 4"/>
           <text x="405" y="15" text-anchor="middle" fill="#56697D" font-size="10" font-weight="700">分離面</text>
@@ -1066,9 +1066,13 @@
           <text x="480" y="71" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">傘艙</text>
           <text x="480" y="88" text-anchor="middle" fill="#2B6A5B" font-size="10">阻力傘 Ø1.10 / 主傘 Ø2.32</text>
           <!-- Foam cavity -->
-          <rect x="555" y="42" width="145" height="66" fill="#F3F6F9" stroke="#A87B33" stroke-width="2"/>
-          <text x="627" y="71" text-anchor="middle" fill="#7A5200" font-size="12" font-weight="700">空腔段</text>
-          <text x="627" y="88" text-anchor="middle" fill="#7A5200" font-size="10">保麗龍芯 Ø120×700</text>
+          <rect x="555" y="42" width="100" height="66" fill="#F3F6F9" stroke="#A87B33" stroke-width="2"/>
+          <text x="605" y="71" text-anchor="middle" fill="#7A5200" font-size="12" font-weight="700">空腔段</text>
+          <text x="605" y="88" text-anchor="middle" fill="#7A5200" font-size="10">全塞保麗龍</text>
+          <!-- Payload -->
+          <rect x="655" y="42" width="45" height="66" fill="#EEF4FA" stroke="#2E5F8A" stroke-width="2"/>
+          <text x="677" y="71" text-anchor="middle" fill="#12304D" font-size="12" font-weight="700">酬載</text>
+          <text x="677" y="88" text-anchor="middle" fill="#56697D" font-size="10">POF</text>
           <!-- Motor + fins -->
           <rect x="700" y="42" width="155" height="66" fill="#F3F6F9" stroke="#8096AB" stroke-width="2"/>
           <polygon points="755,42 845,42 865,16 815,16" fill="#EEF4FA" stroke="#8096AB"/>
@@ -1082,19 +1086,23 @@
 
     <div class="grid g-2" style="margin-bottom:16px">
       <div class="card">
-        <h2>V11 與 V12 的數據（<code>SPEC.md</code>）</h2>
+        <h2>第 27 版的數據</h2>
+        <p class="muted" style="margin-bottom:10px">都是分析值，還沒有實測。模擬條件是起飛 28.4 kg、仰角 83°、無風。</p>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>項目</th><th>V11（分析值）</th><th>V12（2026-12-29 決定）</th></tr></thead>
+            <thead><tr><th>項目</th><th>現行值</th><th>門檻／說明</th></tr></thead>
             <tbody>
-              <tr><td>起飛總重 / 乾重</td><td>27.827 kg / 12.527 kg</td><td>~28.4 kg（&lt;28.5）/ ~13.10 kg</td></tr>
-              <tr><td>起飛重心（上限 1,875 mm）</td><td>1,854.5 mm</td><td>1,798.4 mm（配重加至 ~1.54 kg）</td></tr>
-              <tr><td>離軌穩定度 / 最低</td><td>2.185 / 2.148 cal</td><td>2.557 / 2.521 cal（最大 4.614）</td></tr>
-              <tr><td>最高點 / 離軌速度</td><td>3,170.0 m / 16.88 m/s</td><td>3,124.4 m / 16.72 m/s</td></tr>
-              <tr><td>尾翼模態（12-30 ACP）</td><td colspan="2">一彎 <strong>275.7 Hz</strong> · 一扭 <strong>825.3 Hz</strong> · 二彎 <strong>1,323.5 Hz</strong>（顫振暫用 1,040 m/s, SF 3.26）</td></tr>
-              <tr><td>發動機外壁溫度</td><td colspan="2">平均最高 <strong>80.5 °C</strong>（+2σ 約 <strong>127.6 °C</strong>，附件 16 V2）</td></tr>
-              <tr><td>2026-12-29 決定</td><td colspan="2">POF 板只噴防水膠不裝盒 · 酬載不裝開關，插電就待機 · Backup 不裝無線電 · 阻力傘門檻 <strong>2,500 m</strong></td></tr>
-              <tr><td>2026-12-31 更新</td><td colspan="2">兩組 CO₂ <strong>正常同時釋放</strong>（取代 0.8 s 間隔）· CO₂ 伺服電池與飛控電池<strong>分開</strong>（≤6.8 V）· 飛控 ESP-NOW 改為<strong>確認升空後關閉</strong> · 隔板 4.70 kN 候選（前 <strong>100.7 g</strong> / 後 <strong>104.9 g</strong>，SF 2.05；核可前仍以 139 g 為準；載荷 2027-01-02 定為 4.70 kN）· 新增 Issue <strong>#30–#32</strong></td></tr>
+              <tr><td>起飛總重 / 乾重</td><td><strong>28.4 kg</strong> / 13.1 kg</td><td>上限 28.5 / 13.20 kg；含鼻錐配重約 1.08 kg</td></tr>
+              <tr><td>起飛重心（離鼻尖）</td><td>1,831 mm</td><td>隊內上限 1,875 mm</td></tr>
+              <tr><td>離軌穩定度 / 離軌後最低 / 最大</td><td>2.67 / 2.63 / 4.77 cal</td><td>離軌要大於 2.0，全程要小於 6</td></tr>
+              <tr><td>最高點 / 離軌速度</td><td>3,202 m / 17.5 m/s</td><td>要超過 3,000 m；離軌隊內目標 16 m/s 以上</td></tr>
+              <tr><td>飛行時間 / 落海速度</td><td>約 204 s / 8.9 m/s</td><td>落海上限 12 m/s；熱天最差 11.72 m/s</td></tr>
+              <tr><td>尾翼頻率（翼根黏膠後）</td><td>一彎 203 · 一扭 685 · 二彎 1,016 Hz</td><td>尾翼做好後敲擊核對</td></tr>
+              <tr><td>尾翼顫振速度</td><td>572 m/s</td><td>是設計最大速度 319 m/s 的 1.79 倍，門檻 1.5 倍</td></tr>
+              <tr><td>前 / 後隔板</td><td>103.6 g / 104.5 g</td><td>照 4.70 kN 設計，安全係數 2.02 / 2.04；新外形等結構組核可</td></tr>
+              <tr><td>發動機外壁溫度</td><td>平均最高 80.5 °C</td><td>加兩倍標準差約 127.6 °C（附件 16 V2）</td></tr>
+              <tr><td>酬載</td><td colspan="2">POF 板只噴防水膠、不裝盒；不裝開關，插電後用 ESP-NOW 切換狀態，起飛後關閉 RF</td></tr>
+              <tr><td>飛控</td><td colspan="2">兩組 CO₂ <strong>正常同時釋放</strong>，阻力傘門檻 <strong>2,500 m</strong>；CO₂ 伺服電池與飛控電池<strong>分開</strong>（≤6.8 V）；Backup 不裝無線電；ESP-NOW <strong>確認升空後關閉</strong></td></tr>
             </tbody>
           </table>
         </div>
@@ -1109,10 +1117,10 @@
   <!-- TAB 12: RECOVERY (ROCAFA-Recycle) -->
   <section class="tab-panel" id="tab-recovery">
     <div class="grid g-4" style="margin-bottom:16px">
-      <div class="card kpi"><div class="label">阻力傘（Drogue）</div><div class="val" style="color:var(--emerald)">Ø1.10 m</div><div class="sub">40D · 頂點後 ~1.0 s · 門檻 ≥ 2,500 m</div></div>
-      <div class="card kpi"><div class="label">主傘（Main）</div><div class="val" style="color:var(--cyan)">Ø2.32 m</div><div class="sub">70D Ripstop · 300 m AGL · 熔斷板 Rev 0.6b</div></div>
-      <div class="card kpi"><div class="label">開傘衝擊 / 掛點</div><div class="val" style="color:var(--amber)">1.84 kN</div><div class="sub">掛點設計 4.70 kN · 著水 8.5–10.9 m/s</div></div>
-      <div class="card kpi"><div class="label">剪力銷範圍</div><div class="val">1.05–2.95</div><div class="sub">kN（V11 算 1.06 kN）· 備料 8 支</div></div>
+      <div class="card kpi"><div class="label">阻力傘（Drogue）</div><div class="val" style="color:var(--emerald)">Ø1.10 m</div><div class="sub">30D 尼龍布 · 頂點後 3.0 s 內開 · 門檻 ≥ 2,500 m</div></div>
+      <div class="card kpi"><div class="label">主傘（Main）</div><div class="val" style="color:var(--cyan)">Ø2.32 m</div><div class="sub">30D 尼龍布 · 300 m AGL · 熔斷板重新設計中</div></div>
+      <div class="card kpi"><div class="label">開傘衝擊 / 掛點</div><div class="val" style="color:var(--amber)">4.32 kN</div><div class="sub">阻力傘，已含 2 倍 · 主傘 2.90 kN · 掛點設計 4.70 kN</div></div>
+      <div class="card kpi"><div class="label">剪力銷範圍</div><div class="val">1.08–2.95</div><div class="sub">kN · 備料 8 支</div></div>
     </div>
 
     <div class="grid g-2">
@@ -1122,9 +1130,9 @@
           <table>
             <thead><tr><th>子系統</th><th>規格與決定</th></tr></thead>
             <tbody>
-              <tr><td><strong>CO₂ 釋放機構</strong></td><td>兩組，電源各自獨立；<strong>40T:40T 金屬齒輪</strong>（或 PA12 自印）；<code>DS3218MG 270°</code> 伺服（每段 180° / 0.48 s，扭矩餘裕 ~3.9×）</td></tr>
-              <tr><td><strong>下隔板</strong></td><td>對稱 6061 參數化新板 <strong>139 g</strong>（取消 U 型螺栓，改 <strong>25 mm 管狀尼龍帶</strong>雙槽繞過）</td></tr>
-              <tr><td><strong>主傘獨立熔斷板</strong></td><td><strong>Rev 0.6b</strong>（Issue #27 已加兩板互傳高度）；熔斷線 <code>0.3 mm / 2.5–3.7 A</code>；獨立電池與插銷開關</td></tr>
+              <tr><td><strong>CO₂ 釋放機構</strong></td><td>兩組，電源各自獨立；<strong>40T:40T 金屬齒輪</strong>（或 PA12 自印）；<code>DS3218MG 270°</code> 伺服；充氣頭先鎖緊，飛行時反轉一次放氣（約 0.48 s，扭矩餘裕約 3.9 倍，推算值）</td></tr>
+              <tr><td><strong>前、後隔板</strong></td><td>6061-T6，新版前 <strong>103.6 g</strong>、後 <strong>104.5 g</strong>，等結構組核可；扁帶直接繞過板上的槽，用 <strong>1000 磅尼龍帶兩股並用</strong>，寬 25 mm</td></tr>
+              <tr><td><strong>主傘獨立熔斷板</strong></td><td>重新設計中，還沒定案：A、B 兩套希望做在同一塊板上、裝一個盒子，電池、電路和電熱絲各自獨立；用插銷解除保險；熔斷線 <code>0.3 mm / 2.5–3.7 A</code></td></tr>
               <tr><td><strong>飛控／回收介面</strong></td><td>飛控 CO₂ 伺服 Main、Backup 各接一顆，分開判斷、分開釋放，不需要先接管（ADR-0078）；主傘由熔斷板獨立觸發</td></tr>
               <tr><td><strong>測試策略（12-29）</strong></td><td>剪力銷不單獨測，CO₂ 機構組裝後整套實放（VP-04 併入 VP-05）；傘包尺寸 2027-01-15 前提供給傘包廠商</td></tr>
             </tbody>
@@ -1143,8 +1151,8 @@
         <h3>還沒確認的事</h3>
         <ul style="font-size:13px;color:var(--amber);padding-left:18px;margin:6px 0">
           <li>前段扁帶的固定點，回收組和結構組還沒定案。</li>
-          <li>高空東風（45°/90°/135°）會讓落點超出安全回收區，出現頻率待統計。</li>
-          <li>熔斷板 Rev 0.6b 跟航電的干擾測試，以及傘艙走線（Issue #27），待回覆。</li>
+          <li>傘的阻力係數還沒實測，投擲測試後要重算開傘力和落海速度。</li>
+          <li>熔斷板新版的電路、盒子，以及傘艙走線。</li>
         </ul>
       </div>
     </div>
@@ -1179,9 +1187,8 @@ const CHAPTERS = {
   avsys: ['av', '航電系統圖'], power: ['av', '電源配置'], ic: ['av', '電路與 IC'], fsm: ['av', '狀態機模擬'],
   firmware: ['av', '韌體與通訊'], checklist: ['av', '板子檢查清單與 Issue'], adrs: ['av', 'ADR 決策'],
   glossary: ['av', '詞彙表'], library: ['av', '文件與製造檔'],
-  competition: ['se', '競賽規定與時程'], parent: ['se', '全箭資料（V12）'], recovery: ['rec', '回收資料（V12）'],
+  competition: ['se', '競賽規定與時程'], parent: ['se', '全箭資料'], recovery: ['rec', '回收資料'],
 };
-const OLD_DATA = ['avsys', 'competition', 'parent', 'recovery'];
 const REPO_URL = 'https://github.com/AllenXiao1230/rocket-2027-avionics';
 
 const now = new Date();
@@ -1512,8 +1519,7 @@ function route() {
     const g = GROUPS.find(x => x.key === chapter[0]); nav = g.key; title = chapter[1];
     $('top').innerHTML = band(g.key, `<div class="crumb"><a href="#${g.key}">${esc(g.full)}</a></div><h1>${gi(g.key)}${esc(title)}</h1>`, '');
     $('chapterHead').innerHTML =
-      (g.key === 'av' ? RELEASE : '') +
-      (OLD_DATA.includes(name) ? '<div class="notice"><strong>這一頁有 V12 的舊資料。</strong>現在用的是 3D 全箭第 27 版，尺寸、重量和載重以各項目的頁面為準。</div>' : '');
+      (g.key === 'av' ? RELEASE : '');
   } else viewHome();
   document.querySelectorAll('[data-nav]').forEach(a => { if (a.dataset.nav === nav) { a.setAttribute('aria-current', 'page'); a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else a.removeAttribute('aria-current'); });
   document.title = title ? `${title}｜RAPTOR 工程手冊` : 'RAPTOR 工程手冊';
