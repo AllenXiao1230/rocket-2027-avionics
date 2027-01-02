@@ -203,7 +203,7 @@ def collect_docs() -> list[dict]:
 
 def embed_assets(html: str) -> str:
     """把範本裡的 "assets/檔名" 換成 data URI，輸出維持單一檔案。"""
-    mime = {".webp": "image/webp", ".woff2": "font/woff2"}
+    mime = {".webp": "image/webp", ".png": "image/png", ".woff2": "font/woff2"}
 
     def data_uri(m: re.Match) -> str:
         p = SITE_DIR / "assets" / m.group(1)
