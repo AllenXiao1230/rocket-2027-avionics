@@ -1,6 +1,19 @@
 {
-  "fetched_at": "2027-01-01T19:40:42+00:00",
+  "fetched_at": "2027-01-02T05:58:00+00:00",
   "issues": [
+    {
+      "key": "av#44",
+      "repo": "av",
+      "number": 44,
+      "title": "【安全】系統工程組 → 航電組：CO₂ 伺服放氣前要通電鎖住，現在的程式沒有",
+      "state": "OPEN",
+      "assignees": [
+        "AllenXiao1230"
+      ],
+      "due": "2027-01-07",
+      "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/44",
+      "updatedAt": "2027-01-02T05:47:57Z"
+    },
     {
       "key": "av#42",
       "repo": "av",
@@ -103,7 +116,7 @@
       ],
       "due": null,
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/31",
-      "updatedAt": "2026-12-31T16:55:31Z"
+      "updatedAt": "2027-01-01T20:22:43Z"
     },
     {
       "key": "av#30",
@@ -130,7 +143,7 @@
       ],
       "due": null,
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/29",
-      "updatedAt": "2026-12-31T00:53:20Z"
+      "updatedAt": "2027-01-01T20:22:46Z"
     },
     {
       "key": "av#28",
@@ -381,7 +394,7 @@
       ],
       "due": null,
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/8",
-      "updatedAt": "2026-12-31T02:34:25Z"
+      "updatedAt": "2027-01-02T04:40:54Z"
     },
     {
       "key": "av#7",

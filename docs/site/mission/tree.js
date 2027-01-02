@@ -2,7 +2,7 @@
 const OUT=[['沒發射','取消或沒點火','--amber','--ambers'],['危險','高速墜落、飛出安全區','--red','--reds'],['任務失敗','沒有危險，但沉了或摔壞','--amber','--ambers'],['部分成功','高度不夠或缺資料','--pri','--tint'],['完全成功','撈回，資料都完整','--green','--greens']];
 const N=[['top','最高點','約 3 公里',0,1],['m','主飛控','自己判斷',1,0],['b','備援飛控','自己判斷',1,2],['c1','CO₂ 第一組','推開艙體',2,0],['c2','CO₂ 第二組','推開艙體',2,2],['cab','艙體打開','',3,1],['dr','阻力傘','先減速',4,1],['fa','熔斷器 A','離地 300 m',5,0],['fb','熔斷器 B','離地 300 m',5,2],['main','主傘','燒斷細繩後',6,1],['sea','落海','',7,1]];
 const E=[['top','m'],['top','b'],['m','c1'],['b','c2'],['c1','cab'],['c2','cab'],['cab','dr'],['dr','fa'],['dr','fb'],['fa','main'],['fb','main'],['main','sea']];
-const PRE=[['全部正常',[]],['主飛控斷電',['m']],['兩台飛控都壞',['m','b']],['CO₂ 第一組沒刺破',['c1']],['艙體沒打開',['cab']],['阻力傘沒張好',['dr']],['熔斷器壞一套',['fa']],['熔斷器兩套都壞',['fa','fb']]];
+const PRE=[['全部正常',[]],['主飛控斷電',['m']],['兩台飛控都壞',['m','b']],['CO₂ 第一組沒放氣',['c1']],['艙體沒打開',['cab']],['阻力傘沒張好',['dr']],['熔斷器壞一套',['fa']],['熔斷器兩套都壞',['fa','fb']]];
 const $=s=>ROOT.querySelector(s);let bad=new Set();
 function sim(B=bad){const k=x=>!B.has(x),s={top:1,m:k('m'),b:k('b')};s.c1=s.m&&k('c1');s.c2=s.b&&k('c2');s.cab=(s.c1||s.c2)&&k('cab');s.dr=s.cab&&k('dr');s.fa=s.cab&&k('fa');s.fb=s.cab&&k('fb');
   s.main=s.cab&&(s.fa||s.fb)&&k('main');s.sea=1;
@@ -96,7 +96,7 @@ return{show(){fit();on?auto&&show(now):show(0);on=true},hide(){cancelAnimationFr
 // ---- 整棵樹 ----
 const Tree=(root=>{let only=null;
 // 開傘那一步的狀況從 PRE 和 sim 來，跟開傘頁同一套判斷
-const K=Object.fromEntries(PRE.map(([n,b])=>[n,sim(new Set(b)).o])),CH=[['飛控判斷','兩台各自判斷',['主飛控斷電','兩台飛控都壞']],['放 CO₂','兩組一起推開艙體',['CO₂ 第一組沒刺破','艙體沒打開']],['阻力傘','先減速',['阻力傘沒張好']],['主傘','兩套熔斷器，離地 300 m',['熔斷器壞一套','熔斷器兩套都壞']]];
+const K=Object.fromEntries(PRE.map(([n,b])=>[n,sim(new Set(b)).o])),CH=[['飛控判斷','兩台各自判斷',['主飛控斷電','兩台飛控都壞']],['放 CO₂','兩組一起推開艙體',['CO₂ 第一組沒放氣','艙體沒打開']],['阻力傘','先減速',['阻力傘沒張好']],['主傘','兩套熔斷器，離地 300 m',['熔斷器壞一套','熔斷器兩套都壞']]];
 const leaf=(n,o,word)=>{const go=Fly.has(n)||n==='全部順利',t=go?'button':'span',dim=only!==null&&!(o&&o.includes(only));return`<${t} ${go?`data-go="${n}"`:''} class="${dim?'dim':''}" style="--c:var(${o?OUT[o[0]][2]:'--muted'})">${n}<small>${o?o.map(j=>OUT[j][0]).join('或'):word||'還沒定怎麼處理'}</small></${t}>`};
 function draw(){$('#legend').innerHTML=OUT.map((o,j)=>`<button data-o="${j}" aria-pressed="${only===j}" style="--c:var(${o[2]})">${o[0]}</button>`).join('');
   $('#whole').innerHTML=ST.map((s,i)=>{const F=i===5?CH.map(c=>[c[0],c[1],c[2].map(n=>[n,K[n]])]):FLOW[i].map(f=>[f[0],f[1],f[2].map(k=>s[2][k]).map(a=>[a[0],a[1]===null?null:[a[1]],a[4]||a[3]])]);
