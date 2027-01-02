@@ -1,6 +1,30 @@
 # Rocket 2027 Rev2 航電硬體交接文件（`rocket_main_smd_Rev2`）
 
-> 2027-01-02　Rev2 供電改依 [ADR-0079](../adr/0079-rev2-power.md)。下文保留原版紀錄，舊網表與檢查結果不適用於本次修改。
+## 接手摘要
+
+**2027-01-02，Codex 補記。維持 ObserveOnly，未燒錄、未更新 PCB，未獲准送廠或關閉 Issue。** 交接範圍為航電組長與 AI 在本機討論的 Rev2 供電、雙飛控及環境。新指示若有變更，依 [協作規則](../../AGENTS.md) 更新此節並保留日期紀錄。
+
+航電 `main` 已於 [adec8b8](https://github.com/AllenXiao1230/rocket-2027-avionics/commit/adec8b8) 合併 `codex/power-rev2-sync`。本次整理前的 `5020f64` 只另改網站。從主倉開啟時以 `git ls-tree HEAD rocket-2027-avionics` 查鎖定版本，再對照航電倉的 `git status -sb` 和 `git log -1`。不要用舊工作副本覆蓋 [Rev2 原始工程](../../PCB/rocket_main_smd_Rev2.eprj2)。
+
+### 下一位接手者先看
+
+截至補記時，下列 Issue 均開啟。先確認未決條件，將實測與估算分開記錄。
+
+| 追蹤 | 已完成 | 仍待處理 |
+| --- | --- | --- |
+| [#8 供電](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/8#issuecomment-8299042555) | 原理圖與網表已同步，詳見下節 | 先確認外接 BMS 型號、保護端和中點相容性及反灌風險，確認前禁止接電池充電。盤點電芯、確認電池板負責人、尺寸、重量和採購缺口。 |
+| [#29 主備分工](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/29#issuecomment-8290119296) | Rev2 各自判定，接管狀態僅供診斷 | 等隊長確認 Rev3 共用資源是否需要硬體仲裁、打板與測試日期及 3 月用板。 |
+| [#31 低壓與請求保留](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/31#issuecomment-8290118336) | 桌面回歸與兩份 ObserveOnly 建置通過 | 實測電壓讀值、雙路同時負載與時間差、斷電恢復、Safe/Arm 接點連動及雙通道 HIL。軟體接受命令不代表實體釋放成功。 |
+| [#28 實板驗證](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/28) 與 [#19 跨組待辦](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/19) | 已列出原理圖與板件差異 | 複核料庫與封裝、USB 限流及溫度管理、相機錄影與光耦時序。量各板電池端平均與峰值電流，確認續航 ≥ 5 h，回填 PDR 4.5。 |
+
+### 對話與決議沿革
+
+- **2026-12-30 至 12-31，環境與原理圖。** 本機曾啟動地面站及回收模擬器。EasyEDA 桌面來源 `https://client` 曾遭拒，使用者僅同意在 MCP 允許該來源並維持本機監聽。換機先確認連線及工程識別，不沿用舊分頁 ID。航電組長當時選擇保留 UART 隔離、加備援 PWM 100 kΩ 下拉，線束未定先註記供電限制。第三輪修正見 `5e01a36`，舊供電圖後由 ADR-0079 取代。
+- **2027-01-01，環境複核。** 主倉事件記錄顯示已對齊 Antigravity 的 23 個一般技能與 8 個 CAD 技能，GemCAD MCP 初始化成功。離線原理圖 95 項和 PCB 21 項通過，僅代表當時工具測試。換機依 [技能清單](../agents/skills.md) 和 [地面站說明](../../code/apps/ground_station/README.md) 核對本機環境。
+- **2027-01-02，飛控。** 航電組長同意依隊長決議修正。取消固定 800 ms 等待及接管前提。Main 解保讀值需 ≥ 6,600 mV 且資料年齡 ≤ 500 ms。確認升空後低壓只告警。自主下降時暫時互鎖可保留請求，SAFE、解除 ARM、失去資格或重啟等情況取消，已接受的命令不重放。詳見 [ADR-0078](../adr/0078-independent-local-drogue-requests.md)。
+- **2027-01-02，驗證。** 先前重現的四項失敗已由 `6e33fb6` 修正。[軟體複驗 §6.5](../FIRMWARE_V3_ARCHITECTURE_PLAN.md) 記錄 Flight Core 171/171（MinGW i686、SSE2）、協定 17/17、地面站 Windows 58/58 及 Pyodide 6/6。後六項因 Windows 符號連結權限改在隔離環境執行。兩份主備韌體僅編譯，無實機或飛行驗證。
+- **2027-01-02，供電。** 隊長 12/31 決定伺服與飛控分電池、同載板，取代 12/25 共用電池方案。航電組長選定主備各自 USB-C、保留中點、外接 BMS、不裝 NTC。TS 固定分壓無電芯測溫，未證實 PowerPath。伺服用 18350 仍是候選，若採用則兩組共 4 顆，主傘熔斷板另計。須驗證待命 4.57 h 後帶載表現及伺服端瞬態 ≤ 6.8 V。依 [ADR-0079](../adr/0079-rev2-power.md) 和 [原理圖審查](REV2_SCHEMATIC_REVIEW.md)，`5e9b14d` 的 Power 72 網、Cam & Mos 31 網均無接線差異，ERC 零錯誤，各留一組料庫警告。Power 以非空網名重算為 384 個已接腳位，取代早期口頭數字 370。
+- **2027-01-02，跨機交接。** 主倉 `cd607f9` 鎖定航電 `adec8b8`，`2b2f327` 加入跨 AI 交接規則。使用者要求航電倉也能獨立接手，故在此補記。後續查 [主倉協作事件](https://github.com/Jack6Zheng/rocafarocket/blob/main/系統工程組/AI協作/系統工程組_協作事件_20261123.log) 與各 Issue 最新留言。
 
 ## 2027-01-02　#8 原理圖交接
 

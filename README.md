@@ -13,7 +13,7 @@ Rev2 主備飛控的阻力傘判定與回歸測試見 [ADR-0078](docs/adr/0078-i
 | 層級 | 狀態 | 目前實際內容 |
 | --- | --- | --- |
 | **軟體實作（`code/`）** | Phase 1–4 實作完成 | **Rev2 雙飛控 v3 全系統**：`flight_core`、`main_flight_computer`（U1）、`backup_flight_computer`（U15）、**Telemetry v3**（104 B、5 Hz、內嵌 16 B 對稱 Peer Summary）＋ **Command v3**（Challenge-Response / HMAC-SHA256 `MAC64` / Dual Acceptance）、`ground_receiver`（`921.5 MHz / 500 kHz / SF8` fail-closed 閘控半雙工）、PyQt5 雙機地面站、`camera`（SD MJPEG-AVI + `GPIO13` 事件同步脈衝）與完全隔離零 RF 之 POF `payload`（50 Hz / 4 kHz + 32 KB 預觸發 + CRC-32）。保留舊版 `flight_computer/` 與 Telemetry v2 供歷史相容／回歸。 |
-| **硬體資料（`PCB/`、`BOM/`、`Rocket_gerber/`）** | 原理圖第三輪已同步；Power PCB 尚待修 DRC | 原版三塊板（`main` 4L、`power` 2L、`Cam&Mos` 2L）於 2026-10-06 匯出製造檔；`PCB/rocket_main_smd.eprj2` 保持原狀未動。`PCB/rocket_main_smd_Rev2.eprj2` 已於 2026-12-30 完成 4 塊板 P0 4 項與可落地 P1/P2 原理圖修正，並歸檔 33 份原廠 PDF 至 `PCB/datasheet/`；2026-12-31 已同步 Power PCB（102 件 / 60 網，DRC 尚有 64 筆間距與 73 筆連接性錯誤），並完成第三輪 `main`（215 件 / 145 網）與 `Cam&Mos`（36 件 / 24 網、A2 圖框與限制註記）原理圖修正同步（未更新 PCB）。交接細節見 [`docs/hardware/REV2_HARDWARE_HANDOFF.md`](docs/hardware/REV2_HARDWARE_HANDOFF.md)。 |
+| **硬體資料（`PCB/`、`BOM/`、`Rocket_gerber/`）** | Rev2 供電原理圖已同步，PCB 未跟進 | [接手摘要與未完成事項](docs/hardware/REV2_HARDWARE_HANDOFF.md) 涵蓋雙飛控、獨立供電與台架驗證。既有 PCB 和製造檔不可直接送廠。 |
 | **目標架構（`CONTEXT.md`、`docs/adr/`）** | 規範中 | 雙獨立飛控 Fault Domain（Main／Backup）、各自獨立 2S 18650 電源域與回收支路、雙接點 Keyed Safe/Arm、硬體 Authority Latch、共享 GNSS 鎖定、隔離任務酬載與官方 GPS 追蹤器共存邊界（ADR-0001～0078，其中 0051 已由 0057 取代）。現行 `main_Rev2` 單板雙 MCU 與 ADR-0025 分板差異列於 [`docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md`](docs/FIRMWARE_V3_ARCHITECTURE_PLAN.md) §10。 |
 
 ---
