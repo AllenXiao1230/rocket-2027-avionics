@@ -150,6 +150,10 @@ flowchart TD
 
 以下資料直接擷取並核對自 `main_Rev2` 與 `Ground_Terminal_Rev2` 網表快取：
 
+Codex（蕭瑄叡）2027-01-02，航電組長依 [#45](https://github.com/AllenXiao1230/rocket-2027-avionics/issues/45) 確認 Rev2 取消 ADXL375、SHT31。
+主備均用 BMP580、ICM-42688-P。±16 g 無法完整記錄 55 g 峰值，VP-25 仍須外部量測衝擊條件並驗證功能。
+Main 保留獨立 WAT_SEN，GPIO16 脈衝供電、GPIO15 讀值。Backup 無獨立探針。待實測乾燥、凝露與浸水辨識。
+
 ### 3.1 `main_Rev2` — Main Flight Computer（`U1`，`ESP32-S3-WROOM-1-N16R2` / `C2913205`）
 
 | 子系統 | 訊號 / 網名 | `U1` 實體腳 | ESP32-S3 GPIO | 備註 / 極性 / 驅動要點 |
