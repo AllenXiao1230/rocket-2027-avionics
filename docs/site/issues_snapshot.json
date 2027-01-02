@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2027-01-02T06:05:37+00:00",
+  "fetched_at": "2027-01-02T06:41:20+00:00",
   "issues": [
     {
       "key": "av#45",
@@ -12,7 +12,7 @@
       ],
       "due": "2027-01-03",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/45",
-      "updatedAt": "2027-01-02T06:05:19Z"
+      "updatedAt": "2027-01-02T06:30:39Z"
     },
     {
       "key": "av#44",
@@ -25,7 +25,7 @@
       ],
       "due": "2027-01-07",
       "url": "https://github.com/AllenXiao1230/rocket-2027-avionics/issues/44",
-      "updatedAt": "2027-01-02T05:47:57Z"
+      "updatedAt": "2027-01-02T06:34:52Z"
     },
     {
       "key": "av#42",
@@ -510,7 +510,7 @@
       ],
       "due": "2027-01-03",
       "url": "https://github.com/skskj1/structure-team/issues/29",
-      "updatedAt": "2027-01-02T06:05:19Z"
+      "updatedAt": "2027-01-02T06:11:58Z"
     }
   ]
 }

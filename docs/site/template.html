@@ -82,7 +82,7 @@
   .nums dd small { font-size: 17px; font-weight: 500; letter-spacing: 0; margin-left: 4px; color: #D5E1EC; }
   .nums .nt { color: #C3D1DE; font-size: 12.5px; }
   .stage { margin-top: 36px; }
-  .rk { position: relative; aspect-ratio: 2830 / 380; }
+  .rk { position: relative; aspect-ratio: 2830 / 402; }
   .rk i { position: absolute; inset: 0; background: url("assets/rocket-side.webp") 0 0 / 100% 100% no-repeat; clip-path: inset(0 var(--b) 0 var(--a)); transition: transform .35s cubic-bezier(.2, .7, .2, 1), filter .25s; }
   .rk i.dim { filter: brightness(.68) saturate(.9); }
   .stage .rk { margin: 0 1.2%; filter: drop-shadow(0 22px 22px rgb(0 0 0 / .45)); }
@@ -396,9 +396,9 @@
     .hero h1 { font-size: 42px; }
     .nums { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; width: 100%; } .nums dd { font-size: 27px; }
     /* 手機把火箭立起來，段名放旁邊，點開就展開 */
-    .stage { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 18px; margin-top: 28px; }
+    .stage { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 18px; margin-top: 28px; }
     .stage-rk { position: relative; height: 566px; }
-    .stage .rk { position: absolute; top: 0; left: 0; margin: 0; width: 566px; height: 76px; aspect-ratio: auto; transform-origin: 0 0; transform: rotate(90deg) translateY(-100%); filter: none; }
+    .stage .rk { position: absolute; top: 0; left: 0; margin: 0; width: 566px; height: 80px; aspect-ratio: auto; transform-origin: 0 0; transform: rotate(90deg) translateY(-100%); filter: none; }
     .seg-names { display: block; margin: 0; }
     .seg-names button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; padding: 0 4px; border-top: 1px solid rgb(255 255 255 / .16); font-size: 16px; text-align: left; }
     .seg-names button::before { display: none; } .seg-names button small { font-size: 13px; }
